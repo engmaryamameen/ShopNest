@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { api } from '@/lib/api';
 import { ProductGrid } from '@/components/shop/product-grid';
+import { ProductGridSkeleton } from '@/components/product/product-grid-layout';
 import { ShopFilters } from '@/components/shop/shop-filters';
 import { CategoryNavigation } from '@/components/shop/category-navigation';
 import { findCategory } from '@/lib/category-tree';
@@ -83,7 +84,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <ShopFilters brands={brands} />
       </Suspense>
 
-      <Suspense fallback={<div>Loading products…</div>}>
+      <Suspense fallback={<ProductGridSkeleton />}>
         <ProductGrid products={productsData.items} />
       </Suspense>
 

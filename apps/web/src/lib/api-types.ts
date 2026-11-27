@@ -29,6 +29,18 @@ export interface CategoryResponse {
   updatedAt: string;
 }
 
+export interface AdminCategoryResponse extends CategoryResponse {
+  directProductCount: number;
+}
+
+export type AdminSearchResult = {
+  id: string;
+  kind: 'category' | 'product' | 'order' | 'vendor' | 'user' | 'review' | 'promotion' | 'return';
+  title: string;
+  description: string;
+  href: string;
+};
+
 export interface BrandResponse {
   id: string;
   name: string;

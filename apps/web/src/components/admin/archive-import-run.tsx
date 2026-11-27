@@ -1,5 +1,7 @@
 'use client';
 
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -8,6 +10,7 @@ export function ArchiveImportRun({ runId }: { runId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const router = useRouter();
+  const ask = useConfirmation();
 
   async function archive() {
     setBusy(true);
@@ -19,9 +22,12 @@ export function ArchiveImportRun({ runId }: { runId: string }) {
         return;
       }
       if (
-        !window.confirm(
-          `Archive ${eligible} imported product${eligible === 1 ? '' : 's'} from this run? Order history is retained. ${excluded ?? 0} products with independent offers are excluded.`,
-        )
+        !(await ask({
+          title: `Archive ${eligible} imported product${eligible === 1 ? '' : 's'}?`,
+          description: `Order history is retained. ${excluded ?? 0} products with independent offers are excluded.`,
+          confirmLabel: 'Archive products',
+          tone: 'danger',
+        }))
       )
         return;
       const result = await api.adminArchiveImports({ runId });

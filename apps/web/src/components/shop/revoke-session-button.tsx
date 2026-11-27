@@ -1,25 +1,45 @@
 'use client';
 
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
+import { useToast } from '@/components/ui/toast';
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 
-export function RevokeSessionButton({ sessionId, isCurrent }: { sessionId: string; isCurrent: boolean }) {
+export function RevokeSessionButton({
+  sessionId,
+  isCurrent,
+}: {
+  sessionId: string;
+  isCurrent: boolean;
+}) {
+  const notify = useToast();
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const ask = useConfirmation();
 
-  function handleRevoke() {
+  async function handleRevoke() {
     const message = isCurrent
       ? 'This is your current device — revoking it will log you out here too. Continue?'
       : 'Revoke this session? That device will be signed out immediately.';
-    if (!confirm(message)) return;
+    if (
+      !(await ask({
+        title: 'Sign out this device?',
+        description: message,
+        confirmLabel: 'Sign out device',
+        tone: 'danger',
+      }))
+    )
+      return;
 
     startTransition(async () => {
       try {
         await api.revokeSession(sessionId);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Failed to revoke session');
+        notify({ message: err instanceof ApiError ? err.message : 'Failed to revoke session' });
       }
     });
   }

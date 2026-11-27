@@ -11,16 +11,17 @@ export interface ActingAdmin {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(page: number, limit: number) {
+  async list(page: number, limit: number, id?: string) {
     const skip = (page - 1) * limit;
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
+        ...(id ? { where: { id } } : {}),
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         select: { id: true, email: true, role: true, status: true, emailVerifiedAt: true, createdAt: true },
       }),
-      this.prisma.user.count(),
+      id ? this.prisma.user.count({ where: { id } }) : this.prisma.user.count(),
     ]);
     return { items, total, page, limit };
   }

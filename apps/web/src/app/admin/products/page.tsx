@@ -5,12 +5,17 @@ import { AdminPageHeader } from '@/components/ui/admin-form';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ focus?: string }>;
+}) {
+  const { focus } = await searchParams;
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
   const [products, options] = await Promise.all([
-    api.adminProductPage({ importedOnly: 'false' }, cookieHeader),
+    api.adminProductPage({ importedOnly: 'false', id: focus }, cookieHeader),
     api.adminImportOptions(cookieHeader),
   ]);
 

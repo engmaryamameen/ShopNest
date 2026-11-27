@@ -10,13 +10,22 @@ import { UtilityBar } from './nav/utility-bar';
 import { PrimaryHeader } from './nav/primary-header';
 import { MobileDrawer } from './nav/mobile-drawer';
 import type { HeaderCategory } from './nav/types';
+import { useDeliveryLocation } from './nav/use-delivery-location';
+import { LocationDialog } from './nav/location-dialog';
 
 export type { HeaderCategory };
 
-export function NavBar({ categories, initialUser }: { categories: HeaderCategory[]; initialUser: UserIdentity | null }) {
+export function NavBar({
+  categories,
+  initialUser,
+}: {
+  categories: HeaderCategory[];
+  initialUser: UserIdentity | null;
+}) {
   const router = useRouter();
   const { user, setUser } = useUserStore();
   const currentUser = user ?? initialUser;
+  const delivery = useDeliveryLocation(currentUser?.id);
   const cartCount = useCartCount(Boolean(currentUser));
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -39,6 +48,15 @@ export function NavBar({ categories, initialUser }: { categories: HeaderCategory
         cartCount={cartCount}
         onSignOut={handleSignOut}
         onOpenMenu={() => setDrawerOpen(true)}
+        location={delivery.location}
+        onChooseLocation={delivery.openDialog}
+      />
+      <LocationDialog
+        open={delivery.open}
+        currentLocation={delivery.location}
+        userId={currentUser?.id}
+        onClose={delivery.closeDialog}
+        onSave={delivery.saveLocation}
       />
       <MobileDrawer
         open={drawerOpen}

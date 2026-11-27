@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ImportedProductList } from './imported-product-list';
+import { ConfirmationProvider } from '@/components/ui/confirmation-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import { api } from '@/lib/api';
 import type { ImportOptions, ProductListResponse } from '@/lib/api-types';
 
+let mockParams = new URLSearchParams();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockParams,
 }));
 jest.mock('./import-workspace.module.css', () => ({}));
 jest.mock('./admin-product-list', () => ({
@@ -49,20 +51,53 @@ beforeAll(() => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = new URLSearchParams();
   localStorage.clear();
   jest.mocked(api.adminProductPage).mockResolvedValue(page);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => client.clear());
-function setup() {
+function setup(importedOnly = true) {
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <ImportedProductList initialPage={page} options={options} />
+        <ConfirmationProvider>
+          <ImportedProductList initialPage={page} options={options} importedOnly={importedOnly} />
+        </ConfirmationProvider>
       </ToastProvider>
     </QueryClientProvider>,
   );
 }
+
+it('opens a global search result even when the current product list has conflicting filters', async () => {
+  const view = setup(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Drafts' }));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search products' }), {
+    target: { value: 'unrelated product' },
+  });
+  await waitFor(() =>
+    expect(api.adminProductPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'unrelated product', status: 'DRAFT' }),
+    ),
+  );
+  mockParams = new URLSearchParams('focus=product-1');
+  view.rerender(
+    <QueryClientProvider client={client}>
+      <ToastProvider>
+        <ConfirmationProvider>
+          <ImportedProductList initialPage={page} options={options} importedOnly={false} />
+        </ConfirmationProvider>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(api.adminProductPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'product-1', q: '', status: '', page: 1 }),
+    ),
+  );
+  expect(screen.getByRole('searchbox', { name: 'Search products' })).toHaveValue('');
+  expect(screen.getByRole('link', { name: 'Show all' })).toHaveAttribute('href', '/admin/products');
+});
 
 it('keeps source, time and status filtering connected to the server and exposes removable active filters', async () => {
   setup();

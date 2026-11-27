@@ -1,21 +1,36 @@
 'use client';
 
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
+import { useToast } from '@/components/ui/toast';
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 
 export function CancelOrderButton({ orderId }: { orderId: string }) {
+  const notify = useToast();
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const ask = useConfirmation();
 
-  function handleCancel() {
-    if (!confirm('Are you sure you want to cancel this order?')) return;
+  async function handleCancel() {
+    if (
+      !(await ask({
+        title: 'Cancel this order?',
+        description: 'The order will be cancelled. This action cannot be undone.',
+        confirmLabel: 'Cancel order',
+        cancelLabel: 'Keep order',
+        tone: 'danger',
+      }))
+    )
+      return;
     startTransition(async () => {
       try {
         await api.cancelOrder(orderId);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Failed to cancel order');
+        notify({ message: err instanceof ApiError ? err.message : 'Failed to cancel order' });
       }
     });
   }

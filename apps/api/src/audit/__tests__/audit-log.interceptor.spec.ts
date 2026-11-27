@@ -103,6 +103,16 @@ describe('AuditLogInterceptor', () => {
     });
   });
 
+  it('records an ordered bulk category update with its affected IDs', (done) => {
+    reflector.getAllAndOverride.mockReturnValue({ action: 'ADMIN_CATEGORY_UPDATE', targetType: 'Category', idSource: 'body:id' });
+    const body = { parentId: null, categoryIds: ['cat-2', 'cat-1'] };
+    const context = makeContext({ params: {}, body, user: { sub: 'admin-1' } });
+    interceptor.intercept(context, makeHandler({ data: [{ id: 'cat-2' }, { id: 'cat-1' }] })).subscribe(() => {
+      expect(auditLog.record).toHaveBeenCalledWith(expect.objectContaining({ targetId: 'cat-2', metadata: body, actorUserId: 'admin-1' }));
+      done();
+    });
+  });
+
   it('redacts password/passwordHash from the persisted metadata', (done) => {
     reflector.getAllAndOverride.mockReturnValue({ action: 'ADMIN_USER_SUSPEND', targetType: 'User' });
     const context = makeContext({

@@ -1,5 +1,7 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -18,6 +20,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export function VendorOfferList({ offers }: { offers: VendorOfferResponse[] }) {
+  const notify = useToast();
   const router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export function VendorOfferList({ offers }: { offers: VendorOfferResponse[] }) {
         await api.vendorUpdateOffer(offer.id, { status: next });
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Update failed');
+        notify({ message: err instanceof ApiError ? err.message : 'Update failed' });
       }
     });
   }
@@ -100,7 +103,7 @@ export function VendorOfferList({ offers }: { offers: VendorOfferResponse[] }) {
         setAdjustDelta('');
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Adjustment failed');
+        notify({ message: err instanceof ApiError ? err.message : 'Adjustment failed' });
       }
     });
   }

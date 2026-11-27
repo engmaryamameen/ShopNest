@@ -1,10 +1,19 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 
-export function ReviewModerationActions({ id, status }: { id: string; status: 'PUBLISHED' | 'HIDDEN' }) {
+export function ReviewModerationActions({
+  id,
+  status,
+}: {
+  id: string;
+  status: 'PUBLISHED' | 'HIDDEN';
+}) {
+  const notify = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -14,7 +23,7 @@ export function ReviewModerationActions({ id, status }: { id: string; status: 'P
         await action();
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Action failed');
+        notify({ message: err instanceof ApiError ? err.message : 'Action failed' });
       }
     });
   }

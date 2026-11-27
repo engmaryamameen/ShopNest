@@ -1,9 +1,12 @@
 'use client';
+
+import { useConfirmation } from '@/components/ui/confirmation-provider';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminProductList } from './admin-product-list';
+import { ProductGridSkeleton } from '@/components/product/product-grid-layout';
 import { ProductViewControls, type ProductView } from './product-view-controls';
 import styles from './import-workspace.module.css';
 import { ToastMessage } from '@/components/ui/toast';
@@ -13,8 +16,20 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TrashIcon } from '@/components/ui/icons/trash-icon';
 import { AdminInput, AdminSelect } from '@/components/ui/admin-form';
 import { AdminReveal } from '@/components/ui/admin-reveal';
+import { AdminSearchFocus } from './admin-search-focus';
 import type { ImportOptions, ProductListResponse } from '@/lib/api-types';
 const columnNames = ['Number', 'Product', 'Created', 'Status', 'Category', 'Price', 'Stock'];
+const defaultFilters = {
+  q: '',
+  source: '',
+  categoryId: '',
+  brandId: '',
+  vendorId: '',
+  runId: '',
+  status: '',
+  sort: 'newest',
+  period: '0',
+};
 export function ImportedProductList({
   initialPage,
   options,
@@ -24,20 +39,15 @@ export function ImportedProductList({
   options: ImportOptions;
   importedOnly?: boolean;
 }) {
+  const ask = useConfirmation();
   const router = useRouter(),
     params = useSearchParams(),
     queryClient = useQueryClient();
   const runId = params.get('run') ?? '';
+  const focusedId = !importedOnly ? (params.get('focus') ?? '') : '';
   const [filters, setFilters] = useState({
-    q: '',
-    source: '',
-    categoryId: '',
-    brandId: '',
-    vendorId: '',
+    ...defaultFilters,
     runId: params.get('run') ?? '',
-    status: '',
-    sort: 'newest',
-    period: '0',
   });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1),
@@ -61,6 +71,13 @@ export function ImportedProductList({
     setPage(1);
     setSelected([]);
   }, [runId]);
+  useEffect(() => {
+    if (!focusedId) return;
+    setFilters(defaultFilters);
+    setSearch('');
+    setPage(1);
+    setSelected([]);
+  }, [focusedId]);
   useEffect(() => {
     const timer = setTimeout(() => {
       setFilters((current) => ({ ...current, q: search }));
@@ -102,6 +119,7 @@ export function ImportedProductList({
   );
   const query = {
     ...filters,
+    id: focusedId || undefined,
     period: undefined,
     since,
     page,
@@ -140,17 +158,25 @@ export function ImportedProductList({
               'No selected products can be archived. Independent offers are protected.',
             );
           if (
-            !window.confirm(
-              `Archive ${summary.eligible} imported products? Independent offers are excluded and order history is preserved.`,
-            )
+            !(await ask({
+              title: `Archive ${summary.eligible} imported products?`,
+              description:
+                'Products with independent offers are excluded. Order history is preserved.',
+              confirmLabel: 'Archive products',
+              tone: 'danger',
+            }))
           )
             return;
           await api.adminArchiveImports({ productIds: selected });
         } else {
           if (
-            !window.confirm(
-              `Archive ${selected.length} selected products? Order history is preserved.`,
-            )
+            !(await ask({
+              title: `Archive ${selected.length} products?`,
+              description:
+                'Selected products will be hidden from the storefront. Order history is preserved.',
+              confirmLabel: 'Archive products',
+              tone: 'danger',
+            }))
           )
             return;
           for (const id of selected) await api.adminArchiveProduct(id);
@@ -230,17 +256,7 @@ export function ImportedProductList({
   );
   function clearFilters() {
     setSearch('');
-    setFilters({
-      q: '',
-      source: '',
-      categoryId: '',
-      brandId: '',
-      vendorId: '',
-      runId: '',
-      status: '',
-      sort: 'newest',
-      period: '0',
-    });
+    setFilters(defaultFilters);
     setPage(1);
     setSelected([]);
     const url = new URL(window.location.href);
@@ -252,6 +268,7 @@ export function ImportedProductList({
       className={styles.list}
       aria-label={importedOnly ? 'Imported catalog' : 'Product catalog'}
     >
+      <AdminSearchFocus active={!!focusedId} clearHref="/admin/products" />
       <div className={styles.listHeading}>
         <h2>{products.isLoading ? 'Loading catalog…' : `${data?.total ?? 0} products`}</h2>
         {products.isFetching && !products.isLoading && <span role="status">Updating results…</span>}
@@ -492,9 +509,13 @@ export function ImportedProductList({
           </button>
         </div>
       ) : products.isLoading ? (
-        <div role="status" className={styles.empty}>
-          Loading products…
-        </div>
+        view === 'grid' ? (
+          <ProductGridSkeleton />
+        ) : (
+          <div role="status" className={styles.empty}>
+            Loading products…
+          </div>
+        )
       ) : !data?.items.length ? (
         <div className={styles.empty}>
           <h3>

@@ -1,4 +1,8 @@
 'use client';
+
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
+import { useToast } from '@/components/ui/toast';
 import { OfferPricingFields, DEFAULT_PRICING } from '@/components/shared/offer-pricing-fields';
 import type { PricingSettings } from '@/lib/api-types';
 
@@ -20,6 +24,9 @@ import { ResponsiveMenu } from '@/components/ui/responsive-menu';
 import drawerStyles from './product-details-drawer.module.css';
 import tableStyles from './product-table.module.css';
 import { categoryOptions } from '@/lib/category-tree';
+import { AdminProductCard } from './admin-product-card';
+import { ProductGridLayout } from '@/components/product/product-grid-layout';
+import { decodeProductText } from '@/components/product/product-text';
 
 type Product = ProductCardResponse;
 type Category = CategoryResponse;
@@ -57,7 +64,9 @@ export function AdminProductList({
   compactActions = false,
   visibleColumns = ['Product', 'Category', 'Price', 'Stock', 'Status'],
 }: AdminProductListProps) {
+  const notify = useToast();
   const router = useRouter();
+  const ask = useConfirmation();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -259,14 +268,24 @@ export function AdminProductList({
       .finally(() => setIsUploading(false));
   }
 
-  function handleArchive(productId: string, name: string) {
-    if (!confirm(`Archive "${name}"? It will be hidden from the public catalog.`)) return;
+  async function handleArchive(productId: string, name: string) {
+    if (
+      !(await ask({
+        title: 'Archive product?',
+        description:
+          'This product will be hidden from the storefront. Product details and order history are kept.',
+        subject: decodeProductText(name),
+        confirmLabel: 'Archive product',
+        tone: 'danger',
+      }))
+    )
+      return;
     startTransition(async () => {
       try {
         await api.adminArchiveProduct(productId);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Archive failed');
+        notify({ message: err instanceof ApiError ? err.message : 'Archive failed' });
       }
     });
   }
@@ -743,39 +762,25 @@ export function AdminProductList({
         )}
       </dialog>
 
-      {view === 'grid' && onSelectionChange ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {view === 'grid' ? (
+        <ProductGridLayout>
           {products.map((product) => (
-            <article key={product.id} className="rounded-xl border border-gray-200 bg-white p-4">
-              <div className="flex items-start justify-between">
-                <Checkbox
-                  aria-label={`Select ${product.name}`}
-                  checked={selectedIds?.includes(product.id) ?? false}
-                  onChange={(event) => onSelectionChange(product.id, event.target.checked)}
-                />
-                <span
-                  className={`rounded-full px-2 py-1 text-xs ${STATUS_BADGES[product.publishStatus]}`}
-                >
-                  {STATUS_LABELS[product.publishStatus]}
-                </span>
-              </div>
-              <div className="mt-3 flex h-36 items-center justify-center rounded-lg bg-gray-50">
-                {product.imageUrl && (
-                  <img src={product.imageUrl} alt="" className="h-full w-full object-contain" />
-                )}
-              </div>
-              <h3 className="mt-3 text-sm font-semibold text-gray-900">{product.name}</h3>
-              <p className="mt-1 text-sm text-gray-500">{product.category?.name ?? '—'}</p>
-              <div className="mt-3 flex items-center justify-between text-sm text-gray-700">
-                <span>{product.offerId ? formatPrice(product.priceCents) : 'Not priced'}</span>
-                <span>
-                  {product.offerId ? `${product.stockQuantity} in stock` : 'Stock unavailable'}
-                </span>
-              </div>
-              <div className="mt-2 flex justify-end">{renderActions(product)}</div>
-            </article>
+            <AdminProductCard
+              key={product.id}
+              product={product}
+              selected={selectedIds?.includes(product.id) ?? false}
+              pending={isPending}
+              onSelect={
+                onSelectionChange
+                  ? (selected) => onSelectionChange(product.id, selected)
+                  : undefined
+              }
+              onDetails={() => setDetailsProduct(product)}
+              onEdit={() => startEdit(product)}
+              onArchive={() => handleArchive(product.id, product.name)}
+            />
           ))}
-        </div>
+        </ProductGridLayout>
       ) : (
         <div
           className={`${tableStyles.scrollArea} overflow-x-auto rounded-xl border border-gray-200 bg-white`}

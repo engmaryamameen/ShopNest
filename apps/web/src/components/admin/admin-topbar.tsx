@@ -8,7 +8,7 @@ import { AdminPageSearch } from './admin-page-search';
 import { adminPageTitle } from './admin-pages';
 import Link from 'next/link';
 import styles from './admin-topbar.module.css';
-import authStyles from '@/components/auth/auth.module.css';
+import { BrandWordmark } from '@/components/shared/brand-wordmark';
 
 const toolbarControl = 'relative grid size-10 shrink-0 place-items-center border-0 bg-transparent p-0 text-[#232b34] hover:text-[#0077b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0077b6] disabled:cursor-wait disabled:opacity-50 [&>svg]:size-7';
 const activeControl = 'text-[#0077b6] after:absolute after:bottom-0.5 after:h-1 after:w-1 after:rounded-full after:bg-current';
@@ -28,7 +28,7 @@ export function AdminTopbar({ collapsed, onToggleSidebar, favorite, onToggleFavo
         <FavoriteIcon active={favorite} />
       </button>
       </div>
-      <Link href="/admin" aria-label="ShopNest admin home" className={`${authStyles.authWordmark} ${styles.mobileBrand} !hidden shrink-0 whitespace-nowrap !text-[24px] no-underline focus-visible:outline-2 focus-visible:outline-[#0077b6] max-[900px]:!block max-[360px]:!text-[20px]`}>Shop<span>Nest</span></Link>
+      <Link href="/admin" aria-label="ShopNest admin home" className={`${styles.mobileBrand} hidden shrink-0 text-[24px] leading-none no-underline focus-visible:outline-2 focus-visible:outline-[#0077b6] max-[900px]:block max-[360px]:text-[20px]`}><BrandWordmark /></Link>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <Link href="/admin">Dashboard</Link><span aria-hidden="true">/</span><span aria-current="page">{pathname === '/admin' ? 'Home' : title}</span>
       </nav>

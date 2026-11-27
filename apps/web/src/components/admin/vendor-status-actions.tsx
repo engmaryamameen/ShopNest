@@ -1,22 +1,33 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+import { useConfirmation, type ConfirmationOptions } from '@/components/ui/confirmation-provider';
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { VendorApplicationStatus } from '@/lib/api-types';
 
-export function VendorStatusActions({ vendorId, status }: { vendorId: string; status: VendorApplicationStatus }) {
+export function VendorStatusActions({
+  vendorId,
+  status,
+}: {
+  vendorId: string;
+  status: VendorApplicationStatus;
+}) {
+  const notify = useToast();
   const router = useRouter();
+  const ask = useConfirmation();
   const [isPending, startTransition] = useTransition();
 
-  function run(action: () => Promise<unknown>, confirmMessage?: string) {
-    if (confirmMessage && !confirm(confirmMessage)) return;
+  async function run(action: () => Promise<unknown>, confirmation?: ConfirmationOptions) {
+    if (confirmation && !(await ask(confirmation))) return;
     startTransition(async () => {
       try {
         await action();
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Action failed');
+        notify({ message: err instanceof ApiError ? err.message : 'Action failed' });
       }
     });
   }
@@ -32,7 +43,14 @@ export function VendorStatusActions({ vendorId, status }: { vendorId: string; st
           Approve
         </button>
         <button
-          onClick={() => run(() => api.adminRejectVendor(vendorId), 'Reject this vendor application?')}
+          onClick={() =>
+            run(() => api.adminRejectVendor(vendorId), {
+              title: 'Reject vendor application?',
+              description: 'This application will be marked as rejected.',
+              confirmLabel: 'Reject application',
+              tone: 'danger',
+            })
+          }
           disabled={isPending}
           className="text-red-600 hover:text-red-700 text-sm font-medium disabled:opacity-50"
         >
@@ -47,10 +65,12 @@ export function VendorStatusActions({ vendorId, status }: { vendorId: string; st
       <div className="flex justify-end">
         <button
           onClick={() =>
-            run(
-              () => api.adminSuspendVendor(vendorId),
-              'Suspend this vendor? Their offers will stop being sellable immediately.',
-            )
+            run(() => api.adminSuspendVendor(vendorId), {
+              title: 'Suspend vendor?',
+              description: 'Their offers will stop being sellable immediately.',
+              confirmLabel: 'Suspend vendor',
+              tone: 'danger',
+            })
           }
           disabled={isPending}
           className="text-red-600 hover:text-red-700 text-sm font-medium disabled:opacity-50"
@@ -65,7 +85,13 @@ export function VendorStatusActions({ vendorId, status }: { vendorId: string; st
     return (
       <div className="flex justify-end">
         <button
-          onClick={() => run(() => api.adminApproveVendor(vendorId), 'Reactivate this vendor?')}
+          onClick={() =>
+            run(() => api.adminApproveVendor(vendorId), {
+              title: 'Reactivate vendor?',
+              description: 'This vendor will be able to sell through the marketplace again.',
+              confirmLabel: 'Reactivate vendor',
+            })
+          }
           disabled={isPending}
           className="text-emerald-700 hover:text-emerald-800 text-sm font-medium disabled:opacity-50"
         >

@@ -4,16 +4,20 @@ import { AdminCategoryList } from '@/components/admin/admin-category-list';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminCategoriesPage() {
+export default async function AdminCategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const { category } = await searchParams;
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
-  const categories = await api.listCategories(cookieHeader);
+  const categories = await api.adminListCategories(cookieHeader);
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Categories</h1>
-      <AdminCategoryList categories={categories} />
+    <div className="mx-auto w-full max-w-[1440px]">
+      <AdminCategoryList categories={categories} initialCategoryId={category} />
     </div>
   );
 }

@@ -1,8 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { ConfirmationProvider } from '@/components/ui/confirmation-provider';
 import { AdminProductList } from './admin-product-list';
 import type { ProductCardResponse } from '@/lib/api-types';
 
+jest.mock('@/components/product/product-card.module.css', () => ({
+  card: 'productCard',
+  media: 'media',
+  information: 'information',
+  actions: 'actions',
+  footer: 'footer',
+}));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 jest.mock('@/lib/api', () => ({
   api: {
@@ -57,7 +65,11 @@ beforeAll(() => {
 });
 
 it('preserves the product draft when the image browser is canceled', async () => {
-  render(<AdminProductList products={[product]} categories={[]} />);
+  render(
+    <ConfirmationProvider>
+      <AdminProductList products={[product]} categories={[]} />
+    </ConfirmationProvider>,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Edit Test product' }));
   const editor = screen.getByRole('dialog', { name: 'Edit product' });
   expect(editor).toHaveAccessibleDescription('Test product');

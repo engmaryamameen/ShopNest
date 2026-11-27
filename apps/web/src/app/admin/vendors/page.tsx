@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { VendorStatusActions } from '@/components/admin/vendor-status-actions';
+import { AdminSearchFocus } from '@/components/admin/admin-search-focus';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,17 +16,19 @@ const STATUS_COLORS: Record<string, string> = {
 export default async function AdminVendorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; focus?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, focus } = await searchParams;
   const cookieHeader = (await cookies()).toString();
-  const vendors = await api.adminListVendors(status, cookieHeader);
+  const allVendors = await api.adminListVendors(status, cookieHeader);
+  const vendors = focus ? allVendors.filter((vendor) => vendor.id === focus) : allVendors;
 
   const tabs = ['PENDING', 'APPROVED', 'SUSPENDED', 'REJECTED'];
 
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-6">Vendors</h1>
+      <AdminSearchFocus active={!!focus} clearHref="/admin/vendors" />
 
       <div className="flex gap-2 mb-6 text-sm">
         <Link
@@ -83,7 +86,9 @@ export default async function AdminVendorsPage({
           </tbody>
         </table>
 
-        {vendors.length === 0 && <p className="text-center text-gray-500 py-12">No vendors found.</p>}
+        {vendors.length === 0 && (
+          <p className="text-center text-gray-500 py-12">No vendors found.</p>
+        )}
       </div>
     </div>
   );

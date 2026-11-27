@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import { UserStatusToggle } from '@/components/admin/user-status-toggle';
+import { AdminSearchFocus } from '@/components/admin/admin-search-focus';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,14 +14,14 @@ const STATUS_COLORS: Record<string, string> = {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; focus?: string }>;
 }) {
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, focus } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
   const cookieHeader = (await cookies()).toString();
 
   const [{ items: users, total, limit }, me] = await Promise.all([
-    api.adminListUsers(page, 20, cookieHeader),
+    api.adminListUsers(focus ? 1 : page, 20, cookieHeader, focus),
     api.me(cookieHeader),
   ]);
 
@@ -29,6 +30,7 @@ export default async function AdminUsersPage({
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Users</h1>
+      <AdminSearchFocus active={!!focus} clearHref="/admin/users" />
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <table className="w-full text-sm">
@@ -54,9 +56,7 @@ export default async function AdminUsersPage({
                     {user.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-gray-500">
-                  {user.emailVerifiedAt ? '✓' : '—'}
-                </td>
+                <td className="px-6 py-4 text-gray-500">{user.emailVerifiedAt ? '✓' : '—'}</td>
                 <td className="px-6 py-4 text-gray-500">
                   {new Date(user.createdAt).toLocaleDateString('en-US', {
                     year: 'numeric',
@@ -65,16 +65,18 @@ export default async function AdminUsersPage({
                   })}
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <UserStatusToggle userId={user.id} status={user.status} isSelf={user.id === me.user.id} />
+                  <UserStatusToggle
+                    userId={user.id}
+                    status={user.status}
+                    isSelf={user.id === me.user.id}
+                  />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        {users.length === 0 && (
-          <p className="text-center text-gray-500 py-12">No users found.</p>
-        )}
+        {users.length === 0 && <p className="text-center text-gray-500 py-12">No users found.</p>}
       </div>
 
       {totalPages > 1 && (
@@ -84,7 +86,9 @@ export default async function AdminUsersPage({
               key={p}
               href={`/admin/users?page=${p}`}
               className={`px-3 py-1.5 rounded-lg ${
-                p === page ? 'shopnest-primary' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                p === page
+                  ? 'shopnest-primary'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
               }`}
             >
               {p}

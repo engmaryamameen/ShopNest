@@ -38,7 +38,7 @@ export function ShopFilters({ brands }: { brands: Array<{ name: string; slug: st
 
   return (
     <div className="flex flex-wrap items-center gap-4 mb-6">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 max-w-full items-center gap-2">
         <label htmlFor="shop-sort" className="text-sm text-gray-500">
           Sort
         </label>
@@ -46,7 +46,7 @@ export function ShopFilters({ brands }: { brands: Array<{ name: string; slug: st
           id="shop-sort"
           value={sortValue}
           onChange={(e) => handleSortChange(e.target.value)}
-          className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          className="min-w-0 max-w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-[var(--shopnest-action)] focus:outline-none"
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -57,7 +57,7 @@ export function ShopFilters({ brands }: { brands: Array<{ name: string; slug: st
       </div>
 
       {brands.length > 0 && (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <label htmlFor="shop-brand" className="text-sm text-gray-500">
             Brand
           </label>
@@ -65,7 +65,7 @@ export function ShopFilters({ brands }: { brands: Array<{ name: string; slug: st
             id="shop-brand"
             value={brand}
             onChange={(e) => updateParam('brand', e.target.value)}
-            className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            className="min-w-0 max-w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-[var(--shopnest-action)] focus:outline-none"
           >
             <option value="">All brands</option>
             {brands.map((b) => (

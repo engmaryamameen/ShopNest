@@ -57,7 +57,7 @@ export function CategoryNavigation({
             <Link
               key={category.id}
               href={href(category.slug)}
-              className="rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:border-[#0077b6] hover:text-[#0077b6] focus-visible:outline-2 focus-visible:outline-[#0077b6]"
+              className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:border-[var(--shopnest-action)] hover:bg-slate-50 hover:text-[var(--shopnest-action)] hover:shadow-[0_5px_12px_rgb(94_94_94/10%)] focus-visible:border-[var(--shopnest-action)] focus-visible:bg-slate-50 focus-visible:text-[var(--shopnest-action)] focus-visible:shadow-[0_5px_12px_rgb(94_94_94/10%)] focus-visible:outline-1 focus-visible:outline-[var(--shopnest-action)] focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)]/10 motion-safe:hover:-translate-y-px motion-safe:focus-visible:-translate-y-px motion-reduce:transition-none"
             >
               {category.name}
             </Link>

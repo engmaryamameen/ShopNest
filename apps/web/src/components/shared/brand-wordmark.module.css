@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Lobster&display=swap');
+
+.wordmark {
+  display: inline-block;
+  color: #172f40;
+  font-family: 'Lobster', cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wordmark > span {
+  color: var(--shopnest-action);
+}
