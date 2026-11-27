@@ -18,6 +18,7 @@ import { ProductVariantDto } from './dto/product-variant.dto';
 import { AdminProductQueryDto } from './dto/admin-product-query.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ReorderCategoriesDto } from './dto/reorder-categories.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
@@ -52,6 +53,15 @@ export class CatalogController {
     return this.catalog.listCategories();
   }
 
+  @Get('admin/categories')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @ApiCookieAuth('access_token')
+  @ApiOperation({ summary: '[Admin] List categories with direct product assignment counts' })
+  listAdminCategories() {
+    return this.catalog.listAdminCategories();
+  }
+
   @Patch('categories/:id')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.ADMIN)
@@ -61,6 +71,16 @@ export class CatalogController {
   @ApiParam({ name: 'id', description: 'Category UUID' })
   updateCategory(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
     return this.catalog.updateCategory(id, dto);
+  }
+
+  @Post('categories/reorder')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_CATEGORY_UPDATE', targetType: 'Category', idSource: 'body:id' })
+  @ApiCookieAuth('access_token')
+  @ApiOperation({ summary: '[Admin] Reorder direct siblings atomically' })
+  reorderCategories(@Body() dto: ReorderCategoriesDto) {
+    return this.catalog.reorderCategories(dto);
   }
 
   @Delete('categories/:id')

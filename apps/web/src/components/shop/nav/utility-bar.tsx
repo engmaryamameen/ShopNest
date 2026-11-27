@@ -1,31 +1,47 @@
 import Link from 'next/link';
+import { OfferBadgeIcon, TrackOrderIcon } from '@/assets/icons';
 
-/** Slim trust strip above the main header — desktop/laptop only; folded into the mobile drawer below `lg`. */
+const shortcutClassName =
+  'inline-flex min-h-10 items-center gap-2 rounded-sm text-slate-600 transition-colors hover:text-[var(--shopnest-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]';
+
+/** Quiet announcement on mobile; useful account shortcuts on larger screens. */
 export function UtilityBar() {
   return (
-    <div className=" font-lato hidden bg-[#000000] text-[#FAFAFA] lg:block">
-      <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between px-6 text-[11px] font-medium tracking-wide">
-        <p className='text-center mx-auto'>
-          Discover new arrivals and offers from marketplace sellers.{' '}
-          <span>
-            <Link href="/shop" className='font-semibold underline ml-1'>Shop now</Link>{' '}
-          </span>
-        </p>
-        {/* <div className="flex items-center gap-5">
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            <ShieldCheckIcon className="h-3.5 w-3.5 text-brand-400" />
-            Secure payments
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            <TruckIcon className="h-4 w-4 text-brand-400" />
-            Fast delivery
-          </span>
-          <Link href="/orders" className={`inline-flex items-center gap-1.5 rounded transition-colors hover:text-white ${FOCUS_RING} focus-visible:ring-offset-ink-900`}>
-            <PackageIcon className="h-3.5 w-3.5 text-brand-400" />
-            Track order
+    <aside
+      aria-label="Store announcement"
+      className="border-b border-slate-200/60 bg-[#f5f9fc] font-lato text-xs leading-4 text-slate-500"
+    >
+      <div className="mx-auto flex min-h-10 max-w-[1600px] items-center justify-between gap-6 px-4 sm:px-6">
+        <p className="min-w-0 flex-1 py-2 text-center lg:text-left">
+          <span className="font-semibold text-slate-700">Great finds start at ShopNest!</span>{' '}
+          <span
+            className="hidden lg:inline"
+            title="Discover new arrivals from marketplace sellers."
+          >
+            Discover new arrivals from marketplace sellers.
+          </span>{' '}
+          <Link
+            href="/shop"
+            className="whitespace-nowrap rounded-sm font-semibold text-[var(--shopnest-action)] underline underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]"
+          >
+            Shop now
           </Link>
-        </div> */}
+        </p>
+        <nav
+          aria-label="Store shortcuts"
+          className="hidden shrink-0 items-center gap-4 whitespace-nowrap lg:flex"
+        >
+          <Link href="/orders" className={shortcutClassName}>
+            <TrackOrderIcon className="size-[18px] text-[var(--shopnest-action)]" />
+            Track your order
+          </Link>
+          <span aria-hidden="true" className="h-3 w-px bg-slate-200" />
+          <Link href="/shop" className={shortcutClassName}>
+            <OfferBadgeIcon className="size-[18px] text-[var(--shopnest-action)]" />
+            All offers
+          </Link>
+        </nav>
       </div>
-    </div>
+    </aside>
   );
 }

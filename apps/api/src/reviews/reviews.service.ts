@@ -116,8 +116,8 @@ export class ReviewsService {
     }
   }
 
-  adminList(page = 1, limit = 25, status?: ReviewStatus) {
-    const where = status ? { status } : {};
+  adminList(page = 1, limit = 25, status?: ReviewStatus, id?: string) {
+    const where = { ...(status ? { status } : {}), ...(id ? { id } : {}) };
     return Promise.all([
       this.prisma.review.findMany({
         where,

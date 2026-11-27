@@ -3,9 +3,10 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 
-import { ProductCard } from './product-card';
+import { StorefrontProductCard } from './storefront-product-card';
 import type { ProductCardData } from './product.types';
 import { HorizontalFadeScroll } from '@/components/shared/horizontal-fade-effect';
+import { ProductArrowIcon } from '@/components/ui/icons/product-icons';
 
 type ProductSectionRows = 1 | 2;
 
@@ -63,8 +64,7 @@ export function ProductSection({
       return;
     }
 
-    const distance =
-      scroller.clientWidth * SCROLL_AMOUNT_RATIO;
+    const distance = scroller.clientWidth * SCROLL_AMOUNT_RATIO;
 
     scroller.scrollBy({
       left: direction === 'next' ? distance : -distance,
@@ -80,9 +80,7 @@ export function ProductSection({
       <SectionHeader
         eyebrow={eyebrow}
         title={title}
-        showNavigation={
-          showNavigation && products.length > 0
-        }
+        showNavigation={showNavigation && products.length > 0}
         canScrollPrevious={scrollState.canScrollLeft}
         canScrollNext={scrollState.canScrollRight}
         onPrevious={() => scroll('previous')}
@@ -104,8 +102,8 @@ export function ProductSection({
             `}
           >
             {products.map((product, index) => (
-              <div key={product.id} className="w-[300px] snap-start shrink-0">
-                <ProductCard
+              <div key={product.id} className="h-full w-[min(78vw,280px)] snap-start shrink-0">
+                <StorefrontProductCard
                   product={product}
                   priority={index < (rows === 2 ? 8 : 4)}
                   showCategory={showCategory}
@@ -150,10 +148,7 @@ function SectionHeader({
     <header>
       {eyebrow ? (
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="h-10 w-1 rounded-full bg-[#DB4444]"
-          />
+          <span aria-hidden="true" className="h-10 w-1 rounded-full bg-[#DB4444]" />
 
           <p className="text-[14px] font-semibold leading-5 text-[#DB4444] sm:text-[16px]">
             {eyebrow}
@@ -186,17 +181,9 @@ function SectionHeader({
 
         {showNavigation ? (
           <div className="flex shrink-0 items-center gap-2">
-            <ScrollButton
-              direction="previous"
-              onClick={onPrevious}
-              disabled={!canScrollPrevious}
-            />
+            <ScrollButton direction="previous" onClick={onPrevious} disabled={!canScrollPrevious} />
 
-            <ScrollButton
-              direction="next"
-              onClick={onNext}
-              disabled={!canScrollNext}
-            />
+            <ScrollButton direction="next" onClick={onNext} disabled={!canScrollNext} />
           </div>
         ) : null}
       </div>
@@ -220,11 +207,7 @@ function ScrollButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={
-        isPrevious
-          ? 'Previous products'
-          : 'Next products'
-      }
+      aria-label={isPrevious ? 'Previous products' : 'Next products'}
       className="
         flex h-10 w-10
         items-center justify-center
@@ -253,7 +236,7 @@ function ScrollButton({
         sm:w-11
       "
     >
-      <ArrowIcon
+      <ProductArrowIcon
         className={`
           h-5 w-5
           ${isPrevious ? 'rotate-180' : ''}
@@ -334,11 +317,7 @@ function ViewAllAction({
   );
 }
 
-function EmptyState({
-  message,
-}: {
-  message: string;
-}) {
+function EmptyState({ message }: { message: string }) {
   return (
     <div
       className="
@@ -351,32 +330,7 @@ function EmptyState({
         text-center
       "
     >
-      <p className="text-[13px] text-black/45">
-        {message}
-      </p>
+      <p className="text-[13px] text-black/45">{message}</p>
     </div>
-  );
-}
-
-function ArrowIcon({
-  className = '',
-}: {
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M5 12H19M13 6L19 12L13 18"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

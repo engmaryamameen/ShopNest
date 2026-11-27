@@ -89,9 +89,13 @@ export class AuditLogInterceptor implements NestInterceptor {
   // raw handler return value or the `{ data, timestamp }` envelope.
   private responseId(response: unknown): string | null {
     if (!response || typeof response !== 'object') return null;
+    // Bulk updates anchor the audit entry to the first affected record;
+    // the request metadata retains the complete operation and ID order.
+    if (Array.isArray(response)) return this.responseId(response[0]);
     const obj = response as { id?: unknown; data?: { id?: unknown } };
     if (typeof obj.id === 'string') return obj.id;
     if (typeof obj.data?.id === 'string') return obj.data.id;
+    if (Array.isArray(obj.data)) return this.responseId(obj.data[0]);
     return null;
   }
 

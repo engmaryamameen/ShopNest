@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -53,8 +53,9 @@ export class ReviewsController {
     @Query('page', new ParseIntPipe({ optional: true })) page = 1,
     @Query('limit', new ParseIntPipe({ optional: true })) limit = 25,
     @Query('status') status?: 'PUBLISHED' | 'HIDDEN',
+    @Query('id', new ParseUUIDPipe({ optional: true })) id?: string,
   ) {
-    return this.reviews.adminList(page, limit, status);
+    return id ? this.reviews.adminList(page, limit, status, id) : this.reviews.adminList(page, limit, status);
   }
 
   @Patch('admin/reviews/:id/hide')

@@ -1,9 +1,12 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+
 import { useState, useTransition } from 'react';
 import { api, ApiError } from '@/lib/api';
 
 export function ResendVerificationButton({ email }: { email: string }) {
+  const notify = useToast();
   const [isPending, startTransition] = useTransition();
   const [sent, setSent] = useState(false);
 
@@ -13,13 +16,19 @@ export function ResendVerificationButton({ email }: { email: string }) {
         await api.resendVerification({ email });
         setSent(true);
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Failed to resend verification email');
+        notify({
+          message: err instanceof ApiError ? err.message : 'Failed to resend verification email',
+        });
       }
     });
   }
 
   if (sent) {
-    return <span className="shrink-0 text-sm font-medium text-amber-800">Email sent — check your inbox</span>;
+    return (
+      <span className="shrink-0 text-sm font-medium text-amber-800">
+        Email sent — check your inbox
+      </span>
+    );
   }
 
   return (

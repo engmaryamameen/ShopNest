@@ -14,6 +14,7 @@ import sanitizeHtml = require('sanitize-html');
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ReorderCategoriesDto } from './dto/reorder-categories.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
@@ -88,6 +89,18 @@ export class CatalogService {
       aliases: Object.entries(CATEGORY_REDIRECTS)
         .filter(([, target]) => target === category.slug)
         .map(([slug]) => ({ slug })),
+    }));
+  }
+
+  async listAdminCategories() {
+    const [categories, assignments] = await Promise.all([
+      this.listCategories(),
+      this.prisma.product.groupBy({ by: ['categoryId'], _count: { _all: true } }),
+    ]);
+    const counts = new Map(assignments.map((item) => [item.categoryId, item._count._all]));
+    return categories.map((category) => ({
+      ...category,
+      directProductCount: counts.get(category.id) ?? 0,
     }));
   }
 
@@ -171,6 +184,27 @@ export class CatalogService {
       }
       await tx.category.delete({ where: { id } });
     });
+  }
+
+  async reorderCategories(dto: ReorderCategoriesDto) {
+    const parentId = dto.parentId ?? null;
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const siblings = await tx.category.findMany({ where: { parentId }, select: { id: true } });
+        const ids = new Set(dto.categoryIds);
+        if (ids.size !== dto.categoryIds.length || siblings.length !== ids.size || siblings.some((category) => !ids.has(category.id)))
+          throw new ConflictException('This category group changed. Refresh and try ordering it again.');
+        for (const [position, id] of dto.categoryIds.entries()) {
+          const updated = await tx.category.updateMany({ where: { id, parentId }, data: { position } });
+          if (updated.count !== 1) throw new ConflictException('A category moved. Refresh and try ordering it again.');
+        }
+        return tx.category.findMany({ where: { parentId }, orderBy: [{ position: 'asc' }, { name: 'asc' }] });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
+        throw new ConflictException('The category order changed during this update. Please try again.');
+      throw error;
+    }
   }
 
   /** Every id in the subtree rooted at `categoryId`, including itself —
@@ -363,6 +397,7 @@ export class CatalogService {
 
   async adminProductPage(query: AdminProductQueryDto) {
     const clauses: Prisma.Sql[] = [Prisma.sql`TRUE`];
+    if (query.id) clauses.push(Prisma.sql`p.id = ${query.id}::uuid`);
     if (query.q) {
       const term = `%${query.q.replace(/[\\%_]/g, '\\$&')}%`;
       clauses.push(

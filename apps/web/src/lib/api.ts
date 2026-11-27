@@ -2,6 +2,7 @@ import type { components } from '@shopnest/api-client';
 
 import type {
   AddressInput,
+  AdminSearchResult,
   AddressResponse,
   AdminAccountResponse,
   AdminDashboardResponse,
@@ -10,6 +11,7 @@ import type {
   CartResponse,
   CatalogImportRunResponse,
   CategoryResponse,
+  AdminCategoryResponse,
   ImportPreviewResponse,
   CatalogSource,
   ImportScopeInput,
@@ -226,6 +228,8 @@ export const api = {
   //  Catalog
 
   listCategories: (cookies?: string) => request<CategoryResponse[]>('/categories', { cookies }),
+  adminListCategories: (cookies?: string) =>
+    request<AdminCategoryResponse[]>('/admin/categories', { cookies }),
 
   listBrands: (cookies?: string) => request<BrandResponse[]>('/brands', { cookies }),
 
@@ -374,11 +378,16 @@ export const api = {
   adminDeleteCategory: (id: string, cookies?: string) =>
     request<void>(`/categories/${id}`, { method: 'DELETE', cookies }),
 
+  adminReorderCategories: (body: { parentId: string | null; categoryIds: string[] }) =>
+    request<CategoryResponse[]>('/categories/reorder', { method: 'POST', body }),
+
+  adminSearch: (query: string) => request<AdminSearchResult[]>(`/admin/search?q=${encodeURIComponent(query)}`),
+
   // Admin – Users
 
-  adminListUsers: (page = 1, limit = 20, cookies?: string) =>
+  adminListUsers: (page = 1, limit = 20, cookies?: string, id?: string) =>
     request<{ items: UserSummary[]; total: number; page: number; limit: number }>(
-      `/admin/users?page=${page}&limit=${limit}`,
+      `/admin/users?page=${page}&limit=${limit}${id ? `&id=${encodeURIComponent(id)}` : ''}`,
       { cookies },
     ),
 
@@ -661,9 +670,10 @@ export const api = {
     cookies?: string,
   ) => request<ReviewResponse>(`/products/${slug}/reviews`, { method: 'POST', body, cookies }),
 
-  adminListReviews: (page = 1, limit = 25, status?: 'PUBLISHED' | 'HIDDEN', cookies?: string) => {
+  adminListReviews: (page = 1, limit = 25, status?: 'PUBLISHED' | 'HIDDEN', cookies?: string, id?: string) => {
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (status) qs.set('status', status);
+    if (id) qs.set('id', id);
     return request<ReviewListResponse>(`/admin/reviews?${qs.toString()}`, { cookies });
   },
 

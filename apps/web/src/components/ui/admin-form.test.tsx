@@ -11,6 +11,35 @@ beforeAll(() => {
   };
 });
 
+it('filters searchable options, selects with Enter, and restores focus to the trigger', () => {
+  const change = jest.fn();
+  render(
+    <>
+      <label htmlFor="parent">Parent category</label>
+      <AdminSelect
+        id="parent"
+        value="a"
+        searchable
+        onChange={change}
+        options={[
+          { value: 'a', label: 'Electronics' },
+          { value: 'b', label: 'Home & Furniture' },
+        ]}
+      />
+    </>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Parent category' });
+  fireEvent.click(trigger);
+  const search = screen.getByRole('textbox', { name: 'Search options' });
+  expect(search).toHaveFocus();
+  fireEvent.change(search, { target: { value: 'home' } });
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(change).toHaveBeenCalledWith('b');
+  expect(trigger).toHaveFocus();
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});
+
 it('supports listbox navigation, selection and Escape without losing trigger focus', () => {
   function Example() {
     const [value, setValue] = useState('a');

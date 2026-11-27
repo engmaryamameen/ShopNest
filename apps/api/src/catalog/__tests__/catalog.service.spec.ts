@@ -24,6 +24,7 @@ function makeTxMock() {
       update: jest.fn(),
       create: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     productMedia: { create: jest.fn() },
     vendor: { findUnique: jest.fn() },
@@ -54,6 +55,7 @@ function makePrismaMock(tx: ReturnType<typeof makeTxMock>) {
       update: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(tx)),
     $queryRaw: jest.fn(),
@@ -75,6 +77,20 @@ describe('CatalogService', () => {
     }).compile();
 
     service = module.get<CatalogService>(CatalogService);
+  });
+
+  it('returns real assignment counts for admin categories using one grouped product query', async () => {
+    prisma.category.findMany.mockResolvedValue([
+      { id: 'root', name: 'Electronics', slug: 'electronics' },
+      { id: 'child', name: 'Computers', slug: 'computers' },
+    ]);
+    prisma.product.groupBy.mockResolvedValue([{ categoryId: 'child', _count: { _all: 7 } }]);
+    const categories = await service.listAdminCategories();
+    expect(categories).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'root', directProductCount: 0 }),
+      expect.objectContaining({ id: 'child', directProductCount: 7 }),
+    ]));
+    expect(prisma.product.groupBy).toHaveBeenCalledWith({ by: ['categoryId'], _count: { _all: true } });
   });
 
   describe('createCategory', () => {
@@ -155,6 +171,46 @@ describe('CatalogService', () => {
   });
 
   describe('updateCategory', () => {
+    it('removes an optional subcategory image and clears its attribution', async () => {
+      prisma.category.findUnique.mockResolvedValue({
+        id: CATEGORY_ID,
+        parentId: 'parent',
+        isActive: true,
+        imageUrl: 'https://example.com/old.png',
+      });
+      await service.updateCategory(CATEGORY_ID, { imageUrl: null });
+      expect(prisma.category.update).toHaveBeenCalledWith({
+        where: { id: CATEGORY_ID },
+        data: expect.objectContaining({ imageUrl: null, imageAttribution: expect.anything() }),
+      });
+    });
+
+    it('does not allow an active main category image to be removed', async () => {
+      prisma.category.findUnique.mockResolvedValue({
+        id: CATEGORY_ID,
+        parentId: null,
+        isActive: true,
+        imageUrl: 'https://example.com/old.png',
+      });
+      await expect(service.updateCategory(CATEGORY_ID, { imageUrl: null })).rejects.toThrow(
+        'Main categories need an image',
+      );
+      expect(prisma.category.update).not.toHaveBeenCalled();
+    });
+
+    it('can remove a main image when hiding the category in the same save', async () => {
+      prisma.category.findUnique.mockResolvedValue({
+        id: CATEGORY_ID,
+        parentId: null,
+        isActive: true,
+        imageUrl: 'https://example.com/old.png',
+      });
+      await service.updateCategory(CATEGORY_ID, { imageUrl: null, isActive: false });
+      expect(prisma.category.update).toHaveBeenCalledWith({
+        where: { id: CATEGORY_ID },
+        data: expect.objectContaining({ imageUrl: null, isActive: false }),
+      });
+    });
     it('requires an image when promoting an active subcategory to a main department', async () => {
       prisma.category.findUnique.mockResolvedValue({
         id: CATEGORY_ID,

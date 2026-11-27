@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { navigateListbox, useMenuPosition } from './use-menu-position';
 import { AdminReveal } from './admin-reveal';
+import { ChevronDownIcon, ChevronRightIcon } from '@/assets/icons';
 
 const inputStyle =
   'h-10 w-full rounded-md border border-[#cbd2e0] bg-white px-3 text-sm text-[#172126] transition-[border-color,box-shadow] hover:border-[#91b4c7] focus:outline-none focus-visible:border-[#0077b6] focus-visible:ring-2 focus-visible:ring-[#0077b6]/10 aria-invalid:border-[#a52b21] disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400';
@@ -55,6 +56,14 @@ export function AdminSelect({
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const keyboardOpen = useRef(false);
+  const matchingOptions = options.filter((option) =>
+    option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  );
+  function choose(value: string) {
+    onChange(value);
+    setOpen(false);
+    trigger.current?.focus();
+  }
   const position = useMenuPosition(open, root, trigger, list);
   useLayoutEffect(() => {
     if (!open || !keyboardOpen.current) return;
@@ -84,7 +93,8 @@ export function AdminSelect({
         } else if (
           list.current?.contains(event.target as Node) &&
           (!(event.target instanceof HTMLInputElement) ||
-            event.key === 'ArrowDown' || event.key === 'ArrowUp')
+            event.key === 'ArrowDown' ||
+            event.key === 'ArrowUp')
         )
           navigateListbox(event, list.current);
       }}
@@ -125,22 +135,13 @@ export function AdminSelect({
         >
           {options.find((option) => option.value === value)?.label ?? 'Select an option'}
         </span>
-        <svg
+        <ChevronDownIcon
           aria-hidden="true"
           width="16"
           height="16"
-          viewBox="0 0 16 16"
-          fill="none"
+          strokeWidth={1.5}
           className={`text-black/40 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
-        >
-          <path
-            d="m4 6 4 4 4-4"
-            stroke="currentColor"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       </button>
       {open && (
         <div
@@ -153,32 +154,40 @@ export function AdminSelect({
               <AdminInput
                 ref={searchInput}
                 aria-label="Search options"
-                placeholder="Search categories…"
+                placeholder="Search options…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    if (matchingOptions[0]) choose(matchingOptions[0].value);
+                  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const choices =
+                      list.current?.querySelectorAll<HTMLButtonElement>('[role="option"]');
+                    choices?.[event.key === 'ArrowDown' ? 0 : choices.length - 1]?.focus();
+                  }
+                }}
               />
             </div>
           )}
           <div id={listId} role="listbox" aria-labelledby={id}>
-          {options.filter((option) => option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={value === option.value}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-                trigger.current?.focus();
-              }}
-              className={`block w-full rounded-md px-3 py-2 text-left text-sm hover:text-[#0077b6] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#0077b6] ${value === option.value ? 'text-[#0077b6]' : 'text-gray-700'}`}
-            >
-              {option.label}
-            </button>
-          ))}
+            {matchingOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={value === option.value}
+                onClick={() => choose(option.value)}
+                className={`block w-full rounded-md px-3 py-2 text-left text-sm hover:text-[#0077b6] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#0077b6] ${value === option.value ? 'text-[#0077b6]' : 'text-gray-700'}`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
-          {searchable && !options.some((option) => option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) && (
-            <p className="px-3 py-3 text-sm text-gray-500">No categories found.</p>
+          {searchable && matchingOptions.length === 0 && (
+            <p className="px-3 py-3 text-sm text-gray-500">No matching options.</p>
           )}
         </div>
       )}
@@ -215,18 +224,13 @@ export function AdminAccordion({
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 text-left text-sm font-medium text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0077b6]"
       >
-        <svg
+        <ChevronRightIcon
           aria-hidden="true"
           width="12"
           height="12"
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth={1.5}
           className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
-        >
-          <path d="m4 2 4 4-4 4" />
-        </svg>
+        />
         {title}
       </button>
       <AdminReveal open={open} id={id}>
@@ -243,6 +247,9 @@ export function AdminSwitch({
   description,
   controls,
   variant = 'inline',
+  hideLabel = false,
+  disabled = false,
+  size = 'md',
 }: {
   label: string;
   checked: boolean;
@@ -250,11 +257,14 @@ export function AdminSwitch({
   description?: string;
   controls?: string;
   variant?: 'inline' | 'setting';
+  hideLabel?: boolean;
+  disabled?: boolean;
+  size?: 'sm' | 'md';
 }) {
   const descriptionId = useId();
   const control = (
     <label
-      className={`relative flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 ${variant === 'setting' ? 'flex-row-reverse justify-between' : ''}`}
+      className={`relative flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 ${size === 'sm' ? 'min-h-8' : ''} ${variant === 'setting' ? 'flex-row-reverse justify-between' : ''}`}
     >
       <input
         type="checkbox"
@@ -262,14 +272,15 @@ export function AdminSwitch({
         aria-describedby={description ? descriptionId : undefined}
         aria-controls={controls}
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="peer sr-only"
       />
       <span
         aria-hidden="true"
-        className="relative h-5 w-9 shrink-0 rounded-full bg-gray-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#0077b6] peer-checked:after:translate-x-4 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0077b6]"
+        className={`relative shrink-0 rounded-full bg-gray-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#0077b6] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0077b6] motion-reduce:transition-none motion-reduce:after:transition-none ${size === 'sm' ? 'h-[18px] w-8 after:size-3.5 peer-checked:after:translate-x-3.5' : 'h-5 w-9 after:size-4 peer-checked:after:translate-x-4'}`}
       />
-      {label}
+      {hideLabel ? <span className="sr-only">{label}</span> : label}
     </label>
   );
   return description ? (

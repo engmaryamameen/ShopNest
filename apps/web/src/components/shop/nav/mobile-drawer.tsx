@@ -64,7 +64,7 @@ export function MobileDrawer({
         }`}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-4 py-3.5">
-          <BrandLogo />
+          <BrandLogo onClick={onClose} />
           <button
             type="button"
             onClick={onClose}
@@ -122,9 +122,9 @@ export function MobileDrawer({
           <Link
             href="/shop"
             onClick={onClose}
-            className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold text-zinc-900 transition-colors hover:bg-brand-50 hover:text-brand-700 ${FOCUS_RING}`}
+            className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold text-zinc-900 transition-colors hover:bg-sky-50 hover:text-[var(--shopnest-action)] ${FOCUS_RING}`}
           >
-            <GridIcon className="h-5 w-5 text-brand-600" />
+            <GridIcon className="h-5 w-5 text-[var(--shopnest-action)]" />
             All categories
           </Link>
 
@@ -150,7 +150,7 @@ export function MobileDrawer({
           <Link
             href="/shop"
             onClick={onClose}
-            className={`mt-2 flex items-center gap-2 rounded-full bg-accent-50 px-3.5 py-2.5 text-sm font-bold text-accent-700 transition-colors hover:bg-accent-100 ${FOCUS_RING}`}
+            className={`mt-2 flex items-center gap-2 rounded-full bg-sky-50 px-3.5 py-2.5 text-sm font-bold text-[var(--shopnest-action)] transition-colors hover:bg-sky-100 ${FOCUS_RING}`}
           >
             <TagIcon className="h-4 w-4" />
             Today&apos;s deals
@@ -161,9 +161,9 @@ export function MobileDrawer({
           <Link
             href="/orders"
             onClick={onClose}
-            className={`flex items-center gap-2 text-xs font-semibold text-zinc-600 transition-colors hover:text-brand-700 ${FOCUS_RING}`}
+            className={`flex items-center gap-2 text-xs font-semibold text-zinc-600 transition-colors hover:text-[var(--shopnest-action)] ${FOCUS_RING}`}
           >
-            <PackageIcon className="h-4 w-4 text-brand-600" />
+            <PackageIcon className="h-4 w-4 text-[var(--shopnest-action)]" />
             Track your order
           </Link>
           <div className="mt-2.5 flex items-center gap-4 text-[11px] text-zinc-400">

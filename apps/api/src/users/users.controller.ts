@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -22,10 +22,11 @@ export class UsersController {
   async list(
     @Query('page') page = '1',
     @Query('limit') limit = '20',
+    @Query('id', new ParseUUIDPipe({ optional: true })) id?: string,
   ): Promise<{ items: UserSummaryDto[]; total: number; page: number; limit: number }> {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
-    return this.users.list(pageNum, limitNum);
+    return id ? this.users.list(pageNum, limitNum, id) : this.users.list(pageNum, limitNum);
   }
 
   @Patch(':id/status')

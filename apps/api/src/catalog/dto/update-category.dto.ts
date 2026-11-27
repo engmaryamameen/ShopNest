@@ -8,19 +8,27 @@ import { IsAllowedImageUrl } from '../../common/validators/allowed-image-url';
 // widen to accept an explicit `null`, and "move this category to the
 // root" needs exactly that: null is a real, distinct request from
 // "parentId omitted, leave unchanged".
-class UpdateCategoryDtoBase extends PartialType(OmitType(CreateCategoryDto, ['parentId', 'imageUrl'] as const)) {}
+class UpdateCategoryDtoBase extends PartialType(
+  OmitType(CreateCategoryDto, ['parentId', 'imageUrl'] as const),
+) {}
 
 export class UpdateCategoryDto extends UpdateCategoryDtoBase {
-  @ApiPropertyOptional({ description: 'Parent category UUID, or null to move to root', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Parent category UUID, or null to move to root',
+    nullable: true,
+  })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   parentId?: string | null;
 
-  @ApiPropertyOptional({ description: 'Category image URL, or null to remove the image', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Category image URL, or null to remove the image',
+    nullable: true,
+  })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsUrl()
+  @IsUrl({ require_tld: false })
   @IsAllowedImageUrl()
   imageUrl?: string | null;
 }

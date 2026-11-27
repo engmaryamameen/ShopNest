@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { ReviewModerationActions } from '@/components/admin/review-moderation-actions';
+import { AdminSearchFocus } from '@/components/admin/admin-search-focus';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,18 +14,25 @@ const STATUS_STYLES: Record<string, string> = {
 export default async function AdminReviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; status?: 'PUBLISHED' | 'HIDDEN' }>;
+  searchParams: Promise<{ page?: string; status?: 'PUBLISHED' | 'HIDDEN'; focus?: string }>;
 }) {
-  const { page: pageParam, status } = await searchParams;
+  const { page: pageParam, status, focus } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
   const cookieHeader = (await cookies()).toString();
 
-  const { items, total, limit } = await api.adminListReviews(page, 25, status, cookieHeader);
+  const { items, total, limit } = await api.adminListReviews(
+    focus ? 1 : page,
+    25,
+    status,
+    cookieHeader,
+    focus,
+  );
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-6">Reviews</h1>
+      <AdminSearchFocus active={!!focus} clearHref="/admin/reviews" />
 
       <div className="flex gap-2 mb-6 text-sm">
         <Link
@@ -70,7 +78,9 @@ export default async function AdminReviewsPage({
                 </td>
                 <td className="px-6 py-4 text-gray-500">{review.user?.email}</td>
                 <td className="px-6 py-4">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[review.status]}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[review.status]}`}
+                  >
                     {review.status}
                   </span>
                 </td>

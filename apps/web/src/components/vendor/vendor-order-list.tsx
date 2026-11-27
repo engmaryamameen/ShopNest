@@ -1,5 +1,7 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -26,6 +28,7 @@ const NEXT_STATUS: Record<string, 'CONFIRMED' | 'SHIPPED' | null> = {
 };
 
 export function VendorOrderList({ orders }: { orders: VendorFulfilmentResponse[] }) {
+  const notify = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -35,7 +38,7 @@ export function VendorOrderList({ orders }: { orders: VendorFulfilmentResponse[]
         await api.vendorUpdateOrderStatus(orderId, next);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not update order status');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not update order status' });
       }
     });
   }

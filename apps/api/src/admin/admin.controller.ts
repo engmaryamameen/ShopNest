@@ -10,13 +10,22 @@ import { DemoCatalogService } from './demo-catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser, JwtPayload } from '../common/decorators/current-user.decorator';
 import { AdminFavoriteDto } from './dto/admin-favorite.dto';
+import { AdminSearchDto } from './dto/admin-search.dto';
+import { AdminSearchService } from './admin-search.service';
 
 @ApiTags('admin')
 @ApiCookieAuth('access_token')
 @Controller('admin')
 @UseGuards(JwtAuthGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService, private readonly demoCatalog: DemoCatalogService, private readonly prisma: PrismaService) {}
+  constructor(private readonly admin: AdminService, private readonly demoCatalog: DemoCatalogService, private readonly prisma: PrismaService, private readonly searchService: AdminSearchService) {}
+
+  @Get('search')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: '[Admin] Search catalog and management records' })
+  search(@Query() query: AdminSearchDto, @CurrentUser() user: JwtPayload) {
+    return this.searchService.search(query.q, user.role === Role.SUPER_ADMIN);
+  }
 
   @Get('favorites')
   @Roles(Role.ADMIN)

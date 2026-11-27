@@ -2,10 +2,16 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
 import { AdminAccountManager } from '@/components/admin/admin-account-manager';
+import { AdminSearchFocus } from '@/components/admin/admin-search-focus';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminAdminsPage() {
+export default async function AdminAdminsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ focus?: string }>;
+}) {
+  const { focus } = await searchParams;
   const cookieHeader = (await cookies()).toString();
 
   // Page-level guard, not just a hidden nav link: /admin/layout.tsx only
@@ -20,8 +26,14 @@ export default async function AdminAdminsPage() {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-2">Admin accounts</h1>
-      <p className="text-gray-500 mb-8">Super-admin only — create and review platform admin access.</p>
-      <AdminAccountManager admins={admins} currentUserId={user.id} />
+      <p className="text-gray-500 mb-8">
+        Super-admin only — create and review platform admin access.
+      </p>
+      <AdminSearchFocus active={!!focus} clearHref="/admin/admins" />
+      <AdminAccountManager
+        admins={focus ? admins.filter((item) => item.id === focus) : admins}
+        currentUserId={user.id}
+      />
     </div>
   );
 }

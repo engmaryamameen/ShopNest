@@ -1,9 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { CloseIcon, MapPinIcon, SearchIcon } from '@/assets/icons';
-import ShopNestLogo from '@/assets/images/logo-shopnest.png';
 import { api } from '@/lib/api';
 import type { DeliveryLocation } from './delivery-location';
 import { FOCUS_RING } from './styles';
@@ -11,12 +9,16 @@ import { useBodyScrollLock } from './use-body-scroll-lock';
 import { useEscapeKey } from './use-escape-key';
 import { useFocusTrap } from './use-focus-trap';
 import { usePresence } from './use-presence';
+import Link from 'next/link';
+import { useSavedDeliveryAddresses } from './use-saved-delivery-addresses';
+import { SavedDeliveryAddresses } from './saved-delivery-addresses';
 
 type LocationDialogProps = {
   open: boolean;
   currentLocation: DeliveryLocation | null;
   onClose: () => void;
   onSave: (location: DeliveryLocation) => void;
+  userId?: string;
 };
 
 type PermissionState = 'checking' | 'prompt' | 'granted' | 'denied' | 'unsupported';
@@ -29,7 +31,13 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
   maximumAge: 300_000,
 };
 
-export function LocationDialog({ open, currentLocation, onClose, onSave }: LocationDialogProps) {
+export function LocationDialog({
+  open,
+  currentLocation,
+  onClose,
+  onSave,
+  userId,
+}: LocationDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRequestRef = useRef(0);
   const { mounted: present, entered: visible } = usePresence(open, 220);
@@ -38,10 +46,11 @@ export function LocationDialog({ open, currentLocation, onClose, onSave }: Locat
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const addresses = useSavedDeliveryAddresses(userId, open);
 
   useBodyScrollLock(open);
   useEscapeKey(open, onClose);
-  useFocusTrap(open, panelRef);
+  useFocusTrap(open && present, panelRef);
 
   useEffect(() => {
     if (!open) return;
@@ -143,7 +152,11 @@ export function LocationDialog({ open, currentLocation, onClose, onSave }: Locat
   if (!present) return null;
 
   return (
-    <div className="fixed font-lato inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6">
+    <div
+      inert={!open}
+      aria-hidden={!open}
+      className="fixed font-lato inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6"
+    >
       <button
         type="button"
         aria-label="Close location dialog"
@@ -172,7 +185,8 @@ export function LocationDialog({ open, currentLocation, onClose, onSave }: Locat
               Where should we deliver?
             </h2>
             <p className="mt-1.5 max-w-[390px] text-[13px] leading-5 text-neutral-500">
-              Choose your current location or search for an address in Punjab, Pakistan.
+              Choose a saved address, use your location, or search for an address in Punjab,
+              Pakistan.
             </p>
           </div>
           <button
@@ -186,6 +200,33 @@ export function LocationDialog({ open, currentLocation, onClose, onSave }: Locat
         </header>
 
         <div className="space-y-5 px-5 py-5 sm:px-7 sm:py-6">
+          {userId ? (
+            <SavedDeliveryAddresses
+              addresses={addresses.data ?? []}
+              selectedId={currentLocation?.addressId}
+              loading={addresses.isPending}
+              failed={addresses.isError}
+              onRetry={() => {
+                void addresses.refetch();
+              }}
+              onChoose={(location) => {
+                onSave(location);
+                onClose();
+              }}
+              onManage={onClose}
+            />
+          ) : (
+            <p className="text-sm text-slate-500">
+              <Link
+                href="/login?returnTo=%2Fshop"
+                onClick={onClose}
+                className={`rounded-sm text-[var(--shopnest-action)] hover:underline ${FOCUS_RING}`}
+              >
+                Sign in
+              </Link>{' '}
+              to choose a saved Home or Office address.
+            </p>
+          )}
           {currentLocation && (
             <div className="flex items-start gap-3 rounded-xl border border-black/[.08] bg-neutral-50 px-4 py-3.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutral-950 text-white">
@@ -261,7 +302,7 @@ export function LocationDialog({ open, currentLocation, onClose, onSave }: Locat
                 onChange={(event) => setQuery(event.target.value)}
                 autoComplete="off"
                 placeholder="Start typing, e.g. Gulberg III, Lahore"
-                className={`h-12 w-full rounded-xl border border-black/[.12] bg-white pl-11 pr-4 text-sm text-neutral-950 outline-none transition placeholder:text-neutral-400 hover:border-black/25}`}
+                className="h-12 w-full rounded-xl border border-black/[.12] bg-white pl-11 pr-4 text-sm text-neutral-950 outline-none transition placeholder:text-neutral-400 hover:border-black/25 focus:border-[var(--shopnest-action)] focus:ring-2 focus:ring-[var(--shopnest-action)]/10"
               />
             </div>
             {status === 'searching' && (

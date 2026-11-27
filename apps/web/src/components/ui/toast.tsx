@@ -213,6 +213,27 @@ function ToastProgress({
   );
 }
 
+/** Imperative feedback uses the same provider, animation and accessible region. */
+export function useToast() {
+  const { show } = useContext(ToastContext);
+  const id = useId();
+  const sequence = useRef(0);
+  return useCallback(
+    (options: { message: string; title?: string; tone?: Toast['tone']; duration?: number }) => {
+      const active = document.activeElement;
+      show({
+        id: `${id}-${++sequence.current}`,
+        title: 'Unable to complete request',
+        tone: 'error',
+        duration: 6000,
+        ...options,
+        container: active instanceof HTMLElement ? active.closest('dialog[open]') : null,
+      });
+    },
+    [id, show],
+  );
+}
+
 export function ToastMessage({
   message,
   title = 'Unable to complete request',

@@ -41,7 +41,7 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ require_tld: false })
   @IsAllowedImageUrl()
   imageUrl?: string;
 }

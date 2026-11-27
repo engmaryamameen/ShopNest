@@ -151,8 +151,8 @@ export function CategoryPickerPanel({
     <div
       className={`
         overflow-hidden
-        rounded-[6px]
-        border border-black/[0.08]
+        rounded-xl
+        border border-slate-200
         bg-white
         shadow-[0_8px_28px_rgba(0,0,0,0.08)]
         ${className}
@@ -248,27 +248,28 @@ export function CategoryPickerPanel({
 
             ${
               isActive
-                ? 'bg-black/[0.045] text-black'
-                : 'text-black/70 hover:bg-black/[0.035] hover:text-black'
+                ? 'bg-sky-50 text-[var(--shopnest-action)]'
+                : 'text-black/70 hover:bg-sky-50 hover:text-[var(--shopnest-action)]'
             }
 
-            ${isSelected ? 'font-medium text-black' : 'font-normal'}
+            ${isSelected ? 'font-medium text-[var(--shopnest-action)]' : 'font-normal'}
 
             ${FOCUS_RING_INSET}
           `;
 
           const content = (
             <>
-              <span className="truncate">{option.name}</span>
+              <span className="truncate" title={option.name}>
+                {option.name}
+              </span>
 
               {isSelected && (
-                <CheckIcon
-                  className="
-                    h-4 w-4
-                    shrink-0
-                    text-brand-600
-                  "
-                />
+                <span
+                  aria-hidden="true"
+                  className="grid size-4 shrink-0 place-items-center rounded-full bg-[var(--shopnest-action)] text-white"
+                >
+                  <CheckIcon className="size-3" strokeWidth={2.2} />
+                </span>
               )}
             </>
           );

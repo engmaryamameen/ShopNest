@@ -1,5 +1,8 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -12,7 +15,9 @@ export function VendorStaffManager({
   staff: VendorStaffListResponse;
   currentUserId: string;
 }) {
+  const notify = useToast();
   const router = useRouter();
+  const ask = useConfirmation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,31 +45,48 @@ export function VendorStaffManager({
         await api.vendorUpdateStaffRole(memberId, role);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not change role');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not change role' });
       }
     });
   }
 
-  function revoke(memberId: string) {
-    if (!confirm('Revoke this team member\'s access?')) return;
+  async function revoke(memberId: string) {
+    if (
+      !(await ask({
+        title: 'Revoke team access?',
+        description: 'This member will lose access to your vendor workspace.',
+        subject: staff.members.find((member) => member.id === memberId)?.user.email,
+        confirmLabel: 'Revoke access',
+        tone: 'danger',
+      }))
+    )
+      return;
     startTransition(async () => {
       try {
         await api.vendorRevokeStaff(memberId);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not revoke access');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not revoke access' });
       }
     });
   }
 
-  function revokeInvite(inviteId: string) {
-    if (!confirm('Revoke this invite? The link will stop working immediately.')) return;
+  async function revokeInvite(inviteId: string) {
+    if (
+      !(await ask({
+        title: 'Revoke invitation?',
+        description: 'The invitation link will stop working immediately.',
+        confirmLabel: 'Revoke invitation',
+        tone: 'danger',
+      }))
+    )
+      return;
     startTransition(async () => {
       try {
         await api.vendorRevokeInvite(inviteId);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not revoke invite');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not revoke invite' });
       }
     });
   }
@@ -74,7 +96,9 @@ export function VendorStaffManager({
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h2 className="font-semibold text-gray-900 mb-4">Invite a team member</h2>
         {error && (
-          <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>
+          <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {error}
+          </div>
         )}
         {notice && (
           <div className="mb-4 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
@@ -116,7 +140,9 @@ export function VendorStaffManager({
                   {member.user.id !== currentUserId && (
                     <>
                       <button
-                        onClick={() => changeRole(member.id, member.role === 'OWNER' ? 'STAFF' : 'OWNER')}
+                        onClick={() =>
+                          changeRole(member.id, member.role === 'OWNER' ? 'STAFF' : 'OWNER')
+                        }
                         disabled={isPending}
                         className="text-emerald-700 hover:text-emerald-800 text-sm font-medium disabled:opacity-50"
                       >
@@ -139,7 +165,9 @@ export function VendorStaffManager({
 
         {staff.pendingInvites.length > 0 && (
           <>
-            <h2 className="font-semibold text-gray-900 px-6 pt-6 pb-2 border-t border-gray-100">Pending invites</h2>
+            <h2 className="font-semibold text-gray-900 px-6 pt-6 pb-2 border-t border-gray-100">
+              Pending invites
+            </h2>
             <table className="w-full pb-2">
               <tbody className="divide-y divide-gray-100">
                 {staff.pendingInvites.map((invite) => (

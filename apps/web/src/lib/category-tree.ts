@@ -6,6 +6,8 @@ export type CategoryNode = {
   position?: number;
   isActive?: boolean;
   imageUrl?: string | null;
+  /** Present in the admin response; storefront categories omit management counts. */
+  directProductCount?: number;
   aliases?: Array<{ slug: string }>;
 };
 export function categoryLineage<T extends CategoryNode>(categories: T[], category: T): T[] {

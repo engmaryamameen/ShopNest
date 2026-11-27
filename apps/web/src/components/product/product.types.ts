@@ -19,4 +19,7 @@ export interface ProductCardData {
   compareAtPriceCents?: number | null;
   ratingAverage?: number | null;
   ratingCount?: number | null;
+  brand?: { name: string } | null;
+  /** Available on detail-shaped data only; listing APIs remain unchanged. */
+  images?: Array<{ url: string; altText?: string | null }>;
 }

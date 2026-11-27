@@ -1,5 +1,6 @@
 import type { ProductCardResponse } from '@/lib/api-types';
-import { ProductCard } from '@/components/product/product-card';
+import { StorefrontProductCard } from '@/components/product/storefront-product-card';
+import { ProductGridLayout } from '@/components/product/product-grid-layout';
 
 export function ProductGrid({ products }: { products: ProductCardResponse[] }) {
   if (products.length === 0) {
@@ -11,10 +12,10 @@ export function ProductGrid({ products }: { products: ProductCardResponse[] }) {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <ProductGridLayout>
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} showCategory />
+        <StorefrontProductCard key={product.id} product={product} showCategory />
       ))}
-    </div>
+    </ProductGridLayout>
   );
 }

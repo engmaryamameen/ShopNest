@@ -27,8 +27,9 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
         href="/login"
         aria-label="Sign in"
         className={`
-          flex h-[38px] shrink-0 items-center gap-[7px]
-          rounded-[6px] px-2
+          flex h-10 w-10 shrink-0 items-center justify-center gap-[7px]
+          rounded-xl border border-slate-200/80
+          lg:w-auto lg:border-transparent lg:px-2
            text-black
           transition-colors duration-200
           hover:opacity-80
@@ -51,8 +52,9 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
         aria-haspopup="menu"
         aria-expanded={popover.open}
         className={`
-          flex h-[46px] items-center gap-[8px]
-          rounded-[6px] px-2.5
+          flex h-10 w-10 items-center justify-center gap-[8px]
+          rounded-xl border border-slate-200/80
+          lg:h-11 lg:w-auto lg:border-transparent lg:px-2.5
           text-black
           transition-colors duration-200
           cursor-pointer
@@ -81,7 +83,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
               text-black
             "
           >
-            {currentUser.email} 
+            {currentUser.email}
           </span>
         </div>
 
@@ -124,11 +126,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
             }
           `}
         >
-          <AccountContent
-            currentUser={currentUser}
-            onClose={popover.close}
-            onSignOut={onSignOut}
-          />
+          <AccountContent currentUser={currentUser} onClose={popover.close} onSignOut={onSignOut} />
         </div>
       )}
 

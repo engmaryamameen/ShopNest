@@ -10,6 +10,7 @@ import { NavMenu } from './nav-menu';
 import { SearchBar } from './search-bar';
 import { FOCUS_RING } from './styles';
 import type { HeaderCategory } from './types';
+import type { DeliveryLocation } from './delivery-location';
 
 interface PrimaryHeaderProps {
   categories: HeaderCategory[];
@@ -17,6 +18,8 @@ interface PrimaryHeaderProps {
   cartCount: number;
   onSignOut: () => void;
   onOpenMenu: () => void;
+  location: DeliveryLocation | null;
+  onChooseLocation: () => void;
 }
 
 export function PrimaryHeader({
@@ -25,21 +28,20 @@ export function PrimaryHeader({
   cartCount,
   onSignOut,
   onOpenMenu,
+  location,
+  onChooseLocation,
 }: PrimaryHeaderProps) {
   return (
-    <div className="mx-auto w-full font-lato px-4 sm:px-6 lg:px-6">
+    <div className="mx-auto w-full max-w-[1600px] px-4 font-lato sm:px-6">
       <div
         className="
-          flex flex-wrap items-center
-          gap-y-3 py-3
-
-          lg:h-[98px]
-          lg:flex-nowrap
-          lg:gap-x-6
-          lg:py-0
+          grid grid-cols-[minmax(0,1fr)_auto] items-center
+          gap-x-3 gap-y-2 py-3
+          xl:grid-cols-[auto_minmax(0,1fr)_auto]
+          xl:gap-x-6 xl:py-4
         "
       >
-        <div className="flex items-center justify-between lg:max-w-[500px] lg:w-full">
+        <div className="flex min-w-0 items-center gap-8 xl:gap-10">
           <div className="shrink-0">
             <BrandLogo />
           </div>
@@ -48,14 +50,11 @@ export function PrimaryHeader({
 
         <div
           className="
-            ml-auto flex shrink-0 items-center gap-1
-
-            lg:order-last
-            lg:ml-0
-            lg:gap-2
+            flex shrink-0 items-center justify-end gap-1
+            xl:col-start-3 xl:row-start-1 xl:gap-2
           "
         >
-          <LocationDisplay />
+          <LocationDisplay location={location} onOpen={onChooseLocation} />
 
           <AccountMenu currentUser={currentUser} onSignOut={onSignOut} />
 
@@ -64,14 +63,8 @@ export function PrimaryHeader({
 
         <div
           className="
-            order-last
-            flex w-full basis-full
-            items-center gap-2
-            lg:order-none
-            lg:ml-auto
-            lg:w-auto
-            lg:basis-auto
-            lg:flex-1
+            col-span-2 row-start-2 flex min-w-0 items-center gap-2
+            xl:col-span-1 xl:col-start-2 xl:row-start-1
           "
         >
           {/* Mobile menu */}
@@ -80,13 +73,13 @@ export function PrimaryHeader({
             onClick={onOpenMenu}
             aria-label="Open menu"
             className={`
-              grid h-[38px] w-[38px]
+              grid h-11 w-11
               shrink-0 place-items-center
-              rounded-[4px]
-              bg-[#F5F5F5]
-              text-black
+              rounded-xl border border-slate-200/80
+              bg-white
+              text-slate-700
               transition-colors
-              hover:bg-black/[0.07]
+              hover:bg-sky-50 hover:text-[var(--shopnest-action)]
 
               lg:hidden
 
@@ -102,8 +95,7 @@ export function PrimaryHeader({
             className="
               min-w-0 flex-1
 
-              lg:ml-auto
-              lg:max-w-[460px]
+              xl:mx-auto xl:max-w-[560px]
             "
           />
         </div>

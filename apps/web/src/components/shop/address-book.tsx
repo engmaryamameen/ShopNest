@@ -1,5 +1,8 @@
 'use client';
 
+import { useToast } from '@/components/ui/toast';
+import { useConfirmation } from '@/components/ui/confirmation-provider';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -8,7 +11,9 @@ import type { AddressResponse } from '@/lib/api-types';
 const EMPTY_FORM = { label: '', fullName: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: '', phone: '' };
 
 export function AddressBook({ addresses }: { addresses: AddressResponse[] }) {
+  const notify = useToast();
   const router = useRouter();
+  const ask = useConfirmation();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
@@ -41,19 +46,29 @@ export function AddressBook({ addresses }: { addresses: AddressResponse[] }) {
         await api.setDefaultAddress(id);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not set default');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not set default' });
       }
     });
   }
 
-  function remove(id: string) {
-    if (!confirm('Remove this address?')) return;
+  async function remove(id: string) {
+    const address = addresses.find((item) => item.id === id);
+    if (
+      !(await ask({
+        title: 'Remove saved address?',
+        description: 'This address will be removed from your saved addresses.',
+        subject: address ? `${address.fullName} · ${address.line1}` : undefined,
+        confirmLabel: 'Remove address',
+        tone: 'danger',
+      }))
+    )
+      return;
     startTransition(async () => {
       try {
         await api.removeAddress(id);
         router.refresh();
       } catch (err) {
-        alert(err instanceof ApiError ? err.message : 'Could not remove address');
+        notify({ message: err instanceof ApiError ? err.message : 'Could not remove address' });
       }
     });
   }
