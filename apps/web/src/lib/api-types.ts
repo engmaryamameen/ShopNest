@@ -48,6 +48,10 @@ export interface BrandResponse {
   logoUrl: string | null;
 }
 
+export interface CategoryPromotionResponse {
+  maxDiscountPercent: number | null;
+}
+
 export interface ProductCategoryRef {
   id?: string;
   name: string;
@@ -65,6 +69,11 @@ export interface ProductBrandRef {
  * the id of that specific offer so the storefront can actually add it to
  * a cart. */
 export interface ProductCardResponse {
+  images?: Array<{ url: string; altText?: string | null }>;
+  vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
+  soldCount?: number;
+  hasVariants?: boolean;
+  attributes?: Array<{ name: string; slug: string; value: string }>;
   productType?: string | null;
   pricingSettings?: PricingSettings;
   vendorId?: string;
@@ -96,7 +105,7 @@ export interface ProductVendorOfferResponse {
   compareAtPriceCents: number | null;
   stockQuantity: number;
   condition: 'NEW' | 'USED' | 'REFURBISHED';
-  vendor: { id: string; name: string; slug: string };
+  vendor: { id: string; name: string; slug: string; verified?: boolean };
 }
 
 /** `GET /products/:slug` (and the admin create/update responses) — every
@@ -171,6 +180,7 @@ export interface CartAppliedPromotion {
 }
 
 export interface CartResponse {
+  maxQuantityPerProduct?: number;
   pricing?: PriceQuote;
   id: string;
   userId: string;
@@ -242,7 +252,7 @@ export interface VendorOrderResponse {
   status: OrderStatus;
   subtotalCents: number;
   discountCents: number;
-  vendor: { id: string; name: string; slug: string };
+  vendor: { id: string; name: string; slug: string; verified?: boolean };
 }
 
 export type UserRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
@@ -559,6 +569,14 @@ export interface PublicReviewListResponse {
   limit: number;
 }
 
+export interface StorefrontReviewPageResponse {
+  items: Array<PublicReviewResponse & { productName: string; productSlug: string }>;
+  total: number;
+  averageRating: number;
+  page: number;
+  limit: number;
+}
+
 export interface ReviewEligibilityResponse {
   eligible: boolean;
   orderItemId: string | null;
@@ -655,6 +673,14 @@ export interface PriceQuoteContext {
   productType?: string;
 }
 export interface PriceQuote {
+  lines?: Array<{
+    id: string;
+    quantity: number;
+    regularUnitPriceCents: number;
+    directDiscountCents: number;
+    automaticDiscountCents: number;
+    couponDiscountCents: number;
+  }>;
   includedTaxCents?: number;
   addedTaxCents?: number;
   regularSubtotalCents: number;

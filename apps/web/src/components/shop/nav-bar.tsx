@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useUserStore } from '@/store/user.store';
 import { api } from '@/lib/api';
-import { useCartCount } from '@/lib/use-cart';
+import { CART_QUERY_KEY, useCartCount } from '@/lib/use-cart';
 import type { UserIdentity } from '@/store/user.store';
 import { UtilityBar } from './nav/utility-bar';
 import { PrimaryHeader } from './nav/primary-header';
-import { MobileDrawer } from './nav/mobile-drawer';
+import { NavigationDrawer } from './nav/navigation-drawer';
 import type { HeaderCategory } from './nav/types';
 import { useDeliveryLocation } from './nav/use-delivery-location';
 import { LocationDialog } from './nav/location-dialog';
@@ -23,17 +24,24 @@ export function NavBar({
   initialUser: UserIdentity | null;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, setUser } = useUserStore();
   const currentUser = user ?? initialUser;
+  // Keep offer controls and the header on the same authenticated identity after a reload.
+  useEffect(() => {
+    if (initialUser) setUser(initialUser);
+  }, [initialUser, setUser]);
   const delivery = useDeliveryLocation(currentUser?.id);
   const cartCount = useCartCount(Boolean(currentUser));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuId = useId();
 
   async function handleSignOut() {
     try {
       await api.logout();
     } finally {
       setUser(null);
+      queryClient.removeQueries({ queryKey: CART_QUERY_KEY });
       router.push('/shop');
       router.refresh();
     }
@@ -48,6 +56,8 @@ export function NavBar({
         cartCount={cartCount}
         onSignOut={handleSignOut}
         onOpenMenu={() => setDrawerOpen(true)}
+        menuOpen={drawerOpen}
+        menuId={menuId}
         location={delivery.location}
         onChooseLocation={delivery.openDialog}
       />
@@ -58,12 +68,11 @@ export function NavBar({
         onClose={delivery.closeDialog}
         onSave={delivery.saveLocation}
       />
-      <MobileDrawer
+      <NavigationDrawer
+        id={menuId}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         categories={categories}
-        currentUser={currentUser}
-        onSignOut={handleSignOut}
       />
     </header>
   );

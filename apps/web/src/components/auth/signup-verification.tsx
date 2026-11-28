@@ -64,7 +64,7 @@ export function SignupVerification() {
   const editParams = new URLSearchParams({ edit: 'email' });
   if (returnTo && returnTo !== '/') editParams.set('returnTo', returnTo);
 
-  return <AuthShell title="Please verify your email address" description={<>We’ve sent an email to <span className={styles.verificationEmail}>{email || 'your email address'}</span>, please enter the code below. <Link className={styles.editEmail} href={`/register?${editParams}`} aria-label="Edit email address">Edit email</Link></>}>
+  return <AuthShell title="Please verify your email address" description={<>We’ve sent an email to <span className={styles.verificationEmail}>{email || 'your email address'}</span>, please enter the code below. <Link scroll={false} className={styles.editEmail} href={`/register?${editParams}`} aria-label="Edit email address">Edit email</Link></>}>
     <form onSubmit={submit} className={`${styles.form} ${styles.loginForm}`} noValidate>
       <fieldset className={styles.codeField} aria-describedby={error ? 'signup-code-error' : undefined}>
         <legend>Enter code</legend>

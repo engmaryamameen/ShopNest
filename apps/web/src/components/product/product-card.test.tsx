@@ -37,7 +37,7 @@ const product: ProductCardResponse = {
   ratingCount: 12,
 };
 function card(data = product) {
-  return <ProductCard product={data} showCategory actions={<button>Add to cart</button>} />;
+  return <ProductCard product={data} actions={<button>Add to cart</button>} />;
 }
 beforeAll(() => {
   window.matchMedia = jest.fn().mockReturnValue({
@@ -63,11 +63,11 @@ it('decodes catalog titles as text and preserves the complete accessible title a
 it('renders only genuine discounts and real ratings', () => {
   const view = render(card());
   expect(screen.getByText('$15.99')).toBeInTheDocument();
-  expect(screen.getByText('−20%')).toBeInTheDocument();
+  expect(screen.getByText('20% off')).toBeInTheDocument();
   expect(screen.getByLabelText('4.6 out of 5 stars, 12 reviews')).toBeInTheDocument();
   view.rerender(card({ ...product, compareAtPriceCents: 999, ratingCount: 0 }));
-  expect(screen.queryByText('−20%')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText(/out of 5 stars/)).not.toBeInTheDocument();
+  expect(screen.queryByText('20% off')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('0.0 out of 5 stars, 0 reviews')).toBeInTheDocument();
   expect(screen.queryByText(/No reviews/)).not.toBeInTheDocument();
 });
 it('uses the same placeholder for missing and failed media and retries a changed URL', () => {

@@ -1,12 +1,33 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type MutationFilters } from '@tanstack/react-query';
 import { api } from './api';
 import type { Cart, CartItem } from './api-types';
+import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 
 export type { Cart, CartItem } from './api-types';
 
 export const CART_QUERY_KEY = ['cart'] as const;
+export const CART_ITEMS_MUTATION_KEY = ['cart-items'] as const;
+
+/** Quantity, removal and duplicate previews share state only for the same seller offer. */
+export function cartItemMutationFilter(offerId?: string | null): MutationFilters {
+  return {
+    mutationKey: CART_ITEMS_MUTATION_KEY,
+    predicate: (mutation) => {
+      const variables = mutation.state.variables;
+      return (
+        !!offerId &&
+        (typeof variables === 'string'
+          ? variables === offerId
+          : typeof variables === 'object' &&
+            variables !== null &&
+            'vendorOfferId' in variables &&
+            variables.vendorOfferId === offerId)
+      );
+    },
+  };
+}
 
 export function useCart(enabled = true) {
   return useQuery<Cart | null>({
@@ -31,8 +52,10 @@ export function useCartCount(enabled = true): number {
 
 export function useUpsertCartItem() {
   const queryClient = useQueryClient();
+  const feedback = useCartFeedback();
 
   return useMutation({
+    mutationKey: CART_ITEMS_MUTATION_KEY,
     mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number }) =>
       api.upsertCartItem({ vendorOfferId, quantity }),
 
@@ -46,7 +69,9 @@ export function useUpsertCartItem() {
         if (exists) {
           return {
             ...old,
-            items: old.items.map((i) => (i.vendorOfferId === vendorOfferId ? { ...i, quantity } : i)),
+            items: old.items.map((i) =>
+              i.vendorOfferId === vendorOfferId ? { ...i, quantity } : i,
+            ),
           };
         }
         // A brand-new line can't be rendered correctly without its
@@ -57,16 +82,36 @@ export function useUpsertCartItem() {
         return old;
       });
 
-      return { previous };
+      return { previousItem: previous?.items.find((item) => item.vendorOfferId === vendorOfferId) };
     },
 
-    onError: (_err, _vars, context) => {
-      if (context?.previous !== undefined) {
-        queryClient.setQueryData(CART_QUERY_KEY, context.previous);
+    onSuccess: (_result, { vendorOfferId, quantity }, context) => {
+      const previousQuantity = context?.previousItem?.quantity ?? 0;
+      if (quantity > previousQuantity) {
+        feedback.show({ offerId: vendorOfferId, operation: previousQuantity ? 'increase' : 'add' });
       }
     },
 
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY }),
+    onError: (_err, { vendorOfferId }, context) => {
+      if (!context?.previousItem) return;
+      // Roll back only this line; another offer may have changed while this request ran.
+      queryClient.setQueryData<Cart | null>(CART_QUERY_KEY, (cart) =>
+        cart
+          ? {
+              ...cart,
+              items: cart.items.map((item) =>
+                item.vendorOfferId === vendorOfferId ? context.previousItem! : item,
+              ),
+            }
+          : cart,
+      );
+    },
+
+    // Refetch once the final overlapping edit settles so a response cannot erase a pending quantity.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: CART_ITEMS_MUTATION_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        : undefined,
   });
 }
 
@@ -90,6 +135,7 @@ export function useRemoveCartItem() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: CART_ITEMS_MUTATION_KEY,
     mutationFn: (vendorOfferId: string) => api.removeCartItem(vendorOfferId),
 
     onMutate: async (vendorOfferId) => {
@@ -97,18 +143,26 @@ export function useRemoveCartItem() {
       const previous = queryClient.getQueryData<Cart | null>(CART_QUERY_KEY);
 
       queryClient.setQueryData<Cart | null>(CART_QUERY_KEY, (old) =>
-        old ? { ...old, items: old.items.filter((i: CartItem) => i.vendorOfferId !== vendorOfferId) } : old,
+        old
+          ? { ...old, items: old.items.filter((i: CartItem) => i.vendorOfferId !== vendorOfferId) }
+          : old,
       );
 
-      return { previous };
+      return { previousItem: previous?.items.find((item) => item.vendorOfferId === vendorOfferId) };
     },
 
-    onError: (_err, _vars, context) => {
-      if (context?.previous !== undefined) {
-        queryClient.setQueryData(CART_QUERY_KEY, context.previous);
-      }
+    onError: (_err, vendorOfferId, context) => {
+      if (!context?.previousItem) return;
+      queryClient.setQueryData<Cart | null>(CART_QUERY_KEY, (cart) =>
+        cart && !cart.items.some((item) => item.vendorOfferId === vendorOfferId)
+          ? { ...cart, items: [...cart.items, context.previousItem!] }
+          : cart,
+      );
     },
 
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY }),
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: CART_ITEMS_MUTATION_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY })
+        : undefined,
   });
 }

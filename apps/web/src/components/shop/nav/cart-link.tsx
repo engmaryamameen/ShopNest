@@ -6,6 +6,7 @@ export function CartLink({ count }: { count: number }) {
   return (
     <Link
       href="/cart"
+      data-cart-preview-anchor
       aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'}
       className={`relative grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200/80 text-zinc-700 transition-colors hover:text-[var(--shopnest-action)] xl:border-transparent ${FOCUS_RING}`}
     >

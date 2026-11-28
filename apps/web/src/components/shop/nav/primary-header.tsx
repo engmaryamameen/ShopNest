@@ -1,5 +1,3 @@
-import { MenuIcon } from '@/assets/icons';
-
 import type { UserIdentity } from '@/store/user.store';
 
 import { AccountMenu } from './account-menu';
@@ -8,7 +6,7 @@ import { CartLink } from './cart-link';
 import { LocationDisplay } from './location-display';
 import { NavMenu } from './nav-menu';
 import { SearchBar } from './search-bar';
-import { FOCUS_RING } from './styles';
+import { MenuButton } from './menu-button';
 import type { HeaderCategory } from './types';
 import type { DeliveryLocation } from './delivery-location';
 
@@ -18,6 +16,8 @@ interface PrimaryHeaderProps {
   cartCount: number;
   onSignOut: () => void;
   onOpenMenu: () => void;
+  menuOpen: boolean;
+  menuId: string;
   location: DeliveryLocation | null;
   onChooseLocation: () => void;
 }
@@ -28,6 +28,8 @@ export function PrimaryHeader({
   cartCount,
   onSignOut,
   onOpenMenu,
+  menuOpen,
+  menuId,
   location,
   onChooseLocation,
 }: PrimaryHeaderProps) {
@@ -42,7 +44,13 @@ export function PrimaryHeader({
         "
       >
         <div className="flex min-w-0 items-center gap-8 xl:gap-10">
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center gap-3">
+            <MenuButton
+              onOpen={onOpenMenu}
+              expanded={menuOpen}
+              controls={menuId}
+              className="hidden lg:grid"
+            />
             <BrandLogo />
           </div>
           <NavMenu />
@@ -67,27 +75,12 @@ export function PrimaryHeader({
             xl:col-span-1 xl:col-start-2 xl:row-start-1
           "
         >
-          {/* Mobile menu */}
-          <button
-            type="button"
-            onClick={onOpenMenu}
-            aria-label="Open menu"
-            className={`
-              grid h-11 w-11
-              shrink-0 place-items-center
-              rounded-xl border border-slate-200/80
-              bg-white
-              text-slate-700
-              transition-colors
-              hover:bg-sky-50 hover:text-[var(--shopnest-action)]
-
-              lg:hidden
-
-              ${FOCUS_RING}
-            `}
-          >
-            <MenuIcon className="h-[18px] w-[18px]" />
-          </button>
+          <MenuButton
+            onOpen={onOpenMenu}
+            expanded={menuOpen}
+            controls={menuId}
+            className="grid lg:hidden"
+          />
 
           {/* Search */}
           <SearchBar

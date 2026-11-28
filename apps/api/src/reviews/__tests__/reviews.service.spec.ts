@@ -22,7 +22,7 @@ function makePrismaMock(tx: ReturnType<typeof makeTxMock>) {
   return {
     product: { findUnique: jest.fn().mockResolvedValue({ id: PRODUCT_ID }) },
     orderItem: { findUnique: jest.fn(), findFirst: jest.fn() },
-    review: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+    review: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), aggregate: jest.fn() },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(tx)),
   };
 }
@@ -37,6 +37,72 @@ describe('ReviewsService', () => {
     prisma = makePrismaMock(tx);
     tx.review.aggregate.mockResolvedValue({ _avg: { rating: 4.5 }, _count: 2 });
     service = new ReviewsService(prisma as unknown as PrismaService);
+  });
+
+  describe('listPublished', () => {
+    it('keeps the storefront feed public, excludes unavailable products, and paginates at the database', async () => {
+      prisma.review.findMany.mockResolvedValue([
+        {
+          id: 'review-1',
+          rating: 4,
+          title: 'Useful',
+          body: 'Works well',
+          createdAt: new Date('2026-01-01'),
+          product: { name: 'A product', slug: 'a-product', id: 'private-product-id' },
+          userId: USER_ID,
+          user: { email: 'private@example.com' },
+          orderItemId: ORDER_ITEM_ID,
+        },
+      ]);
+      prisma.review.aggregate.mockResolvedValue({ _count: 13, _avg: { rating: 4 } });
+      const result = await service.listPublished(2, 12);
+      expect(result).toEqual({
+        items: [
+          {
+            id: 'review-1',
+            rating: 4,
+            title: 'Useful',
+            body: 'Works well',
+            createdAt: new Date('2026-01-01'),
+            productName: 'A product',
+            productSlug: 'a-product',
+          },
+        ],
+        total: 13,
+        averageRating: 4,
+        page: 2,
+        limit: 12,
+      });
+      const query = prisma.review.findMany.mock.calls[0][0];
+      expect(query).toMatchObject({
+        skip: 12,
+        take: 12,
+        where: {
+          status: 'PUBLISHED',
+          product: {
+            publishStatus: 'PUBLISHED',
+            offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED' } } },
+          },
+        },
+      });
+      expect(prisma.review.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({ where: query.where }),
+      );
+      expect(JSON.stringify(result)).not.toContain('private');
+      expect(query.select).not.toHaveProperty('user');
+    });
+
+    it('returns an honest empty summary when no public reviews exist', async () => {
+      prisma.review.findMany.mockResolvedValue([]);
+      prisma.review.aggregate.mockResolvedValue({ _count: 0, _avg: { rating: null } });
+      await expect(service.listPublished()).resolves.toEqual({
+        items: [],
+        total: 0,
+        averageRating: 0,
+        page: 1,
+        limit: 12,
+      });
+    });
   });
 
   describe('listForProduct', () => {

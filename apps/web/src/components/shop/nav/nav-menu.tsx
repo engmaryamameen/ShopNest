@@ -4,12 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { linkClassName } from './styles';
-
-const links = [
-  { href: '/shop', label: 'Shop' },
-  { href: '/brands', label: 'Brands' },
-  { href: '/specials', label: 'Specials' },
-] as const;
+import { PRIMARY_NAVIGATION_LINKS } from './navigation-links';
 
 /** Primary desktop storefront navigation. */
 export function NavMenu() {
@@ -19,7 +14,7 @@ export function NavMenu() {
       aria-label="Primary navigation"
       className="hidden items-center justify-between lg:flex lg:w-[230px]"
     >
-      {links.map(({ href, label }) => {
+      {PRIMARY_NAVIGATION_LINKS.map(({ href, label }) => {
         const active =
           pathname === href ||
           pathname.startsWith(`${href}/`) ||

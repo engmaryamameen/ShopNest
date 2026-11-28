@@ -100,6 +100,7 @@ describe('CartService', () => {
 
       const result = await service.getCart(USER_ID);
 
+      expect(result.maxQuantityPerProduct).toBe(10);
       expect(result.items).toHaveLength(1);
       expect(result.items[0]).toMatchObject({
         vendorOfferId: OFFER_ID,

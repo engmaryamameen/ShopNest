@@ -33,7 +33,7 @@ export function ProductPurchaseOptions({ product }: { product: ProductDetailResp
       setSaved(!saved);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401)
-        router.push(`/login?returnTo=${encodeURIComponent(`/products/${product.slug}`)}`);
+        router.push(`/login?returnTo=${encodeURIComponent(`/products/${product.slug}`)}`, { scroll: false });
       else setError((e as Error).message);
     } finally {
       setPending(false);
@@ -83,6 +83,7 @@ export function ProductPurchaseOptions({ product }: { product: ProductDetailResp
         </button>
       ) : (
         <AddToCartButton
+          name={product.name}
           key={best?.id ?? 'none'}
           offerId={best?.id ?? null}
           stockQuantity={best?.stockQuantity ?? 0}

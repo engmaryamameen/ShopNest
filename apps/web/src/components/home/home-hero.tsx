@@ -1,20 +1,25 @@
 import type { HeaderCategory } from '@/components/shop/nav/types';
 
-import { CategoryRail } from './category-rail';
+import { DepartmentNavigation } from './department-navigation';
 import { HeroCarousel } from './hero-carousel';
+import { HeroFeatures } from './hero-features';
+import type { HeroFeatures as HeroFeaturesData } from './hero-features.types';
+import type { HeroPromotions } from './get-hero-promotions';
 
-export function HomeHero({ categories }: { categories: HeaderCategory[] }) {
+export function HomeHero({
+  categories,
+  features,
+  promotions,
+}: {
+  categories: HeaderCategory[];
+  features: HeroFeaturesData;
+  promotions: HeroPromotions;
+}) {
   return (
-    <div className="mx-auto w-full font-lato">
-      <div className="flex w-full items-stretch gap-0 lg:gap-4">
-        <div className="hidden lg:block">
-          <CategoryRail categories={categories} />
-        </div>
-        <div className="hidden w-[0.5px] shrink-0 lg:block lg:bg-black/30" />
-        <div className="min-w-0 w-full flex-1 py-4 sm:pt-7 lg:pl-[41px] lg:pt-[34px]">
-          <HeroCarousel />
-        </div>
-      </div>
+    <div className="-mx-4 font-lato sm:-mx-6 lg:-mx-8">
+      <DepartmentNavigation categories={categories} />
+      <HeroCarousel promotions={promotions} />
+      <HeroFeatures features={features} />
     </div>
   );
 }

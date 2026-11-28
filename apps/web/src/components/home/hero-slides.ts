@@ -1,82 +1,151 @@
-import type { StaticImageData } from 'next/image';
-
-import fashionImage from '@/assets/images/hero-fashion.webp';
-import beautyImage from '@/assets/images/hero-beauty.webp';
-import homeImage from '@/assets/images/hero-home.webp';
-import outdoorImage from '@/assets/images/hero-outdoor.webp';
-import techImage from '@/assets/images/hero-tech.webp';
-
 export interface HeroSlide {
   id: string;
-  eyebrow: string;
+  categorySlug: string;
+  introduction: string;
   title: string;
   description: string;
   ctaLabel: string;
   href: string;
-  image: StaticImageData;
+  image: string;
   imageAlt: string;
-  tone: 'charcoal' | 'burgundy' | 'espresso';
+  imageLayout: 'full' | 'right' | 'contain';
+  mobileImageFocus?: 'center' | 'right';
 }
 
+// Artwork is a background only; all copy and actions are rendered in the page.
 export const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'tech-essentials',
-    eyebrow: 'Tech upgrade event',
-    title: 'Future-ready tech. Remarkably within reach.',
-    description:
-      'Save up to 35% on everyday devices selected for work, play, and everything between.',
-    ctaLabel: 'Explore electronics',
-    href: '/shop?category=smartphones',
-    image: techImage,
-    imageAlt: 'A curated collection of modern personal technology',
-    tone: 'charcoal',
-  },
-  {
     id: 'fashion-edit',
-    eyebrow: 'The new-season edit',
-    title: 'Statement style, made for every day.',
-    description:
-      'Discover standout accessories and wardrobe staples from emerging marketplace sellers.',
-    ctaLabel: 'Shop fashion',
-    href: '/shop?category=womens-clothing',
-    image: fashionImage,
-    imageAlt: 'A premium arrangement of fashion accessories and footwear',
-    tone: 'burgundy',
+    categorySlug: 'fashion',
+    introduction: 'Fashion & Accessories',
+    title: 'Find your style.',
+    description: 'Clothes, shoes and accessories.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=fashion',
+    image: '/images/hero-campaigns/fashion-shopping.webp',
+    imageAlt: 'A shopper browsing tailored jackets on a clothing rail in a warmly lit boutique',
+    imageLayout: 'right',
   },
   {
-    id: 'home-refresh',
-    eyebrow: 'Elevated everyday living',
-    title: 'Thoughtful pieces for a home that feels yours.',
-    description:
-      'Refresh your space with useful, beautifully considered finds from trusted sellers.',
-    ctaLabel: 'Explore home',
-    href: '/shop?category=home-decoration',
-    image: homeImage,
-    imageAlt: 'A refined collection of home and lifestyle products',
-    tone: 'espresso',
+    id: 'electronics-edit',
+    categorySlug: 'electronics',
+    introduction: 'Electronics',
+    title: 'Stay connected.',
+    description: 'Devices for work & play.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=electronics',
+    image: '/images/hero-campaigns/electronics-collection.webp',
+    imageAlt: 'A laptop, camera, VR headset, headphones and gaming accessories on a wooden desk',
+    imageLayout: 'full',
   },
   {
-    id: 'beauty-rituals',
-    eyebrow: 'Beauty, thoughtfully chosen',
-    title: 'Everyday rituals. A little more remarkable.',
-    description:
-      'Explore skincare, fragrance, and self-care essentials selected from trusted marketplace sellers.',
-    ctaLabel: 'Explore beauty',
+    id: 'home-edit',
+    categorySlug: 'home-furniture',
+    introduction: 'Home & Furniture',
+    title: 'Make yourself at home.',
+    description: 'Furniture for everyday living.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=home-furniture',
+    image: '/images/hero-campaigns/home-living-room.webp',
+    imageAlt: 'A cream sofa, wooden coffee table and accent chair in a sunlit living room',
+    imageLayout: 'full',
+  },
+  {
+    id: 'appliances-edit',
+    categorySlug: 'appliances',
+    introduction: 'Appliances',
+    title: 'Simplify your day.',
+    description: 'Appliances for daily life.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=appliances',
+    image: '/images/hero-campaigns/appliances-collection.webp',
+    imageAlt: 'A refrigerator, laundry machines and kitchen appliances arranged against a warm neutral wall',
+    imageLayout: 'contain',
+  },
+  {
+    id: 'beauty-edit',
+    categorySlug: 'beauty',
+    introduction: 'Beauty & Personal Care',
+    title: 'Time for yourself.',
+    description: 'Your daily care essentials.',
+    ctaLabel: 'Shop now',
     href: '/shop?category=beauty',
-    image: beautyImage,
-    imageAlt: 'A premium collection of skincare and self-care products',
-    tone: 'espresso',
+    image: '/images/hero-campaigns/beauty-self-care.webp',
+    imageAlt: 'Skincare bottles, cream jars and facial tools on warm stone beside green foliage',
+    imageLayout: 'full',
   },
   {
-    id: 'outdoor-essentials',
-    eyebrow: 'Ready for the outdoors',
-    title: 'Gear made to take the long way home.',
-    description:
-      'Find dependable outdoor essentials for weekends, trails, and journeys beyond the everyday.',
-    ctaLabel: 'Shop outdoor gear',
-    href: '/shop?category=sports-equipment',
-    image: outdoorImage,
-    imageAlt: 'A premium collection of hiking and outdoor equipment',
-    tone: 'charcoal',
+    id: 'groceries-collection',
+    categorySlug: 'groceries',
+    introduction: 'Groceries',
+    title: 'Fill your basket.',
+    description: 'Groceries for your everyday meals.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=groceries',
+    image: '/images/hero-campaigns/groceries-basket.webp',
+    imageAlt: 'A basket of vegetables with citrus fruit, bread and olive oil on a wooden table',
+    imageLayout: 'contain',
+  },
+  {
+    id: 'baby-kids-collection',
+    categorySlug: 'baby-kids',
+    introduction: 'Baby & Kids',
+    title: 'For little ones.',
+    description: 'Baby care, toys and essentials.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=baby-kids',
+    image: '/images/hero-campaigns/baby-essentials.webp',
+    imageAlt: 'Baby care bottles, soft towels and a teddy bear arranged on a wooden table',
+    imageLayout: 'contain',
+    mobileImageFocus: 'right',
+  },
+  {
+    id: 'sports-outdoors-collection',
+    categorySlug: 'sports-outdoors',
+    introduction: 'Sports & Outdoors',
+    title: 'Get moving.',
+    description: 'Gear for sport and the outdoors.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=sports-outdoors',
+    image: '/images/hero-campaigns/sports-equipment.webp',
+    imageAlt: 'Sports balls, a racket, dumbbells, a baseball bat and trainers on a wooden table',
+    imageLayout: 'contain',
+  },
+  {
+    id: 'automotive-tools-collection',
+    categorySlug: 'automotive-tools',
+    introduction: 'Automotive & Tools',
+    title: 'Get it done.',
+    description: 'Tools and automotive essentials.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=automotive-tools',
+    image: '/images/hero-campaigns/automotive-tools.webp',
+    imageAlt: 'Tool cases, sockets, wrenches and work gloves arranged on a wooden workbench',
+    imageLayout: 'contain',
+  },
+  {
+    id: 'books-stationery-collection',
+    categorySlug: 'books-stationery',
+    introduction: 'Books & Stationery',
+    title: 'Turn a new page.',
+    description: 'Books, notebooks and stationery.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=books-stationery',
+    image: '/images/hero-campaigns/books-stationery.webp',
+    imageAlt: 'Books, notebooks, pencils and a backpack arranged on a wooden desk',
+    imageLayout: 'contain',
+  },
+  {
+    id: 'pet-supplies-collection',
+    categorySlug: 'pet-supplies',
+    introduction: 'Pet Supplies',
+    title: 'Care for your pet.',
+    description: 'Everyday pet care and supplies.',
+    ctaLabel: 'Shop now',
+    href: '/shop?category=pet-supplies',
+    image: '/images/hero-campaigns/pet-supplies.webp',
+    imageAlt: 'A resting dog beside a pet carrier, toys, a lead and a feeding bowl',
+    imageLayout: 'contain',
+    mobileImageFocus: 'center',
   },
 ];

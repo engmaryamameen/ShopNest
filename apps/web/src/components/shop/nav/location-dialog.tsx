@@ -219,6 +219,7 @@ export function LocationDialog({
             <p className="text-sm text-slate-500">
               <Link
                 href="/login?returnTo=%2Fshop"
+                scroll={false}
                 onClick={onClose}
                 className={`rounded-sm text-[var(--shopnest-action)] hover:underline ${FOCUS_RING}`}
               >

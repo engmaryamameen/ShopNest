@@ -83,7 +83,7 @@ function LoginForm() {
         <p className={styles.linkNotice}>If your ShopNest email is not verified, we’ll sign out other devices and you’ll need to reset your password.</p>
         {error && <Feedback kind="error">{error}</Feedback>}
         <button type="button" className={styles.linkConfirmButton} onClick={confirmLink} disabled={isPending}>{isPending ? 'Linking…' : 'Yes, link accounts'}</button>
-        <Link href="/login" className={styles.linkDecline}>Not now</Link>
+        <Link scroll={false} href="/login" className={styles.linkDecline}>Not now</Link>
       </div>
     </AuthShell>;
   }
@@ -96,11 +96,11 @@ function LoginForm() {
       {params.get('google') && params.get('google') !== 'link' && <Feedback kind="error">{params.get('google') === 'existing_account' ? 'An account already exists for this email. Please sign in using your existing method.' : params.get('google') === 'unavailable' ? 'Google sign-in is currently unavailable. Please use email and password.' : 'Google sign-in could not be completed. Please try again.'}</Feedback>}
       {error && <ToastMessage message={error} />}
       <AuthField id="email" name="email" error={attempted ? (!email ? "Please enter your email address." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Please enter a valid email address." : undefined) : undefined} label="Email" type="email" autoComplete="email" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email address" />
-      <PasswordField id="password" name="password" error={attempted && !password ? "Please enter your password." : undefined} label="Password" trailing={<Link className={`${styles.link} ${styles.Link}`} href="/forgot-password">Forgot password?</Link>} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" />
+      <PasswordField id="password" name="password" error={attempted && !password ? "Please enter your password." : undefined} label="Password" trailing={<Link scroll={false} className={`${styles.link} ${styles.Link}`} href="/forgot-password">Forgot password?</Link>} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" />
       <PrimaryButton disabled={isPending}>{isPending ? 'Signing in…' : params.get('google') === 'link' ? 'Sign in and link Google' : 'Sign in'}</PrimaryButton>
     </form>
-    {params.get('google') === 'link' && <p className={styles.secondary}><Link href="/login" className={styles.Link}>Not now</Link></p>}
-    <p className={styles.secondary}>New to ShopNest? <Link href={`/register${params.get("returnTo") ? `?returnTo=${encodeURIComponent(params.get("returnTo")!)}` : ""}`} className={styles.Link}>Create an account</Link></p>
+    {params.get('google') === 'link' && <p className={styles.secondary}><Link scroll={false} href="/login" className={styles.Link}>Not now</Link></p>}
+    <p className={styles.secondary}>New to ShopNest? <Link scroll={false} href={`/register${params.get("returnTo") ? `?returnTo=${encodeURIComponent(params.get("returnTo")!)}` : ""}`} className={styles.Link}>Create an account</Link></p>
   </AuthShell>;
 }
 

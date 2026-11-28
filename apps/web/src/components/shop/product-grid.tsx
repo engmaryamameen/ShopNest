@@ -14,7 +14,7 @@ export function ProductGrid({ products }: { products: ProductCardResponse[] }) {
   return (
     <ProductGridLayout>
       {products.map((product) => (
-        <StorefrontProductCard key={product.id} product={product} showCategory />
+        <StorefrontProductCard key={product.id} product={product} />
       ))}
     </ProductGridLayout>
   );

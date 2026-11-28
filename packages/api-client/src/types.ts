@@ -356,6 +356,23 @@ export interface paths {
         patch: operations["UsersController_updateStatus"];
         trace?: never;
     };
+    "/products/specials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List in-stock products with reduced-price seller offers */
+        get: operations["CatalogController_specials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands": {
         parameters: {
             query?: never;
@@ -391,6 +408,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Admin] List categories with direct product assignment counts */
+        get: operations["CatalogController_listAdminCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/{id}": {
         parameters: {
             query?: never;
@@ -407,6 +441,23 @@ export interface paths {
         head?: never;
         /** [Admin] Update a category name/slug */
         patch: operations["CatalogController_updateCategory"];
+        trace?: never;
+    };
+    "/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [Admin] Reorder direct siblings atomically */
+        post: operations["CatalogController_reorderCategories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/products": {
@@ -1561,6 +1612,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Admin] Search catalog and management records */
+        get: operations["AdminController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/favorites": {
         parameters: {
             query?: never;
@@ -1640,6 +1708,23 @@ export interface paths {
         put?: never;
         /** [Super Admin] Create a new admin account — a password-reset email is sent, never a known password */
         post: operations["AdminController_createAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse published customer reviews of available products */
+        get: operations["ReviewsController_storefrontList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1920,6 +2005,7 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
         };
+        Object: Record<string, never>;
         CreateCategoryDto: {
             /** @example Electronics */
             name: string;
@@ -1960,6 +2046,15 @@ export interface components {
              * @description Category image URL, or null to remove the image
              */
             imageUrl?: string | null;
+        };
+        ReorderCategoriesDto: {
+            /**
+             * Format: uuid
+             * @description Parent UUID, or null for main categories
+             */
+            parentId?: string | null;
+            /** @description Every direct sibling ID in its new display order */
+            categoryIds: string[];
         };
         CreateProductDto: {
             /** @example Wireless Headphones */
@@ -2005,7 +2100,6 @@ export interface components {
             discountStartsAt?: string | null;
             discountEndsAt?: string | null;
         };
-        Object: Record<string, never>;
         ProductVariantDto: {
             sku?: string;
             attributes: {
@@ -2358,6 +2452,23 @@ export interface components {
              * @example new-admin@shopnest.dev
              */
             email: string;
+        };
+        StorefrontReviewDto: {
+            id: string;
+            rating: number;
+            title: string | null;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            productName: string;
+            productSlug: string;
+        };
+        StorefrontReviewPageDto: {
+            items: components["schemas"]["StorefrontReviewDto"][];
+            total: number;
+            averageRating: number;
+            page: number;
+            limit: number;
         };
         CreateReviewDto: {
             /** Format: uuid */
@@ -2772,6 +2883,7 @@ export interface operations {
     UsersController_list: {
         parameters: {
             query?: {
+                id?: string;
                 limit?: unknown;
                 page?: unknown;
             };
@@ -2803,6 +2915,26 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateUserStatusDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_specials: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -2867,6 +2999,23 @@ export interface operations {
             };
         };
     };
+    CatalogController_listAdminCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CatalogController_deleteCategory: {
         parameters: {
             query?: never;
@@ -2904,6 +3053,27 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_reorderCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderCategoriesDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2980,6 +3150,7 @@ export interface operations {
     CatalogController_adminProductPage: {
         parameters: {
             query: {
+                id?: string;
                 q?: string;
                 importedOnly?: "true" | "false";
                 source?: "AMAZON_BERKELEY" | "OPEN_BEAUTY_FACTS" | "DARAZ" | "DUMMY_JSON" | "OPEN_FOOD_FACTS" | "AMAZON";
@@ -4545,6 +4716,27 @@ export interface operations {
             };
         };
     };
+    AdminController_search: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+        };
+    };
     AdminController_listFavorites: {
         parameters: {
             query?: never;
@@ -4707,6 +4899,28 @@ export interface operations {
             };
         };
     };
+    ReviewsController_storefrontList: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontReviewPageDto"];
+                };
+            };
+        };
+    };
     ReviewsController_list: {
         parameters: {
             query?: {
@@ -4777,6 +4991,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "PUBLISHED" | "HIDDEN";
+                id?: string;
                 limit?: number;
                 page?: number;
             };

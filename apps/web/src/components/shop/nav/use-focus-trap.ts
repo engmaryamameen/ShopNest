@@ -10,7 +10,11 @@ const FOCUSABLE_SELECTOR =
  * (e.g. the mobile drawer is open), focuses the first focusable element on
  * activation, and restores focus to whatever had it beforehand on release.
  */
-export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElement | null>) {
+export function useFocusTrap(
+  active: boolean,
+  containerRef: RefObject<HTMLElement | null>,
+  returnControlId?: string,
+) {
   useEffect(() => {
     if (!active) return;
     const container = containerRef.current;
@@ -19,7 +23,9 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
     function getFocusable(): HTMLElement[] {
-      return Array.from(container!.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      return Array.from(container!.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (element) => !element.closest('[inert]'),
+      );
     }
 
     getFocusable()[0]?.focus();
@@ -44,7 +50,14 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     container.addEventListener('keydown', handleKeyDown);
     return () => {
       container.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
+      const returnTarget = returnControlId
+        ? (Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find(
+            (element) =>
+              element.getAttribute('aria-controls') === returnControlId &&
+              element.getClientRects().length > 0,
+          ) ?? previouslyFocused)
+        : previouslyFocused;
+      returnTarget?.focus({ preventScroll: true });
     };
-  }, [active, containerRef]);
+  }, [active, containerRef, returnControlId]);
 }

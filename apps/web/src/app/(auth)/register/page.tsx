@@ -51,7 +51,7 @@ function RegisterForm() {
         sessionStorage.setItem('shopnest.signup.email', email);
         sessionStorage.setItem('shopnest.signup.name', fullName.trim());
         sessionStorage.setItem('shopnest.signup.returnTo', validateReturnTo(params.get('returnTo') ?? modal?.returnTo));
-        router.push('/verify-email?signup=1');
+        router.push('/verify-email?signup=1', { scroll: false });
       } catch (err) {
         if (err instanceof ApiError) {
           setError(err.status >= 500 ? 'We could not create your account right now. Please try again.' : err.message);
@@ -74,7 +74,7 @@ function RegisterForm() {
       <PasswordField id="confirm" label="Confirm password" error={(attempted || touched.confirm) ? confirmationError(confirm, password, attempted) : undefined} onBlur={() => setTouched((t) => ({ ...t, confirm: !!confirm }))} autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter your password" />
       <PrimaryButton disabled={isPending}>{isPending ? 'Sending code…' : 'Continue'}</PrimaryButton>
     </form>
-    <p className={styles.secondary}>Already have an account? <Link className={styles.Link} href={`/login${query}`}>Sign in</Link></p>
+    <p className={styles.secondary}>Already have an account? <Link scroll={false} className={styles.Link} href={`/login${query}`}>Sign in</Link></p>
   </AuthShell>;
 }
 

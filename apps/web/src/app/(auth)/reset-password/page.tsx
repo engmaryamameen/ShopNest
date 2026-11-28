@@ -37,7 +37,7 @@ function ResetPasswordForm() {
     startTransition(async () => {
       try {
         await api.resetPassword({ token, newPassword: password });
-        router.push('/login?reset=success');
+        router.push('/login?reset=success', { scroll: false });
       } catch (err) {
         if (err instanceof ApiError) {
           setError(err.message);
@@ -49,14 +49,14 @@ function ResetPasswordForm() {
   }
 
   return <AuthShell title="Choose a new password" description="Changing your password signs you out on every device.">
-    {!token && <Feedback kind="error">This link is missing its reset token. <Link href="/forgot-password" className={styles.link}>Request a new one</Link>.</Feedback>}
+    {!token && <Feedback kind="error">This link is missing its reset token. <Link scroll={false} href="/forgot-password" className={styles.link}>Request a new one</Link>.</Feedback>}
     <form onSubmit={handleSubmit} className={`${styles.form} ${styles.loginForm}`} noValidate>
       {error && <ToastMessage message={error} />}
       <PasswordField id="password" label="New password" error={(attempted || touched.password) ? passwordError(password, attempted) : undefined} onBlur={() => setTouched((t) => ({ ...t, password: !!password }))} autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
       <PasswordField id="confirm" label="Confirm new password" error={(attempted || touched.confirm) ? confirmationError(confirm, password, attempted) : undefined} onBlur={() => setTouched((t) => ({ ...t, confirm: !!confirm }))} autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter your password" />
       <PrimaryButton disabled={isPending || !token}>{isPending ? 'Resetting…' : 'Reset password'}</PrimaryButton>
     </form>
-    <p className={styles.secondary}><Link href="/login" className={styles.link}>Back to sign in</Link></p>
+    <p className={styles.secondary}><Link scroll={false} href="/login" className={styles.link}>Back to sign in</Link></p>
   </AuthShell>;
 }
 
