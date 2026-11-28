@@ -101,26 +101,16 @@ export function ProductCartControl({
       }
       aria-describedby={priceId}
       className={`${productCardActionClass} @max-[160px]/card:px-1`}
+      style={pending && !unavailable ? { backgroundColor: 'var(--shopnest-action)', color: 'white' } : undefined}
     >
       <span className="flex items-center justify-center gap-2 [&>svg]:hidden @min-[230px]/card:[&>svg]:block">
-        {pending ? (
-          <span
-            aria-hidden="true"
-            className="size-[18px] animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
-          />
-        ) : (
-          <ProductCartAddIcon />
-        )}
+        <ProductCartAddIcon />
         <span className="whitespace-nowrap">
           {unavailable
             ? 'Unavailable'
-            : cartLoading
-              ? 'Loading…'
-              : cartPending
-                ? 'Adding…'
-                : chooseOptions
-                  ? 'Choose options'
-                  : 'Add to cart'}
+            : chooseOptions
+                ? 'Choose options'
+                : 'Add to cart'}
         </span>
       </span>
     </button>

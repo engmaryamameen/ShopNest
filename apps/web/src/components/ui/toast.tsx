@@ -99,8 +99,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className={[
           'pointer-events-auto relative grid grid-cols-[36px_minmax(0,1fr)_28px] items-center gap-x-4 gap-y-2 overflow-hidden rounded-[14px] border border-[#e1e7ec] bg-white px-4 pt-4 pb-[19px] text-[#172126] shadow-[0_16px_48px_rgb(15_23_42/16%),0_3px_8px_rgb(15_23_42/5%)] transition-[translate,opacity] ease-smooth motion-reduce:transition-none sm:flex [@media(pointer:coarse)]:grid-cols-[36px_minmax(0,1fr)_36px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
           leaving
-            ? 'pointer-events-none translate-x-[100vw] opacity-0 duration-[220ms]'
-            : 'translate-x-0 opacity-100 duration-[320ms] starting:-translate-x-[100vw] starting:opacity-0',
+            ? 'pointer-events-none -translate-y-[calc(100%+32px)] opacity-0 duration-[220ms]'
+            : 'translate-y-0 opacity-100 duration-[320ms] starting:-translate-y-[calc(100%+32px)] starting:opacity-0',
         ].join(' ')}
         data-state={leaving ? 'leaving' : 'visible'}
         data-paused={paused}
@@ -219,15 +219,16 @@ export function useToast() {
   const id = useId();
   const sequence = useRef(0);
   return useCallback(
-    (options: { message: string; title?: string; tone?: Toast['tone']; duration?: number }) => {
+    (options: { message: string; title?: string; tone?: Toast['tone']; duration?: number; outsideDialog?: boolean }) => {
       const active = document.activeElement;
+      const { outsideDialog, ...toastOptions } = options;
       show({
         id: `${id}-${++sequence.current}`,
         title: 'Unable to complete request',
         tone: 'error',
         duration: 6000,
-        ...options,
-        container: active instanceof HTMLElement ? active.closest('dialog[open]') : null,
+        ...toastOptions,
+        container: !outsideDialog && active instanceof HTMLElement ? active.closest('dialog[open]') : null,
       });
     },
     [id, show],

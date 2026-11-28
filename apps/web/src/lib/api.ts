@@ -21,6 +21,7 @@ import type {
   ProductCardResponse,
   ProductDetailResponse,
   ProductListResponse,
+  LimitedTimeDealsResponse,
   PromotionResponse,
   PublicReviewListResponse,
   StorefrontReviewPageResponse,
@@ -230,12 +231,20 @@ export const api = {
   //  Catalog
 
   listCategories: (cookies?: string) => request<CategoryResponse[]>('/categories', { cookies }),
+  recentSubcategories: () =>
+    request<Array<{ id: string; name: string; slug: string; latestProductAt: string }>>('/categories/recent-subcategories'),
   categoryPromotion: (slug: string) =>
     request<CategoryPromotionResponse>(`/categories/${encodeURIComponent(slug)}/promotion`),
   adminListCategories: (cookies?: string) =>
     request<AdminCategoryResponse[]>('/admin/categories', { cookies }),
 
   listBrands: (cookies?: string) => request<BrandResponse[]>('/brands', { cookies }),
+
+  listLimitedTimeDeals: (page = 1, limit = 12) =>
+    request<LimitedTimeDealsResponse>(`/products/limited-time-deals?page=${page}&limit=${limit}`),
+
+  listBestSellers: (page = 1, limit = 12) =>
+    request<ProductListResponse>(`/products/best-sellers?page=${page}&limit=${limit}`),
 
   listSpecials: (page = 1, limit = 12) =>
     request<ProductListResponse>(`/products/specials?page=${page}&limit=${limit}`),

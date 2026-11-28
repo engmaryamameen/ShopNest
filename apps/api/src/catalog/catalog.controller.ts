@@ -38,6 +38,18 @@ export class CatalogController {
     return this.catalog.featuredOffers();
   }
 
+  @Get('products/limited-time-deals')
+  @ApiOperation({ summary: 'List active timed deals ordered by expiry' })
+  limitedTimeDeals(@Query() query: PublicPageQueryDto) {
+    return this.catalog.listLimitedTimeDeals(query.page, query.limit);
+  }
+
+  @Get('products/best-sellers')
+  @ApiOperation({ summary: 'List in-stock products ranked by delivered, non-refunded sales' })
+  bestSellers(@Query() query: PublicPageQueryDto) {
+    return this.catalog.listBestSellers(query.page, query.limit);
+  }
+
   @Get('products/specials')
   @ApiOperation({ summary: 'List in-stock products with reduced-price seller offers' })
   specials(@Query() query: PublicPageQueryDto) {
@@ -64,6 +76,12 @@ export class CatalogController {
   @ApiOperation({ summary: 'List all categories' })
   listCategories() {
     return this.catalog.listCategories();
+  }
+
+  @Get('categories/recent-subcategories')
+  @ApiOperation({ summary: 'Rank active subcategories by their latest published product' })
+  recentSubcategories() {
+    return this.catalog.listRecentSubcategories();
   }
 
   @Get('categories/:slug/promotion')

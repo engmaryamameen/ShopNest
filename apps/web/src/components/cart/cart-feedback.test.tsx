@@ -102,14 +102,41 @@ afterEach(() => {
   useUserStore.setState({ user: null });
 });
 
-function Controls() {
+function Controls({ withPreview = false }: { withPreview?: boolean }) {
   const cart = useCartOfferActions({
     offerId: 'offer',
     stockQuantity: 3,
     returnTo: '/products/headset',
+    preview: withPreview ? { name: 'Wireless Headset', imageUrl: '/headset.webp', vendorName: 'ShopNest seller' } : undefined,
   });
   return <ProductCartControl name="Wireless Headset" unavailable={false} {...cart} />;
 }
+
+it('opens the product preview immediately without claiming success before the cart is confirmed', async () => {
+  const save = jest.mocked(api.upsertCartItem).getMockImplementation()!;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  jest.mocked(api.upsertCartItem).mockImplementation(async (body) => { await gate; return save(body); });
+  setup(<Controls withPreview />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add Wireless Headset to cart' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Your cart' });
+  expect(within(dialog).getByText('Wireless Headset')).toBeVisible();
+  expect(within(dialog).getByText('ShopNest seller')).toBeVisible();
+  expect(screen.queryByText('Adding…')).not.toBeInTheDocument();
+  expect(screen.queryByText('Updating your cart…')).not.toBeInTheDocument();
+  release();
+  await screen.findByRole('dialog', { name: 'Added to cart' });
+  await waitFor(() => expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$19.00'));
+});
+
+it('dismisses a pending preview and reports a failed add without claiming success', async () => {
+  jest.mocked(api.upsertCartItem).mockRejectedValue(new ApiError(409, 'Stock changed'));
+  setup(<Controls withPreview />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add Wireless Headset to cart' }));
+  expect(await screen.findByText('Stock changed')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Added to cart' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Your cart' })).not.toBeInTheDocument();
+});
 function setup(children = <Controls />) {
   return render(
     <QueryClientProvider client={client}>

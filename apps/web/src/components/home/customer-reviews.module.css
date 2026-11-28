@@ -1,0 +1,21 @@
+.row {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+}
+.track {
+  display: flex;
+  width: max-content;
+  animation: move-left 32s linear infinite;
+}
+.reverse { animation-name: move-right; animation-duration: 35s; }
+.row:hover .track, .row:focus-within .track { animation-play-state: paused; }
+.group { display: flex; gap: 16px; padding: 8px 16px 8px 0; }
+.card { width: min(82vw, 385px); }
+@keyframes move-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes move-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .row { overflow-x: auto; scrollbar-width: none; mask-image: none; }
+  .row::-webkit-scrollbar { display: none; }
+  .track { animation: none; }
+  .copy { display: none; }
+}

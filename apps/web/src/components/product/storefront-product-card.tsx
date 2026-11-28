@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ToastMessage } from '@/components/ui/toast';
 import { ProductPreviewModal } from './product-preview-modal';
 import { ProductCard } from './product-card';
@@ -13,10 +14,12 @@ export function StorefrontProductCard({
   product,
   priority = false,
   initiallySaved = false,
+  beforeActions,
 }: {
   product: ProductCardData;
   priority?: boolean;
   initiallySaved?: boolean;
+  beforeActions?: ReactNode;
 }) {
   const cart = useProductCardActions(product, initiallySaved);
   const priceId = useId();
@@ -31,6 +34,7 @@ export function StorefrontProductCard({
         onOpen={() => setPreviewOpen(true)}
         priceId={priceId}
         compactActions={cart.cartQuantity > 0}
+        beforeActions={beforeActions}
         availability={
           initiallySaved ? (
             <button

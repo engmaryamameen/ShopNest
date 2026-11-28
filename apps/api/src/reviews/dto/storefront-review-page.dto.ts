@@ -7,6 +7,9 @@ export class StorefrontReviewDto extends PublicReviewDto {
 
   @ApiProperty()
   productSlug!: string;
+
+  @ApiProperty()
+  vendorName!: string;
 }
 
 export class StorefrontReviewPageDto {

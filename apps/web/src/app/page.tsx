@@ -12,7 +12,11 @@ import type { UserIdentity } from '@/store/user.store';
 import { ProductSection } from '@/components/product/product-section';
 import { ProductCardData } from '@/components/product/product.types';
 import { NewArrivals } from '@/components/home/new-arrival';
+import { BestSellers } from '@/components/home/best-sellers';
+import { LimitedTimeDeals } from '@/components/home/limited-time-deals';
 import { ServiceBenefits } from '@/components/home/service-benefits';
+import { CustomerReviews } from '@/components/home/customer-reviews';
+import { StorefrontFooter } from '@/components/shop/storefront-footer';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,17 +27,21 @@ export default async function RootPage() {
 
   const cookieHeader = (await cookies()).toString();
 
-  const [categoriesResult, productsResult, userResult, featuresResult, promotionsResult] = await Promise.allSettled([
+  const [categoriesResult, productsResult, userResult, featuresResult, promotionsResult, recentSubcategoriesResult, bestSellersResult, limitedDealsResult, reviewsResult] = await Promise.allSettled([
     api.listCategories(),
     api.listProducts({
       page: 1,
-      limit: 8,
+      limit: 16,
       sortBy: 'createdAt',
       sortOrder: 'desc',
     }),
     cookieHeader ? api.me(cookieHeader) : Promise.resolve(null),
     getHeroFeatures(),
     getHeroPromotions(),
+    api.recentSubcategories(),
+    api.listBestSellers(1, 6),
+    api.listLimitedTimeDeals(1, 8),
+    api.storefrontReviews(1, 12),
   ]);
 
   if (categoriesResult.status === 'fulfilled') {
@@ -61,24 +69,25 @@ export default async function RootPage() {
           <HomeDeals products={featuresResult.status === 'fulfilled' ? featuresResult.value.discountedOffers ?? [] : []} />
         </div>
         <CategoryBrowser categories={categories} />
+        <BestSellers products={bestSellersResult.status === 'fulfilled' ? bestSellersResult.value.items : null} />
         <HomeProductRail
-          title={<>Best selling <span className="text-[var(--shopnest-action)]">products</span></>}
-          products={products}
+          title={<>From <span className="text-[var(--shopnest-action)]">ShopNest</span></>}
+          products={products.slice(0, 8)}
           href="/shop"
-          linkLabel="View all best selling products"
+          linkLabel="View all products from ShopNest"
           desktopNavigation
-          emptyMessage="No products are currently available."
+          emptyMessage={productsResult.status === 'rejected' ? 'Products are temporarily unavailable. Please try again later.' : 'No products are currently available.'}
         />
-        <NewArrivals />
-        <ProductSection
-          eyebrow="Our Products"
-          title="Explore Our Products"
-          products={products}
-          viewAllHref="/shop"
-          rows={2}
-        />
+        <NewArrivals categories={recentSubcategoriesResult.status === 'fulfilled' ? recentSubcategoriesResult.value : []} />
+        <LimitedTimeDeals deals={limitedDealsResult.status === 'fulfilled' ? limitedDealsResult.value.items : []} />
         <ServiceBenefits />
+        <ProductSection
+          products={products.slice(8)}
+          viewAllHref="/shop"
+        />
+        <CustomerReviews reviews={reviewsResult.status === 'fulfilled' ? reviewsResult.value.items : []} initialAuthenticated={!!initialUser} />
       </main>
+      <StorefrontFooter categories={categories} />
     </div>
   );
 }

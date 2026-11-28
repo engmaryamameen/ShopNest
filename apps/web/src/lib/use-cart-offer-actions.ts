@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/toast';
 import { useUserStore } from '@/store/user.store';
+import { useCartFeedback, type CartFeedback } from '@/components/cart/cart-feedback-context';
 import { ApiError } from './api';
 import { cartItemMutationFilter, useCart, useUpsertCartItem, useRemoveCartItem } from './use-cart';
 
@@ -13,14 +14,17 @@ export function useCartOfferActions({
   offerId,
   stockQuantity,
   returnTo,
+  preview,
 }: {
   offerId?: string | null;
   stockQuantity: number;
   returnTo: string;
+  preview?: CartFeedback['preview'];
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const feedback = useCartFeedback();
   const userId = useUserStore((state) => state.user?.id);
   const cart = useCart(!!userId);
   const upsert = useUpsertCartItem();
@@ -41,13 +45,14 @@ export function useCartOfferActions({
     Math.min(cart.data?.maxQuantityPerProduct ?? 10, cartItem?.stockQuantity ?? stockQuantity),
   );
 
-  function failed(error: unknown, fallback: string) {
+  function failed(error: unknown, fallback: string, outsideDialog = false) {
     if (error instanceof ApiError && error.status === 401) {
       router.push(`/login?returnTo=${encodeURIComponent(returnTo)}`, { scroll: false });
     } else {
       toast({
         title: 'Please try again',
         message: error instanceof ApiError ? error.message : fallback,
+        outsideDialog,
       });
     }
   }
@@ -67,10 +72,15 @@ export function useCartOfferActions({
       return;
     cartBusy.current = true;
     setCartActionPending(true);
+    const feedbackRequestId = userId && !cartQuantity && preview
+      ? feedback.begin({ offerId, operation: 'add', preview })
+      : undefined;
     try {
-      await upsert.mutateAsync({ vendorOfferId: offerId, quantity });
+      await upsert.mutateAsync({ vendorOfferId: offerId, quantity, feedbackRequestId });
+      if (feedbackRequestId !== undefined) feedback.confirm(feedbackRequestId);
     } catch (error) {
-      failed(error, 'Unable to update your cart.');
+      if (feedbackRequestId !== undefined) feedback.dismiss(feedbackRequestId);
+      failed(error, 'Unable to update your cart.', feedbackRequestId !== undefined);
     } finally {
       cartBusy.current = false;
       setCartActionPending(false);

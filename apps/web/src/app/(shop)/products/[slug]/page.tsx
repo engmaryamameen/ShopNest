@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       {product.offers.length > 1 && (
         <section className="mt-10">
           <h2 className="mb-4 text-xl font-semibold text-gray-900">Available sellers</h2>
-          <OffersList offers={product.offers} productUrl={`/products/${slug}`} />
+          <OffersList offers={product.offers} productUrl={`/products/${slug}`} product={{ name: product.name, imageUrl: product.imageUrl }} />
         </section>
       )}
       {!!product.sourceAttributions?.length && (

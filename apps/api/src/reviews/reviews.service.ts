@@ -38,7 +38,7 @@ export class ReviewsService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
-        select: { ...PUBLIC_REVIEW_SELECT, product: { select: { name: true, slug: true } } },
+        select: { ...PUBLIC_REVIEW_SELECT, product: { select: { name: true, slug: true } }, orderItem: { select: { vendorName: true } } },
       }),
       this.prisma.review.aggregate({ where, _count: true, _avg: { rating: true } }),
     ]);
@@ -47,6 +47,7 @@ export class ReviewsService {
         ...this.toPublicReview(row),
         productName: row.product.name,
         productSlug: row.product.slug,
+        vendorName: row.orderItem.vendorName,
       })),
       total: summary._count,
       averageRating: summary._avg.rating ?? 0,

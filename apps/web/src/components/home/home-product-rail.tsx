@@ -74,7 +74,7 @@ export function HomeProductRail({
           ))}
         </HorizontalFadeScroll>
       ) : (
-        <p className="mt-5 text-sm text-slate-500">{emptyMessage}</p>
+        <p role="status" className="mt-5 text-sm text-slate-500">{emptyMessage}</p>
       )}
     </section>
   );

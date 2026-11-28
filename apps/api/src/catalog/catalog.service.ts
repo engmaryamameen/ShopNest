@@ -23,6 +23,8 @@ import { writeProductSpecifications } from './product-specifications';
 import { ProductVariantDto } from './dto/product-variant.dto';
 import { AdminProductQueryDto } from './dto/admin-product-query.dto';
 import { isDiscountedOffer, selectFeaturedOffers } from './select-featured-offers';
+import { rankRecentSubcategories } from './recent-subcategories';
+import { limitedOfferEndsAt } from './limited-time-deals';
 
 const CATEGORY_SELECT = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
 const CARD_VENDOR_SELECT = { id: true, name: true, slug: true, status: true } satisfies Prisma.VendorSelect;
@@ -94,6 +96,23 @@ export class CatalogService {
         .filter(([, target]) => target === category.slug)
         .map(([slug]) => ({ slug })),
     }));
+  }
+
+  async listRecentSubcategories() {
+    const [categories, groups] = await Promise.all([
+      this.prisma.category.findMany({
+        select: { id: true, name: true, slug: true, parentId: true, isActive: true },
+      }),
+      this.prisma.product.groupBy({
+        by: ['categoryId'],
+        where: {
+          publishStatus: 'PUBLISHED',
+          offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } } },
+        },
+        _max: { createdAt: true },
+      }),
+    ]);
+    return rankRecentSubcategories(categories, groups);
   }
 
   async listAdminCategories() {
@@ -328,6 +347,87 @@ export class CatalogService {
       selected = selectFeaturedOffers([...selected, ...products]);
     }
     return { items: await this.withOfferSales(selected) };
+  }
+
+  async listLimitedTimeDeals(page = 1, limit = 12) {
+    const now = new Date();
+    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+    const candidates: Array<ReturnType<typeof this.toProductCard> & { endsAt: Date }> = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const rows = await this.prisma.product.findMany({
+        where: {
+          publishStatus: 'PUBLISHED', media: { some: {} },
+          offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } } },
+        },
+        include: { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      const priced = await this.priceProducts(rows, automatic);
+      for (let i = 0; i < rows.length; i++) {
+        const card = this.toProductCard(priced[i]);
+        if (!isDiscountedOffer(card) || !card.imageUrl) continue;
+        const originalOffer = rows[i].offers.find((offer) => offer.id === card.offerId);
+        if (!originalOffer) continue;
+        const endsAt = limitedOfferEndsAt({
+          ...originalOffer, productId: rows[i].id, categoryId: rows[i].categoryId,
+          brandId: rows[i].brandId, productType: rows[i].productType, quantity: 1,
+        }, automatic, now);
+        if (endsAt) candidates.push({ ...card, endsAt });
+      }
+      if (rows.length < 200) break;
+      cursor = rows[rows.length - 1].id;
+    }
+    candidates.sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime() || a.id.localeCompare(b.id));
+    const selected = candidates.slice((page - 1) * limit, page * limit);
+    return { items: await this.withOfferSales(selected), total: candidates.length, page, limit };
+  }
+
+  async listBestSellers(page = 1, limit = 12) {
+    const offset = (page - 1) * limit;
+    // Count sales across every historical offer for a product, while requiring
+    // a currently purchasable offer and image for the storefront listing.
+    const [result] = await this.prisma.$queryRaw<Array<{
+      total: number;
+      items: Array<{ id: string; units: number }>;
+    }>>`
+      WITH ranked AS (
+        SELECT p.id, SUM(oi.quantity)::integer AS units
+        FROM "OrderItem" oi
+        JOIN "VendorOrder" vo ON vo.id = oi."vendorOrderId"
+        JOIN "VendorOffer" historical_offer ON historical_offer.id = oi."vendorOfferId"
+        JOIN "Product" p ON p.id = historical_offer."productId"
+        WHERE vo.status = 'DELIVERED'
+          AND p."publishStatus" = 'PUBLISHED'
+          AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" rr WHERE rr."orderItemId" = oi.id AND rr.status = 'REFUNDED')
+          AND EXISTS (SELECT 1 FROM "ProductMedia" pm WHERE pm."productId" = p.id)
+          AND EXISTS (
+            SELECT 1 FROM "VendorOffer" available
+            JOIN "Vendor" seller ON seller.id = available."vendorId"
+            WHERE available."productId" = p.id AND available.status = 'ACTIVE'
+              AND available."stockQuantity" > 0 AND seller.status = 'APPROVED'
+          )
+        GROUP BY p.id
+      ), page_rows AS (
+        SELECT id, units FROM ranked ORDER BY units DESC, id ASC LIMIT ${limit} OFFSET ${offset}
+      )
+      SELECT (SELECT COUNT(*)::integer FROM ranked) AS total,
+             COALESCE((SELECT json_agg(json_build_object('id', id, 'units', units) ORDER BY units DESC, id ASC) FROM page_rows), '[]'::json) AS items
+    `;
+    const ranked = result?.items ?? [];
+    if (!ranked.length) return { items: [], total: result?.total ?? 0, page, limit };
+
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ranked.map((item) => item.id) }, publishStatus: 'PUBLISHED',
+        offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } } } },
+      include: { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE },
+    });
+    const cards = (await this.priceProducts(rows)).map((row) => this.toProductCard(row));
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    const sorted = ranked.flatMap(({ id }) => byId.has(id) ? [byId.get(id)!] : []);
+    return { items: await this.withOfferSales(sorted), total: result?.total ?? 0, page, limit };
   }
 
   async listSpecials(page = 1, limit = 12) {
