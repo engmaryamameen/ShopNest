@@ -87,6 +87,8 @@ export function ProductPurchaseOptions({ product }: { product: ProductDetailResp
           key={best?.id ?? 'none'}
           offerId={best?.id ?? null}
           stockQuantity={best?.stockQuantity ?? 0}
+          imageUrl={product.imageUrl}
+          vendorName={best?.vendor.name}
         />
       )}
       <button

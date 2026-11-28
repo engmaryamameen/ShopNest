@@ -26,6 +26,7 @@ export function ProductCard({
   mediaEnd,
   badge,
   availability,
+  beforeActions,
   actions,
   compactActions = false,
 }: ProductCardProps) {
@@ -141,6 +142,7 @@ export function ProductCard({
         </div>
       </div>
       <div className={`${styles.actions} min-w-0 pt-1`}>
+        {beforeActions && <div className="mb-3">{beforeActions}</div>}
         {availability && <p className="mb-2 text-xs leading-5 text-slate-500">{availability}</p>}
         <div className="flex min-w-0 gap-0 transition-[gap] duration-200 group-hover/product:gap-2 group-has-[:focus-visible]/product:gap-2 [@media(hover:none)]:gap-2 motion-reduce:transition-none">
           <div

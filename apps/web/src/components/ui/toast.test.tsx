@@ -211,7 +211,7 @@ it.each<NotificationType>([
   if (type === 'loading') expect(icon).toHaveClass('motion-safe:animate-spin');
 });
 
-it('enters from the left, exits to the right and fills the timer from left to right', () => {
+it('enters and exits vertically while tracking its timer', () => {
   jest.useFakeTimers();
   try {
     render(
@@ -220,16 +220,16 @@ it('enters from the left, exits to the right and fills the timer from left to ri
       </ToastProvider>,
     );
     const notification = screen.getByRole('status');
-    expect(notification).toHaveClass('starting:-translate-x-[100vw]');
+    expect(notification).toHaveClass('starting:-translate-y-[calc(100%+32px)]');
     act(() => jest.advanceTimersByTime(1000));
-    expect(notification).toHaveClass('translate-x-0');
+    expect(notification).toHaveClass('translate-y-0');
     const progress = notification.querySelector('progress')!;
     expect(progress.value).toBeCloseTo(1 / 6);
     fireEvent.mouseEnter(notification);
     act(() => jest.advanceTimersByTime(1000));
     expect(progress.value).toBeCloseTo(1 / 6);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
-    expect(notification).toHaveClass('translate-x-[100vw]');
+    expect(notification).toHaveClass('-translate-y-[calc(100%+32px)]');
     act(() => jest.advanceTimersByTime(220));
   } finally {
     jest.useRealTimers();

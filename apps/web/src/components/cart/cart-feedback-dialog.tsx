@@ -38,7 +38,9 @@ export function CartFeedbackDialog({
   const cartPending = useIsMutating({ mutationKey: CART_ITEMS_MUTATION_KEY }) > 0;
   const item = cart.data?.items.find((line) => line.vendorOfferId === feedback.offerId);
   const updating = cartPending || cart.isFetching;
-  const name = item ? getProductDisplayName(item.product.name) : '';
+  const name = item ? getProductDisplayName(item.product.name) : feedback.preview ? getProductDisplayName(feedback.preview.name) : '';
+  const imageUrl = item?.product.imageUrl ?? feedback.preview?.imageUrl ?? null;
+  const vendorName = item?.vendor.name ?? feedback.preview?.vendorName;
   const maxQuantity = Math.max(
     0,
     Math.min(cart.data?.maxQuantityPerProduct ?? 10, item?.stockQuantity ?? 0),
@@ -107,7 +109,7 @@ export function CartFeedbackDialog({
         />
         <header className="flex shrink-0 items-center gap-2.5 px-4 py-2.5 sm:px-5">
           <h2 id="cart-feedback-title" className="flex-1 text-lg font-semibold tracking-tight">
-            Added to cart
+            {feedback.pending ? 'Your cart' : 'Added to cart'}
           </h2>
           <button
             type="button"
@@ -120,29 +122,31 @@ export function CartFeedbackDialog({
           </button>
         </header>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-3 sm:px-5">
-          {item ? (
+          {remove.isSuccess && !item ? (
+            <p role="status" className="py-6 text-sm text-slate-500">Product removed from your cart.</p>
+          ) : item || feedback.preview ? (
             <section
               aria-label="Updated product"
               className="rounded-xl border border-slate-200 p-3"
             >
               <div className="flex items-start gap-3">
                 <div className="relative size-[72px] shrink-0 rounded-lg bg-white">
-                  <ProductPreviewImage src={item.product.imageUrl} alt={name} sizes="72px" />
+                  <ProductPreviewImage src={imageUrl} alt={name} sizes="72px" />
                 </div>
                 <div className="min-w-0 flex-1 py-1">
-                  <p className="text-xs text-slate-500">{decodeProductText(item.vendor.name)}</p>
+                  {vendorName && <p className="text-xs text-slate-500">{decodeProductText(vendorName)}</p>}
                   <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-5">{name}</h3>
-                  {item.variantLabel && (
+                  {item?.variantLabel && (
                     <p className="mt-1 text-sm text-slate-500">
                       {decodeProductText(item.variantLabel)}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              {item && !feedback.pending && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p aria-label="Product total" className="text-xl font-bold tabular-nums">
                   {updating ? (
-                    <span className="text-sm font-normal text-slate-500">Updating…</span>
+                    <span className="text-sm font-normal text-slate-500">—</span>
                   ) : (
                     formatPrice(item.lineTotalCents ?? item.priceCents * item.quantity)
                   )}
@@ -159,23 +163,10 @@ export function CartFeedbackDialog({
                     removeFromCart={() => void removeItem()}
                   />
                 </div>
-              </div>
+              </div>}
             </section>
           ) : updating ? (
-            <div
-              role="status"
-              className="flex min-h-[170px] items-center justify-center gap-3 text-sm text-slate-500"
-            >
-              <span
-                aria-hidden="true"
-                className="size-5 rounded-full border-2 border-slate-200 border-t-[var(--shopnest-action)] motion-safe:animate-spin"
-              />
-              Updating your cart…
-            </div>
-          ) : remove.isSuccess ? (
-            <p role="status" className="py-6 text-sm text-slate-500">
-              Product removed from your cart.
-            </p>
+            <div className="min-h-[100px]" aria-hidden="true" />
           ) : (
             <div role="status" className="py-6 text-sm text-slate-600">
               <p>Your product preview couldn’t be loaded.</p>
@@ -188,7 +179,7 @@ export function CartFeedbackDialog({
               </button>
             </div>
           )}
-          {!updating && item && (
+          {!updating && !feedback.pending && item && (
             <CartFeedbackOffer
               line={pricing?.lines?.find((line) => line.id === item.vendorOfferId)}
             />
@@ -199,12 +190,12 @@ export function CartFeedbackDialog({
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="text-slate-500">
                 Cart total{' '}
-                <span className="text-xs">
+                {!feedback.pending && <span className="text-xs">
                   ({itemCount} {itemCount === 1 ? 'item' : 'items'})
-                </span>
+                </span>}
               </span>
               <span className="text-lg font-semibold tabular-nums">
-                {updating ? 'Updating…' : total !== undefined ? formatPrice(total) : 'See cart'}
+                {feedback.pending || updating ? '—' : total !== undefined ? formatPrice(total) : 'See cart'}
               </span>
             </div>
             {!updating && savings > 0 && (
@@ -213,13 +204,13 @@ export function CartFeedbackDialog({
               </p>
             )}
           </div>
-          <Link
+          {feedback.pending ? <span aria-disabled="true" className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--shopnest-action)] px-4 py-2.5 text-sm font-semibold text-white opacity-60">Review cart and checkout <ArrowRightIcon className="size-4" /></span> : <Link
             href="/cart"
             onClick={onClose}
             className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--shopnest-action)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#006a9b] focus-visible:outline-none focus-visible:shadow-lg"
           >
             Review cart and checkout <ArrowRightIcon className="size-4" />
-          </Link>
+          </Link>}
           <button
             type="button"
             onClick={close}

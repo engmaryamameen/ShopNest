@@ -56,7 +56,7 @@ export function useUpsertCartItem() {
 
   return useMutation({
     mutationKey: CART_ITEMS_MUTATION_KEY,
-    mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number }) =>
+    mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number; feedbackRequestId?: number }) =>
       api.upsertCartItem({ vendorOfferId, quantity }),
 
     onMutate: async ({ vendorOfferId, quantity }) => {
@@ -85,9 +85,9 @@ export function useUpsertCartItem() {
       return { previousItem: previous?.items.find((item) => item.vendorOfferId === vendorOfferId) };
     },
 
-    onSuccess: (_result, { vendorOfferId, quantity }, context) => {
+    onSuccess: (_result, { vendorOfferId, quantity, feedbackRequestId }, context) => {
       const previousQuantity = context?.previousItem?.quantity ?? 0;
-      if (quantity > previousQuantity) {
+      if (feedbackRequestId === undefined && quantity > previousQuantity) {
         feedback.show({ offerId: vendorOfferId, operation: previousQuantity ? 'increase' : 'add' });
       }
     },

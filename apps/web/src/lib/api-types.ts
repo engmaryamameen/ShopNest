@@ -139,6 +139,9 @@ export interface ProductDetailResponse {
   offers: ProductVendorOfferResponse[];
 }
 
+export type LimitedTimeDealResponse = ProductCardResponse & { endsAt: string };
+export interface LimitedTimeDealsResponse { items: LimitedTimeDealResponse[]; total: number; page: number; limit: number }
+
 export interface ProductListResponse {
   items: ProductCardResponse[];
   total: number;
@@ -570,7 +573,7 @@ export interface PublicReviewListResponse {
 }
 
 export interface StorefrontReviewPageResponse {
-  items: Array<PublicReviewResponse & { productName: string; productSlug: string }>;
+  items: Array<PublicReviewResponse & { productName: string; productSlug: string; vendorName: string }>;
   total: number;
   averageRating: number;
   page: number;

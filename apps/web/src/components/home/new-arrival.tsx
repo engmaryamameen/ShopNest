@@ -1,453 +1,73 @@
-import Image, { type StaticImageData } from 'next/image';
+import Image from 'next/image';
 import Link from 'next/link';
+import { ChevronRightIcon } from '@/assets/icons';
+import { CategoryFeatureArrow } from '@/assets/icons/category-feature-arrow';
+import { SUBCATEGORY_IMAGES } from './subcategory-images';
 
-import playstationImage from '@/assets/images/categories/clothing.png';
-import womensCollectionImage from '@/assets/images/categories/womens-watches.png';
-import speakersImage from '@/assets/images/categories/smartphones.png';
-import perfumeImage from '@/assets/images/categories/fragrance.png';
+type RecentSubcategory = { id: string; name: string; slug: string; latestProductAt: string };
 
-type ArrivalCardProps = {
-  title: string;
-  description: string;
-  href: string;
-  image: StaticImageData;
-  imageAlt: string;
-  className?: string;
-  imageClassName?: string;
-  imageWrapperClassName?: string;
-  contentClassName?: string;
-  compact?: boolean;
-  glow?: boolean;
-};
+export function NewArrivals({ categories }: { categories: RecentSubcategory[] }) {
+  // The API ranks every eligible subcategory. Filter before limiting so a missing
+  // asset never prevents an otherwise eligible category from appearing.
+  const featured = categories.filter((category) => Boolean(SUBCATEGORY_IMAGES[category.slug])).slice(0, 5);
+  if (!featured.length) return null;
 
-const arrivals = {
-  playstation: {
-    title: 'PlayStation 5',
-    description:
-      'Black and White version of the PS5 coming out on sale.',
-    href: '/shop?category=gaming',
-    image: playstationImage,
-    imageAlt: 'PlayStation 5 console and controller',
-  },
-
-  womensCollection: {
-    title: 'Women’s Collections',
-    description:
-      'Featured woman collections that give you another vibe.',
-    href: '/shop?category=womens-clothing',
-    image: womensCollectionImage,
-    imageAlt: 'Women’s fashion collection',
-  },
-
-  speakers: {
-    title: 'Speakers',
-    description: 'Amazon wireless speakers',
-    href: '/shop?category=mobile-accessories',
-    image: speakersImage,
-    imageAlt: 'Wireless speakers',
-  },
-
-  perfume: {
-    title: 'Perfume',
-    description: 'Premium fragrances for every occasion',
-    href: '/shop?category=fragrances',
-    image: perfumeImage,
-    imageAlt: 'Premium perfume bottle',
-  },
-} satisfies Record<
-  string,
-  Omit<
-    ArrivalCardProps,
-    | 'className'
-    | 'imageClassName'
-    | 'imageWrapperClassName'
-    | 'contentClassName'
-    | 'compact'
-    | 'glow'
-  >
->;
-
-export function NewArrivals() {
   return (
-    <section
-      aria-labelledby="new-arrivals-heading"
-      className="mx-auto w-full "
-    >
-      <SectionHeading />
-
-      <div
-        className="
-          mt-3
-          grid
-          w-full
-          gap-4
-
-          lg:mt-5
-          lg:grid-cols-2
-          lg:gap-x-[30px]
-          lg:gap-y-0
-        "
-      >
-        {/* Large left card */}
-        <ArrivalCard
-          {...arrivals.playstation}
-          className="
-            min-h-[460px]
-
-            sm:min-h-[520px]
-
-            lg:h-[600px]
-            lg:min-h-0
-          "
-          imageWrapperClassName="
-            absolute
-            inset-x-4
-            top-[72px]
-            bottom-0
-
-            sm:inset-x-8
-
-            lg:left-[29px]
-            lg:right-[30px]
-            lg:top-[89px]
-            lg:h-[511px]
-          "
-          imageClassName="object-contain object-bottom"
-          contentClassName="
-            bottom-6 left-6
-
-            sm:bottom-8 sm:left-8
-          "
-        />
-
-        {/* Right side */}
-        <div
-          className="
-            grid
-            min-w-0
-            gap-4
-
-            lg:h-[600px]
-            lg:grid-rows-[284px_284px]
-            lg:gap-y-8
-          "
+    <section aria-labelledby="new-arrivals-heading" className="group/arrivals mx-auto w-full min-w-0 max-w-[1376px] font-lato">
+      <header className="flex items-center justify-between gap-4 border-b border-slate-100">
+        <h2 id="new-arrivals-heading" className="-mb-px border-b-2 border-[var(--shopnest-action)] pb-3 text-lg font-semibold leading-7 text-slate-600 sm:text-xl">
+          New arrivals <span className="text-[var(--shopnest-action)]">by category</span>
+        </h2>
+        <Link
+          href="/shop?sortBy=createdAt&sortOrder=desc"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm px-1 text-xs font-medium text-slate-700 transition-[color,opacity] duration-200 hover:text-[var(--shopnest-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transition-none sm:text-sm lg:pointer-events-none lg:opacity-0 lg:group-hover/arrivals:pointer-events-auto lg:group-hover/arrivals:opacity-100 lg:group-focus-within/arrivals:pointer-events-auto lg:group-focus-within/arrivals:opacity-100"
         >
-          <ArrivalCard
-            {...arrivals.womensCollection}
-            className="
-              min-h-[270px]
+          View all <ChevronRightIcon className="size-4 text-[var(--shopnest-action)]" />
+        </Link>
+      </header>
+      <div className={`mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 ${featured.length > 2 ? 'lg:grid-rows-[220px_220px]' : 'lg:grid-rows-[320px]'}`}>
+        {featured.map((category, index) => {
+          const isLead = index === 0;
+          const isWide = featured.length < 4 || (featured.length === 4 && index === 1);
+          const layout = isLead
+            ? featured.length === 1
+              ? 'col-span-2 h-[260px] lg:col-span-4 lg:h-full'
+              : featured.length === 2
+                ? 'col-span-2 h-[260px] lg:col-span-2 lg:h-full'
+                : 'col-span-2 h-[260px] lg:col-span-2 lg:row-span-2 lg:h-full'
+            : isWide
+              ? 'col-span-2 h-[180px] lg:col-span-2 lg:h-full'
+              : 'h-[160px] sm:h-[200px] lg:h-full';
 
-              lg:h-[284px]
-              lg:min-h-0
-            "
-            imageWrapperClassName="
-              absolute
-              bottom-0
-              right-0
-              top-0
-              w-[76%]
-            "
-            imageClassName="
-              object-contain
-              object-right-bottom
-            "
-            contentClassName="
-              bottom-6 left-6
-
-              lg:bottom-6
-              lg:left-6
-            "
-          />
-
-          <div
-            className="
-              grid
-              grid-cols-1
-              gap-4
-
-              sm:grid-cols-2
-
-              lg:grid-cols-2
-              lg:gap-x-[30px]
-            "
-          >
-            <ArrivalCard
-              {...arrivals.speakers}
-              compact
-              glow
-              className="
-                min-h-[284px]
-
-                lg:h-[284px]
-                lg:min-h-0
-              "
-              imageWrapperClassName="
-                absolute
-                left-1/2
-                top-[26px]
-                h-[210px]
-                w-[210px]
-                -translate-x-1/2
-              "
-              imageClassName="object-contain"
-              contentClassName="bottom-5 left-6 right-5"
-            />
-
-            <ArrivalCard
-              {...arrivals.perfume}
-              compact
-              glow
-              className="
-                min-h-[284px]
-
-                lg:h-[284px]
-                lg:min-h-0
-              "
-              imageWrapperClassName="
-                absolute
-                left-1/2
-                top-[22px]
-                h-[220px]
-                w-[210px]
-                -translate-x-1/2
-              "
-              imageClassName="object-contain"
-              contentClassName="bottom-5 left-6 right-5"
-            />
-          </div>
-        </div>
+          return (
+            <Link
+              key={category.id}
+              href={`/shop?category=${encodeURIComponent(category.slug)}&sortBy=createdAt&sortOrder=desc`}
+              aria-label={`Shop new arrivals in ${category.name}`}
+              className={`group/item relative isolate block min-w-0 overflow-hidden bg-slate-100 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--shopnest-action)] ${layout}`}
+            >
+              <Image
+                src={SUBCATEGORY_IMAGES[category.slug]}
+                alt=""
+                fill
+                sizes={isLead || isWide ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'}
+                className="-z-20 object-cover transition-transform duration-500 ease-out group-hover/item:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
+              />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+              <span className={`absolute bottom-4 left-4 right-16 lg:bottom-6 lg:left-6 lg:right-20 ${isLead ? 'lg:left-8' : ''}`}>
+                <span className="min-w-0">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.12em] text-white/90">New arrivals</span>
+                  <span className={`block font-bold leading-tight ${isLead ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'}`}>{category.name}</span>
+                  <span className={`mt-2 block text-sm text-white/90 ${!isLead && !isWide ? 'hidden sm:block' : ''}`}>Explore the latest additions</span>
+                </span>
+              </span>
+              <CategoryFeatureArrow
+                className={`pointer-events-none absolute bottom-4 right-4 rounded-full transition-transform duration-200 ease-out group-hover/item:rotate-45 group-active/item:rotate-45 group-active/item:scale-[0.92] group-focus-visible/item:outline-2 group-focus-visible/item:outline-offset-4 group-focus-visible/item:outline-white motion-reduce:transition-none lg:bottom-6 lg:right-6 ${isLead ? 'size-8 lg:size-10' : 'size-7 lg:size-9'}`}
+              />
+            </Link>
+          );
+        })}
       </div>
     </section>
-  );
-}
-
-function SectionHeading() {
-  return (
-    <header>
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="h-[40px] w-[4px] rounded-full bg-[#DB4444]"
-        />
-
-        <p className="text-[15px] font-semibold text-[#DB4444]">
-          Featured
-        </p>
-      </div>
-
-      <h2
-        id="new-arrivals-heading"
-        className="
-          mt-4
-          text-[28px]
-          font-semibold
-          leading-tight
-          tracking-[0.01em]
-          text-black
-
-          sm:text-[32px]
-
-          lg:text-[36px]
-        "
-      >
-        New Arrival
-      </h2>
-    </header>
-  );
-}
-
-function ArrivalCard({
-  title,
-  description,
-  href,
-  image,
-  imageAlt,
-  className = '',
-  imageClassName = '',
-  imageWrapperClassName = '',
-  contentClassName = '',
-  compact = false,
-  glow = false,
-}: ArrivalCardProps) {
-  return (
-    <article
-      className={`
-        group
-        relative
-        isolate
-        overflow-hidden
-        rounded-[4px]
-        bg-black
-        text-white
-
-        ${className}
-      `}
-    >
-      {glow && (
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none
-            absolute
-            left-1/2
-            top-1/2
-            h-[196px]
-            w-[196px]
-            -translate-x-1/2
-            -translate-y-1/2
-            rounded-full
-            bg-white/35
-            blur-[90px]
-          "
-        />
-      )}
-
-      <div
-        aria-hidden="true"
-        className="
-          pointer-events-none
-          absolute
-          inset-0
-          z-[1]
-          bg-gradient-to-t
-          from-black/80
-          via-black/10
-          to-transparent
-        "
-      />
-
-      <div
-        className={`
-          pointer-events-none
-          ${imageWrapperClassName}
-        `}
-      >
-        <Image
-          src={image}
-          alt={imageAlt}
-          fill
-          sizes={
-            compact
-              ? '(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 270px'
-              : '(max-width: 1023px) 100vw, 570px'
-          }
-          quality={90}
-          className={`
-            select-none
-            transition-transform
-            duration-700
-            ease-out
-            group-hover:scale-[1.025]
-
-            ${imageClassName}
-          `}
-        />
-      </div>
-
-      <div
-        className={`
-          absolute
-          z-10
-          flex
-          max-w-[255px]
-          flex-col
-
-          ${compact ? 'gap-2' : 'gap-4'}
-
-          ${contentClassName}
-        `}
-      >
-        <div
-          className={`
-            flex flex-col
-
-            ${compact ? 'gap-2' : 'gap-4'}
-          `}
-        >
-          <h3
-            className="
-              text-[20px]
-              font-semibold
-              leading-6
-              tracking-[0.03em]
-              text-[#FAFAFA]
-
-              sm:text-[22px]
-
-              lg:text-[24px]
-            "
-          >
-            {title}
-          </h3>
-
-          <p
-            className={`
-              font-poppins
-              font-normal
-              text-[#FAFAFA]/90
-
-              ${
-                compact
-                  ? 'text-[12px] leading-[18px]'
-                  : 'text-[13px] leading-5 sm:text-[14px] sm:leading-[21px]'
-              }
-            `}
-          >
-            {description}
-          </p>
-        </div>
-
-        <ShopNowLink href={href} title={title} />
-      </div>
-    </article>
-  );
-}
-
-function ShopNowLink({
-  href,
-  title,
-}: {
-  href: string;
-  title: string;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-label={`Shop ${title}`}
-      className="
-        group/link
-        relative
-        w-fit
-        text-[14px]
-        font-medium
-        leading-6
-        text-white
-
-        sm:text-[15px]
-
-        lg:text-[16px]
-      "
-    >
-      Shop Now
-
-      <span
-        aria-hidden="true"
-        className="
-          absolute
-          -bottom-[1px]
-          left-0
-          h-px
-          w-full
-          origin-left
-          scale-x-100
-          bg-white/50
-          transition-all
-          duration-300
-
-          group-hover/link:scale-x-[0.65]
-          group-hover/link:bg-white
-        "
-      />
-    </Link>
   );
 }

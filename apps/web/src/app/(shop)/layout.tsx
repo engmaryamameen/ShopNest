@@ -1,4 +1,5 @@
 import { NavBar } from '@/components/shop/nav-bar';
+import { StorefrontFooter } from '@/components/shop/storefront-footer';
 import type { HeaderCategory } from '@/components/shop/nav-bar';
 import { api } from '@/lib/api';
 import { cookies } from 'next/headers';
@@ -27,6 +28,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {children}
       </main>
+      <StorefrontFooter categories={categories} />
     </div>
   );
 }

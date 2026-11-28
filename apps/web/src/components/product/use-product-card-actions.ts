@@ -26,6 +26,7 @@ export function useProductCardActions(product: ProductCardData, initiallySaved =
     offerId: product.offerId,
     stockQuantity: product.stockQuantity,
     returnTo: `/products/${product.slug}`,
+    preview: { name: product.name, imageUrl: product.imageUrl, vendorName: product.vendor?.name },
   });
   const [wishlistPending, startWishlist] = useTransition();
   const [notice, setNotice] = useState<{

@@ -8,16 +8,18 @@ import type { ProductVendorOfferResponse } from '@/lib/api-types';
 export function OffersList({
   offers,
   productUrl,
+  product,
 }: {
   offers: ProductVendorOfferResponse[];
   productUrl: string;
+  product?: { name: string; imageUrl: string | null };
 }) {
   const sorted = [...offers].sort((a, b) => a.priceCents - b.priceCents);
 
   return (
     <div className="border border-gray-200 rounded-xl divide-y divide-gray-100">
       {sorted.map((offer, i) => (
-        <OfferRow key={offer.id} offer={offer} isBuyBox={i === 0} productUrl={productUrl} />
+        <OfferRow key={offer.id} offer={offer} isBuyBox={i === 0} productUrl={productUrl} product={product} />
       ))}
     </div>
   );
@@ -27,15 +29,18 @@ function OfferRow({
   offer,
   isBuyBox,
   productUrl,
+  product,
 }: {
   offer: ProductVendorOfferResponse;
   isBuyBox: boolean;
   productUrl: string;
+  product?: { name: string; imageUrl: string | null };
 }) {
   const cart = useCartOfferActions({
     offerId: offer.id,
     stockQuantity: offer.stockQuantity,
     returnTo: productUrl,
+    preview: product ? { ...product, vendorName: offer.vendor.name } : undefined,
   });
 
   return (
