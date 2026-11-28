@@ -27,7 +27,7 @@ export async function ReviewsSection({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="mt-16 border-t border-gray-200 pt-10">
+    <div id="reviews" className="mt-16 scroll-mt-44 border-t border-gray-200 pt-10">
       <h2 className="text-2xl font-bold text-gray-900 mb-6">Reviews</h2>
 
       {eligibility?.eligible && eligibility.orderItemId && (

@@ -7,7 +7,7 @@ import { decodeProductText } from '@/components/product/product-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ResponsiveMenu } from '@/components/ui/responsive-menu';
 import { ProductMoreIcon } from '@/components/ui/icons/product-icons';
-import { EditIcon } from '@/components/ui/icons/edit-icon';
+import { productCardActionClass } from '@/components/product/product-card.styles';
 
 const statusLabels = { PUBLISHED: 'Published', DRAFT: 'Draft', ARCHIVED: 'Archived' } as const;
 const statusColors = {
@@ -40,7 +40,6 @@ export function AdminProductCard({
     <ProductCard
       product={product}
       selected={selected}
-      showCategory
       onOpen={onDetails}
       priceAvailable={!!product.offerId}
       mediaStart={
@@ -117,9 +116,8 @@ export function AdminProductCard({
           type="button"
           aria-label={`Edit ${name}`}
           onClick={onEdit}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-xs font-semibold text-[var(--shopnest-action)] transition-colors hover:bg-sky-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transition-none sm:text-sm"
+          className={productCardActionClass}
         >
-          <EditIcon />
           Edit product
         </button>
       }

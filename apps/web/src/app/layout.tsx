@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import '@fontsource/poppins/300.css';
 import '@fontsource/poppins/400.css';
 import '@fontsource/poppins/500.css';
@@ -40,7 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-gray-50 font-lato antialiased">
-        <Providers><AuthPageTracker />{children}{auth}</Providers>
+        <Providers><Suspense fallback={null}><AuthPageTracker /></Suspense>{children}{auth}</Providers>
       </body>
     </html>
   );

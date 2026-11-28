@@ -7,6 +7,7 @@ import { StorefrontProductCard } from './storefront-product-card';
 import type { ProductCardData } from './product.types';
 import { HorizontalFadeScroll } from '@/components/shared/horizontal-fade-effect';
 import { ProductArrowIcon } from '@/components/ui/icons/product-icons';
+import { ChevronRightIcon } from '@/assets/icons';
 
 type ProductSectionRows = 1 | 2;
 
@@ -19,7 +20,6 @@ interface ProductSectionProps {
   viewAllLabel?: string;
 
   emptyMessage?: string;
-  showCategory?: boolean;
 
   /**
    * Number of visible product rows inside the horizontal scroller.
@@ -40,7 +40,7 @@ interface ProductSectionProps {
   showViewAllOnHover?: boolean;
 }
 
-const SCROLL_AMOUNT_RATIO = 0.82;
+const SCROLL_AMOUNT_RATIO = 1.2;
 
 export function ProductSection({
   eyebrow,
@@ -49,7 +49,6 @@ export function ProductSection({
   viewAllHref,
   viewAllLabel = 'View All Products',
   emptyMessage = 'No products are currently available.',
-  showCategory = false,
   rows = 1,
   showNavigation = true,
   showViewAllOnHover = true,
@@ -68,7 +67,7 @@ export function ProductSection({
 
     scroller.scrollBy({
       left: direction === 'next' ? distance : -distance,
-      behavior: 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
   }
 
@@ -80,6 +79,8 @@ export function ProductSection({
       <SectionHeader
         eyebrow={eyebrow}
         title={title}
+        viewAllHref={viewAllHref}
+        viewAllLabel={viewAllLabel}
         showNavigation={showNavigation && products.length > 0}
         canScrollPrevious={scrollState.canScrollLeft}
         canScrollNext={scrollState.canScrollRight}
@@ -102,11 +103,10 @@ export function ProductSection({
             `}
           >
             {products.map((product, index) => (
-              <div key={product.id} className="h-full w-[min(78vw,280px)] snap-start shrink-0">
+              <div key={product.id} className="h-full w-[min(78vw,280px)] lg:w-[300px] snap-start shrink-0">
                 <StorefrontProductCard
                   product={product}
                   priority={index < (rows === 2 ? 8 : 4)}
-                  showCategory={showCategory}
                 />
               </div>
             ))}
@@ -130,6 +130,8 @@ export function ProductSection({
 function SectionHeader({
   eyebrow,
   title,
+  viewAllHref,
+  viewAllLabel,
   showNavigation,
   canScrollPrevious,
   canScrollNext,
@@ -138,6 +140,8 @@ function SectionHeader({
 }: {
   eyebrow?: string;
   title: string;
+  viewAllHref?: string;
+  viewAllLabel: string;
   showNavigation: boolean;
   canScrollPrevious: boolean;
   canScrollNext: boolean;
@@ -181,6 +185,11 @@ function SectionHeader({
 
         {showNavigation ? (
           <div className="flex shrink-0 items-center gap-2">
+            {viewAllHref && (
+              <Link href={viewAllHref} aria-label={viewAllLabel} className="hidden min-h-11 items-center gap-1 rounded-sm px-1 text-sm font-medium text-slate-700 opacity-0 transition-opacity hover:text-[var(--shopnest-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transition-none lg:inline-flex lg:pointer-events-none lg:group-hover/section:pointer-events-auto lg:group-hover/section:opacity-100 lg:group-focus-within/section:pointer-events-auto lg:group-focus-within/section:opacity-100">
+                View all <ChevronRightIcon className="size-4 text-[var(--shopnest-action)]" />
+              </Link>
+            )}
             <ScrollButton direction="previous" onClick={onPrevious} disabled={!canScrollPrevious} />
 
             <ScrollButton direction="next" onClick={onNext} disabled={!canScrollNext} />
@@ -232,13 +241,13 @@ function ScrollButton({
         disabled:hover:scale-100
         disabled:hover:bg-[#F5F5F5]
 
-        sm:h-11
-        sm:w-11
+        lg:h-9
+        lg:w-9
       "
     >
       <ProductArrowIcon
         className={`
-          h-5 w-5
+          h-5 w-5 lg:h-4 lg:w-4
           ${isPrevious ? 'rotate-180' : ''}
         `}
       />
@@ -258,7 +267,7 @@ function ViewAllAction({
   return (
     <div
       className={`
-        flex justify-center
+        flex justify-center lg:hidden
         pt-8
         transition-all
         duration-300

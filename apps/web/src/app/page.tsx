@@ -1,6 +1,10 @@
 import { cookies } from 'next/headers';
 
 import { HomeHero } from '@/components/home/home-hero';
+import { getHeroFeatures } from '@/components/home/get-hero-features';
+import { HomeDeals } from '@/components/home/home-deals';
+import { HomeProductRail } from '@/components/home/home-product-rail';
+import { getHeroPromotions } from '@/components/home/get-hero-promotions';
 import { CategoryBrowser } from '@/components/home/category-browser';
 import { NavBar, type HeaderCategory } from '@/components/shop/nav-bar';
 import { api } from '@/lib/api';
@@ -19,7 +23,7 @@ export default async function RootPage() {
 
   const cookieHeader = (await cookies()).toString();
 
-  const [categoriesResult, productsResult, userResult] = await Promise.allSettled([
+  const [categoriesResult, productsResult, userResult, featuresResult, promotionsResult] = await Promise.allSettled([
     api.listCategories(),
     api.listProducts({
       page: 1,
@@ -28,6 +32,8 @@ export default async function RootPage() {
       sortOrder: 'desc',
     }),
     cookieHeader ? api.me(cookieHeader) : Promise.resolve(null),
+    getHeroFeatures(),
+    getHeroPromotions(),
   ]);
 
   if (categoriesResult.status === 'fulfilled') {
@@ -45,15 +51,23 @@ export default async function RootPage() {
   return (
     <div className="min-h-screen bg-white ">
       <NavBar categories={categories} initialUser={initialUser} />
-      <main className="px-4 flex flex-col sm:px-6 lg:px-8 gap-10 font-lato lg:gap-20">
-        <HomeHero categories={categories} />
+      <main className="px-4 flex flex-col sm:px-6 lg:px-8 gap-6 font-lato lg:gap-[60px]">
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-[60px]">
+          <HomeHero
+            categories={categories}
+            features={featuresResult.status === 'fulfilled' ? featuresResult.value : { gaming: [] }}
+            promotions={promotionsResult.status === 'fulfilled' ? promotionsResult.value : {}}
+          />
+          <HomeDeals products={featuresResult.status === 'fulfilled' ? featuresResult.value.discountedOffers ?? [] : []} />
+        </div>
         <CategoryBrowser categories={categories} />
-        <ProductSection
-          eyebrow="Best Selling"
-          title="Best Selling Products"
+        <HomeProductRail
+          title={<>Best selling <span className="text-[var(--shopnest-action)]">products</span></>}
           products={products}
-          viewAllHref="/shop"
-          showCategory
+          href="/shop"
+          linkLabel="View all best selling products"
+          desktopNavigation
+          emptyMessage="No products are currently available."
         />
         <NewArrivals />
         <ProductSection
@@ -62,7 +76,7 @@ export default async function RootPage() {
           products={products}
           viewAllHref="/shop"
           rows={2}
-          />
+        />
         <ServiceBenefits />
       </main>
     </div>

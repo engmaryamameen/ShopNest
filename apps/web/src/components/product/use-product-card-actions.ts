@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
-import { CART_QUERY_KEY } from '@/lib/use-cart';
+import { useCartOfferActions } from '@/lib/use-cart-offer-actions';
 import { useUserStore } from '@/store/user.store';
 import type { ProductCardData } from './product.types';
 
@@ -17,12 +17,16 @@ export function useProductCardActions(product: ProductCardData, initiallySaved =
   const wishlist = useQuery<ProductCardData[]>({
     queryKey: wishlistKey,
     queryFn: () => api.listWishlist(),
-    enabled: !!userId,
+    enabled: !!userId && initiallySaved,
     staleTime: 60_000,
     retry: false,
   });
   const saved = wishlist.data?.some((item) => item.id === product.id) ?? initiallySaved;
-  const [cartPending, startCart] = useTransition();
+  const cart = useCartOfferActions({
+    offerId: product.offerId,
+    stockQuantity: product.stockQuantity,
+    returnTo: `/products/${product.slug}`,
+  });
   const [wishlistPending, startWishlist] = useTransition();
   const [notice, setNotice] = useState<{
     title: string;
@@ -33,7 +37,7 @@ export function useProductCardActions(product: ProductCardData, initiallySaved =
 
   function failed(error: unknown, fallback: string) {
     if (error instanceof ApiError && error.status === 401) {
-      router.push(`/login?returnTo=${encodeURIComponent(productUrl)}`);
+      router.push(`/login?returnTo=${encodeURIComponent(productUrl)}`, { scroll: false });
     } else {
       setNotice({
         title: 'Please try again',
@@ -41,25 +45,6 @@ export function useProductCardActions(product: ProductCardData, initiallySaved =
         tone: 'error',
       });
     }
-  }
-
-  function addToCart() {
-    if (!product.offerId || product.stockQuantity <= 0 || cartPending) return;
-    setNotice(null);
-    startCart(async () => {
-      try {
-        await api.upsertCartItem({ vendorOfferId: product.offerId!, quantity: 1 });
-        await queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
-        setNotice({
-          title: 'Added to cart',
-          message: 'Your cart has been updated.',
-          tone: 'success',
-        });
-        router.refresh();
-      } catch (error) {
-        failed(error, 'Unable to add this product.');
-      }
-    });
   }
 
   function toggleWishlist() {
@@ -89,5 +74,11 @@ export function useProductCardActions(product: ProductCardData, initiallySaved =
       }
     });
   }
-  return { saved, cartPending, wishlistPending, addToCart, toggleWishlist, notice };
+  return {
+    saved,
+    ...cart,
+    wishlistPending,
+    toggleWishlist,
+    notice,
+  };
 }

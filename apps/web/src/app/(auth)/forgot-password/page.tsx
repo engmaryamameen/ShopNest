@@ -28,6 +28,6 @@ export default function ForgotPasswordPage() {
         <AuthField id="email" label="Email address" type="email" autoComplete="email" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email address" />
         <PrimaryButton disabled={isPending}>{isPending ? 'Sending…' : 'Send reset link'}</PrimaryButton>
       </form>}
-    <p className={`${styles.secondary} ${styles.recoveryPrompt}`}>Remembered password? <Link href="/login" className={styles.Link} >Login to your account</Link></p>
+    <p className={`${styles.secondary} ${styles.recoveryPrompt}`}>Remembered password? <Link scroll={false} href="/login" className={styles.Link} >Login to your account</Link></p>
   </AuthShell>;
 }

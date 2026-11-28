@@ -239,6 +239,7 @@ export class CartService {
     return {
       id: cart.id,
       userId: cart.userId,
+      maxQuantityPerProduct: this.config.get<number>('app.cartMaxQuantityPerProduct', 10),
       updatedAt: cart.updatedAt,
       items,
       pricing: quote,

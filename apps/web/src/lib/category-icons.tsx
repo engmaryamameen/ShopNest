@@ -234,16 +234,16 @@ export function CategoryIcon({
   }
 
   return (
-    <span className="relative block h-[82px] w-[128px] shrink-0">
+    <span className="relative block size-[76px] shrink-0 sm:size-[85px]">
       <Image
         src={imageUrl ?? artwork!.image}
         alt=""
         fill
         priority={priority}
-        sizes="128px"
+        sizes="(min-width: 640px) 85px, 76px"
         className={[
           'select-none object-contain',
-          'transition-transform duration-500 ease-out',
+          'transition-transform duration-300 ease-out motion-reduce:transition-none',
           'group-hover:scale-[1.04]',
           artwork?.scale,
         ]
@@ -258,7 +258,7 @@ function CategoryImageFallback() {
   return (
     <span
       aria-hidden="true"
-      className="grid size-[70px] place-items-center rounded-2xl bg-black/[0.045] text-black/60 transition-colors group-hover:bg-white/15 group-hover:text-white"
+      className="grid size-[76px] place-items-center text-slate-400 sm:size-[85px]"
     >
       <svg
         viewBox="0 0 24 24"

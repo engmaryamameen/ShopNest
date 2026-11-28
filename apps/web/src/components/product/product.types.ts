@@ -4,6 +4,10 @@ export interface ProductCategory {
 }
 
 export interface ProductCardData {
+  vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
+  soldCount?: number;
+  hasVariants?: boolean;
+  attributes?: Array<{ name: string; slug: string; value: string }>;
   id: string;
   name: string;
   slug: string;

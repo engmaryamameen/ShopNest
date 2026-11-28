@@ -25,6 +25,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
     return (
       <Link
         href="/login"
+        scroll={false}
         aria-label="Sign in"
         className={`
           flex h-10 w-10 shrink-0 items-center justify-center gap-[7px]

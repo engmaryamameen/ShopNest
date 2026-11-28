@@ -1,4 +1,5 @@
 export { CartIcon } from './cart';
+export { ArrowRightIcon } from './carousel-controls';
 export { CheckIcon } from './check';
 export { ChevronDownIcon } from './chevron-down';
 export { ChevronRightIcon } from './chevron-right';

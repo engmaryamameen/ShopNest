@@ -1,0 +1,2 @@
+export const productCardActionClass =
+  'inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[var(--shopnest-action)] px-2 py-2 text-xs font-bold leading-[19px] text-white transition-colors hover:bg-[#006a9b] focus-visible:outline-none focus-visible:shadow-md disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-500 motion-reduce:transition-none @min-[230px]/card:min-w-[120px] @min-[230px]/card:px-5 @min-[230px]/card:text-base';

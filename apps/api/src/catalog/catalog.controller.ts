@@ -25,11 +25,24 @@ import { ProductQueryDto } from './dto/product-query.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Audit } from '../audit/audit.decorator';
+import { PublicPageQueryDto } from '../common/dto/public-page-query.dto';
 
 @ApiTags('catalog')
 @Controller()
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
+
+  @Get('products/featured-offers')
+  @ApiOperation({ summary: 'Preview available discounted products across catalog categories' })
+  featuredOffers() {
+    return this.catalog.featuredOffers();
+  }
+
+  @Get('products/specials')
+  @ApiOperation({ summary: 'List in-stock products with reduced-price seller offers' })
+  specials(@Query() query: PublicPageQueryDto) {
+    return this.catalog.listSpecials(query.page, query.limit);
+  }
 
   @Get('brands')
   @ApiOperation({ summary: 'List all brands' })
@@ -51,6 +64,12 @@ export class CatalogController {
   @ApiOperation({ summary: 'List all categories' })
   listCategories() {
     return this.catalog.listCategories();
+  }
+
+  @Get('categories/:slug/promotion')
+  @ApiOperation({ summary: 'Current attainable savings across a category and its descendants' })
+  categoryPromotion(@Param('slug') slug: string) {
+    return this.catalog.categoryPromotion(slug);
   }
 
   @Get('admin/categories')

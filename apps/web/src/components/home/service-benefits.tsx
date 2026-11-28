@@ -40,11 +40,11 @@ export function ServiceBenefits() {
         mx-auto
         w-full
         max-w-[943px]
-        py-14
+        pb-14
         font-poppins
 
-        sm:py-16
-        lg:py-20
+        sm:pb-16
+        lg:pb-20
       "
     >
       <div

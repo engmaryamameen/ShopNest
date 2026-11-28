@@ -24,7 +24,7 @@ export function ProductPrice({
       )}
       {discount !== null && (
         <>
-          <span className="text-xs text-slate-500 line-through">
+          <span className="relative text-xs text-slate-500 line-through">
             <span className="sr-only">Original price </span>
             {formatPrice(compareAtPriceCents!)}
           </span>

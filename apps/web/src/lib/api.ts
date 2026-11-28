@@ -11,6 +11,7 @@ import type {
   CartResponse,
   CatalogImportRunResponse,
   CategoryResponse,
+  CategoryPromotionResponse,
   AdminCategoryResponse,
   ImportPreviewResponse,
   CatalogSource,
@@ -22,6 +23,7 @@ import type {
   ProductListResponse,
   PromotionResponse,
   PublicReviewListResponse,
+  StorefrontReviewPageResponse,
   ReturnRequestResponse,
   ReviewEligibilityResponse,
   ReviewListResponse,
@@ -228,10 +230,21 @@ export const api = {
   //  Catalog
 
   listCategories: (cookies?: string) => request<CategoryResponse[]>('/categories', { cookies }),
+  categoryPromotion: (slug: string) =>
+    request<CategoryPromotionResponse>(`/categories/${encodeURIComponent(slug)}/promotion`),
   adminListCategories: (cookies?: string) =>
     request<AdminCategoryResponse[]>('/admin/categories', { cookies }),
 
   listBrands: (cookies?: string) => request<BrandResponse[]>('/brands', { cookies }),
+
+  listSpecials: (page = 1, limit = 12) =>
+    request<ProductListResponse>(`/products/specials?page=${page}&limit=${limit}`),
+
+  featuredOffers: () =>
+    request<Pick<ProductListResponse, 'items'>>('/products/featured-offers'),
+
+  storefrontReviews: (page = 1, limit = 12) =>
+    request<StorefrontReviewPageResponse>(`/reviews?page=${page}&limit=${limit}`),
 
   listProducts: (params: Record<string, string | number>, cookies?: string) => {
     const qs = new URLSearchParams(

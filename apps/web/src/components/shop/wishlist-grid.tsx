@@ -22,7 +22,7 @@ export function WishlistGrid({ items }: { items: WishlistItemResponse[] }) {
   return (
     <ProductGridLayout>
       {items.map((product) => (
-        <StorefrontProductCard key={product.id} product={product} showCategory initiallySaved />
+        <StorefrontProductCard key={product.id} product={product} initiallySaved />
       ))}
     </ProductGridLayout>
   );

@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { Prisma } from '@prisma/client';
 import { CatalogService } from '../catalog.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PromotionsService } from '../../promotions/promotions.service';
 
 const CATEGORY_ID = '00000000-0000-4000-a000-000000000001';
 const PRODUCT_ID = '00000000-0000-4000-a000-000000000002';
@@ -49,6 +50,8 @@ function makePrismaMock(tx: ReturnType<typeof makeTxMock>) {
     },
     brand: { findMany: jest.fn(), findUnique: jest.fn() },
     vendor: { findUnique: jest.fn().mockResolvedValue({ id: SYSTEM_VENDOR_ID }) },
+    orderItem: { groupBy: jest.fn().mockResolvedValue([]) },
+    vendorOffer: { fields: { priceCents: { modelName: 'VendorOffer', name: 'priceCents' } } },
     product: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -435,6 +438,167 @@ describe('CatalogService', () => {
     });
   });
 
+  describe('categoryPromotion', () => {
+    const product = (overrides: Record<string, unknown> = {}) => ({
+      id: PRODUCT_ID,
+      categoryId: CATEGORY_ID,
+      offers: [{
+        id: 'offer', productId: PRODUCT_ID, vendorId: SYSTEM_VENDOR_ID,
+        priceCents: 1000, compareAtPriceCents: null, stockQuantity: 2,
+        taxable: false, ...overrides,
+      }],
+    });
+
+    beforeEach(() => {
+      prisma.category.findUnique.mockResolvedValue({ id: CATEGORY_ID });
+      prisma.category.findMany.mockResolvedValue([]);
+    });
+
+    it('returns no claim for an unknown or undiscounted category', async () => {
+      prisma.category.findUnique.mockResolvedValueOnce(null);
+      await expect(service.categoryPromotion('missing')).resolves.toEqual({ maxDiscountPercent: null });
+      expect(prisma.product.findMany).not.toHaveBeenCalled();
+      prisma.product.findMany.mockResolvedValue([product()]);
+      await expect(service.categoryPromotion('fashion')).resolves.toEqual({ maxDiscountPercent: null });
+    });
+
+    it('uses current fixed and percentage discounts, excluding future and expired windows', async () => {
+      const now = Date.now();
+      prisma.product.findMany.mockResolvedValue([
+        product({ discountEnabled: true, discountType: 'PERCENT', discountValue: 90, discountEndsAt: new Date(now - 60_000) }),
+        product({ discountEnabled: true, discountType: 'PERCENT', discountValue: 80, discountStartsAt: new Date(now + 60_000) }),
+        product({ discountEnabled: true, discountType: 'FIXED_AMOUNT', discountValue: 333 }),
+        product({ discountEnabled: true, discountType: 'PERCENT', discountValue: 25 }),
+      ]);
+      await expect(service.categoryPromotion('fashion')).resolves.toEqual({ maxDiscountPercent: 33 });
+      expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          publishStatus: 'PUBLISHED', categoryId: { in: [CATEGORY_ID] },
+          offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } } },
+        },
+      }));
+    });
+
+    it('includes nested categories and scans beyond the first batch without rounding savings up', async () => {
+      prisma.category.findMany.mockResolvedValueOnce([{ id: 'nested' }]).mockResolvedValueOnce([]);
+      prisma.product.findMany
+        .mockResolvedValueOnce(Array.from({ length: 200 }, () => product()))
+        .mockResolvedValueOnce([product({ priceCents: 1000, compareAtPriceCents: 1500 })]);
+      await expect(service.categoryPromotion('fashion')).resolves.toEqual({ maxDiscountPercent: 33 });
+      expect(prisma.product.findMany.mock.calls[0][0].where.categoryId.in).toEqual([CATEGORY_ID, 'nested']);
+      expect(prisma.product.findMany.mock.calls[1][0]).toMatchObject({ cursor: { id: PRODUCT_ID }, skip: 1 });
+    });
+
+    it('uses automatic promotions with their targeting and minimum-spend rules', async () => {
+      const activeAutomatic = jest.fn().mockResolvedValue([
+        { id: 'automatic', code: 'AUTO', automatic: true, scope: 'PLATFORM', vendorId: null, type: 'PERCENT', value: 20, categoryIds: [CATEGORY_ID] },
+        { id: 'minimum', code: 'MIN', automatic: true, scope: 'PLATFORM', vendorId: null, type: 'PERCENT', value: 80, minSubtotalCents: 5000 },
+        { id: 'other', code: 'OTHER', automatic: true, scope: 'PLATFORM', vendorId: null, type: 'PERCENT', value: 90, categoryIds: ['other-category'] },
+      ]);
+      const withPromotions = new CatalogService(
+        prisma as unknown as PrismaService,
+        { activeAutomatic } as unknown as PromotionsService,
+      );
+      prisma.product.findMany.mockResolvedValue([product()]);
+      await expect(withPromotions.categoryPromotion('fashion')).resolves.toEqual({ maxDiscountPercent: 20 });
+      expect(activeAutomatic).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('featuredOffers', () => {
+    function row(id: string, category: string, offer: Record<string, unknown> = {}) {
+      return {
+        id, name: id, slug: id, description: '', categoryId: category,
+        category: { id: category, name: category, slug: category }, brand: null,
+        publishStatus: 'PUBLISHED', media: [{ url: '/image.jpg' }],
+        offers: [{ id: 'offer-' + id, vendorId: SYSTEM_VENDOR_ID, vendor: { name: 'Seller' },
+          priceCents: 1000, compareAtPriceCents: null, stockQuantity: 2, taxable: false, ...offer }],
+      };
+    }
+
+    it('prices older batches and returns current discounts across categories', async () => {
+      prisma.product.findMany
+        .mockResolvedValueOnce(Array.from({ length: 200 }, (_, i) => row('full-' + i, 'gaming')))
+        .mockResolvedValueOnce([
+          row('direct', 'beauty', { discountEnabled: true, discountType: 'PERCENT', discountValue: 20 }),
+          row('reduced', 'groceries', { compareAtPriceCents: 1200 }),
+          row('expired', 'gaming', { discountEnabled: true, discountType: 'PERCENT', discountValue: 50,
+            discountEndsAt: new Date('2000-01-01') }),
+        ]);
+      const result = await service.featuredOffers();
+      expect(result.items).toEqual([
+        expect.objectContaining({ id: 'direct', priceCents: 800, compareAtPriceCents: 1000 }),
+        expect.objectContaining({ id: 'reduced', priceCents: 1000, compareAtPriceCents: 1200 }),
+      ]);
+      expect(prisma.product.findMany.mock.calls[1][0]).toMatchObject({ cursor: { id: 'full-199' }, skip: 1 });
+      expect(prisma.product.findMany.mock.calls[0][0].where).toMatchObject({
+        publishStatus: 'PUBLISHED', offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } } },
+      });
+    });
+
+    it('includes targeted automatic discounts without advertising undiscounted categories', async () => {
+      const activeAutomatic = jest.fn().mockResolvedValue([
+        { id: 'auto', code: 'AUTO', automatic: true, scope: 'PLATFORM', vendorId: null,
+          type: 'PERCENT', value: 15, categoryIds: ['beauty'] },
+      ]);
+      const withPromotions = new CatalogService(
+        prisma as unknown as PrismaService, { activeAutomatic } as unknown as PromotionsService,
+      );
+      prisma.product.findMany.mockResolvedValue([row('shampoo', 'beauty'), row('controller', 'gaming')]);
+      const result = await withPromotions.featuredOffers();
+      expect(result.items).toEqual([
+        expect.objectContaining({ id: 'shampoo', priceCents: 850, compareAtPriceCents: 1000 }),
+      ]);
+      expect(activeAutomatic).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('listSpecials', () => {
+    it('keeps the actual discounted offer and its price available to product cards and cart actions', async () => {
+      prisma.product.findMany.mockResolvedValue([{
+        id: PRODUCT_ID, name: 'A product', slug: 'a-product', description: '',
+        categoryId: CATEGORY_ID, publishStatus: 'PUBLISHED', category: null, brand: null,
+        media: [], ratingAverage: 0, ratingCount: 0,
+        offers: [{ id: 'sale-offer', vendorId: SYSTEM_VENDOR_ID, vendor: { name: 'Seller' },
+          priceCents: 1000, compareAtPriceCents: 1500, stockQuantity: 2, taxable: false }],
+      }]);
+      prisma.product.count.mockResolvedValue(1);
+      const result = await service.listSpecials();
+      expect(result.items).toEqual([expect.objectContaining({
+        id: PRODUCT_ID, offerId: 'sale-offer', priceCents: 1000, compareAtPriceCents: 1500, stockQuantity: 2,
+      })]);
+      expect(result.total).toBe(1);
+    });
+
+    it('selects only in-stock, genuinely reduced offers from approved sellers for both results and counts', async () => {
+      prisma.product.findMany.mockResolvedValue([]);
+      prisma.product.count.mockResolvedValue(0);
+      await expect(service.listSpecials(2, 12)).resolves.toEqual({ items: [], total: 0, page: 2, limit: 12 });
+      const query = prisma.product.findMany.mock.calls[0][0];
+      const offers = { status: 'ACTIVE', vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } };
+      expect(query).toMatchObject({ take: 200, where: { publishStatus: 'PUBLISHED', offers: { some: offers } } });
+      expect(prisma.product.count).not.toHaveBeenCalled();
+    });
+  });
+
+  it('paginates Specials after live pricing and excludes expired or non-buy-box discounts', async () => {
+    const offer = { id: 'offer', vendorId: SYSTEM_VENDOR_ID, vendor: { name: 'Seller' },
+      priceCents: 1000, stockQuantity: 2, taxable: false };
+    const row = { id: PRODUCT_ID, name: 'Product', slug: 'product', description: '',
+      categoryId: CATEGORY_ID, publishStatus: 'PUBLISHED', category: null, brand: null, media: [] };
+    prisma.product.findMany.mockResolvedValue([
+      { ...row, id: 'regular', offers: [offer] },
+      { ...row, id: 'first-sale', offers: [{ ...offer, discountEnabled: true, discountType: 'PERCENT', discountValue: 20 }] },
+      { ...row, id: 'second-sale', offers: [{ ...offer, compareAtPriceCents: 1500 }] },
+      { ...row, id: 'expired', offers: [{ ...offer, discountEnabled: true, discountType: 'PERCENT', discountValue: 50,
+        discountEndsAt: new Date('2000-01-01') }] },
+      { ...row, id: 'other-offer', offers: [offer, { ...offer, priceCents: 1200, compareAtPriceCents: 1500 }] },
+    ]);
+    const result = await service.listSpecials(2, 1);
+    expect(result).toEqual({ items: [expect.objectContaining({ id: 'second-sale', priceCents: 1000 })],
+      total: 2, page: 2, limit: 1 });
+  });
+
   describe('listProducts', () => {
     it('keeps an old supplier category URL working through its canonical category and descendants', async () => {
       prisma.category.findUnique.mockResolvedValue({ id: CATEGORY_ID });
@@ -495,6 +659,35 @@ describe('CatalogService', () => {
         }),
       );
     });
+  });
+
+  it('projects approved seller metadata, gallery, variants and delivered sales in a batched card response', async () => {
+    prisma.product.findMany.mockResolvedValue([{ id: PRODUCT_ID, name: 'Camera', slug: 'camera',
+      categoryId: CATEGORY_ID, publishStatus: 'PUBLISHED', category: null, brand: null,
+      media: [{ url: '/front.jpg', altText: 'Front' }, { url: '/back.jpg', altText: 'Back' }],
+      _count: { variants: 2 }, attributeValues: [{ value: 'Black', attributeDefinition: { name: 'Color', slug: 'color' } }],
+      offers: [{ id: 'offer', vendorId: SYSTEM_VENDOR_ID, priceCents: 1000, stockQuantity: 3,
+        vendor: { id: SYSTEM_VENDOR_ID, name: 'Seller', slug: 'seller', status: 'APPROVED' } }],
+    }]);
+    prisma.product.count.mockResolvedValue(1);
+    prisma.orderItem.groupBy.mockResolvedValue([{ vendorOfferId: 'offer', _sum: { quantity: 7 } }]);
+    const result = await service.listProducts({});
+    expect(result.items[0]).toMatchObject({ vendor: { name: 'Seller', verified: true }, hasVariants: true,
+      soldCount: 7, images: [{ url: '/front.jpg', altText: 'Front' }, { url: '/back.jpg', altText: 'Back' }],
+      attributes: [{ name: 'Color', value: 'Black' }],
+    });
+    expect(prisma.orderItem.groupBy).toHaveBeenCalledTimes(1);
+    expect(prisma.orderItem.groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: {
+      vendorOfferId: { in: ['offer'] }, vendorOrder: { status: 'DELIVERED' },
+      NOT: { returnRequest: { is: { status: 'REFUNDED' } } },
+    } }));
+    const [previousProduct] = await prisma.product.findMany.mock.results[0].value;
+    prisma.product.findMany.mockResolvedValue([{ ...previousProduct,
+      id: PRODUCT_ID, media: [], offers: [{ id: 'offer', vendorId: SYSTEM_VENDOR_ID, priceCents: 1000, stockQuantity: 3,
+        vendor: { id: SYSTEM_VENDOR_ID, name: 'Pending Seller', slug: 'pending', status: 'PENDING' } }],
+    }]);
+    const admin = await service.listAllProducts();
+    expect(admin[0].vendor?.verified).toBe(false);
   });
 
   describe('archiveProduct', () => {

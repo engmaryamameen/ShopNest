@@ -1,8 +1,14 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, ReviewStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { PublicReviewDto } from './dto/public-review.dto';
+import { StorefrontReviewPageDto } from './dto/storefront-review-page.dto';
 
 const PUBLIC_REVIEW_SELECT = {
   id: true,
@@ -17,6 +23,37 @@ type PublicReviewRow = Prisma.ReviewGetPayload<{ select: typeof PUBLIC_REVIEW_SE
 @Injectable()
 export class ReviewsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async listPublished(page = 1, limit = 12): Promise<StorefrontReviewPageDto> {
+    const where: Prisma.ReviewWhereInput = {
+      status: ReviewStatus.PUBLISHED,
+      product: {
+        publishStatus: 'PUBLISHED',
+        offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED' } } },
+      },
+    };
+    const [rows, summary] = await Promise.all([
+      this.prisma.review.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+        select: { ...PUBLIC_REVIEW_SELECT, product: { select: { name: true, slug: true } } },
+      }),
+      this.prisma.review.aggregate({ where, _count: true, _avg: { rating: true } }),
+    ]);
+    return {
+      items: rows.map((row) => ({
+        ...this.toPublicReview(row),
+        productName: row.product.name,
+        productSlug: row.product.slug,
+      })),
+      total: summary._count,
+      averageRating: summary._avg.rating ?? 0,
+      page,
+      limit,
+    };
+  }
 
   async listForProduct(
     slug: string,

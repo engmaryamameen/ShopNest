@@ -1,37 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { ChevronRightIcon } from '@/assets/icons';
+import { HorizontalFadeScroll } from '@/components/shared/horizontal-fade-effect';
 import type { HeaderCategory } from '@/components/shop/nav/types';
 import { CategoryIcon } from '@/lib/category-icons';
-import { HorizontalFadeScroll } from '@/components/shared/horizontal-fade-effect';
-
-const CARD_WIDTH = 170;
-const CARD_GAP = 30;
-const DESKTOP_SCROLL_AMOUNT = (CARD_WIDTH + CARD_GAP) * 3;
 
 function formatCategoryName(name: string) {
-  return name
-    .trim()
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
-function ArrowIcon({ direction }: { direction: 'left' | 'right' }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none">
-      <path
-        d={direction === 'left' ? 'M20 12H4m6-6-6 6 6 6' : 'M4 12h16m-6-6 6 6-6 6'}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return name.trim().split(/[-_\s]+/).filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
 export function CategoryBrowser({ categories: allCategories }: { categories: HeaderCategory[] }) {
@@ -39,150 +18,52 @@ export function CategoryBrowser({ categories: allCategories }: { categories: Hea
     (category) => !category.parentId && category.isActive !== false,
   );
   const railRef = useRef<HTMLDivElement>(null);
-  const [scrollState, setScrollState] = useState({
-    canScrollLeft: false,
-    canScrollRight: false,
-  });
+  const [showAll, setShowAll] = useState(false);
 
-  const updateScrollState = useCallback(
-    (state: { canScrollLeft: boolean; canScrollRight: boolean }) => {
-      setScrollState(state);
-    },
-    [],
-  );
-
-  if (categories.length === 0) {
-    return null;
-  }
-
-  function scroll(direction: 'left' | 'right') {
-    const rail = railRef.current;
-
-    if (!rail) {
-      return;
-    }
-
-    const distance = Math.min(
-      DESKTOP_SCROLL_AMOUNT,
-      Math.max(rail.clientWidth * 0.8, CARD_WIDTH + CARD_GAP),
-    );
-
-    rail.scrollBy({
-      left: distance * (direction === 'left' ? -1 : 1),
-      behavior: 'smooth',
-    });
-  }
+  if (categories.length === 0) return null;
 
   return (
-    <section aria-labelledby="category-browser-title" className="flex w-full flex-col gap-5">
-      <div className="flex items-center gap-4">
-        <span aria-hidden="true" className="h-10 w-1 rounded-full bg-[#DB4444]" />
-
-        <p className="text-base font-bold leading-5 text-[#DB4444]">Categories</p>
-      </div>
-
-      <div className="flex items-center justify-between gap-6">
-        <h2
-          id="category-browser-title"
-          className="text-[clamp(1.75rem,4vw,2rem)] font-bold leading-tight tracking-[0.01em] text-black"
-        >
-          Browse By Category
+    <section aria-labelledby="category-browser-title" className="group/categories mx-auto w-full min-w-0 max-w-[1376px]">
+      <header className="flex items-center justify-between gap-4 border-b border-slate-100">
+        <h2 id="category-browser-title" className="-mb-px border-b-2 border-[var(--shopnest-action)] pb-3 text-lg font-semibold leading-7 text-slate-600 sm:text-xl">
+          Shop from <span className="text-[var(--shopnest-action)]">top categories</span>
         </h2>
-
-        <div className="flex shrink-0 gap-2">
-          {(['left', 'right'] as const).map((direction) => {
-            const disabled =
-              direction === 'left' ? !scrollState.canScrollLeft : !scrollState.canScrollRight;
-
-            return (
-              <button
-                key={direction}
-                type="button"
-                aria-label={`Scroll categories ${direction}`}
-                disabled={disabled}
-                onClick={() => scroll(direction)}
-                className={[
-                  'grid size-[46px] place-items-center rounded-full',
-                  'bg-[#F5F5F5] text-black',
-                  'transition-[background-color,color,transform] duration-200',
-                  'hover:bg-[#e9e9e9] active:scale-95',
-                  'focus-visible:outline-none focus-visible:ring-2',
-                  'focus-visible:ring-black focus-visible:ring-offset-2',
-                  'disabled:cursor-not-allowed disabled:text-black/25',
-                  'disabled:hover:bg-[#F5F5F5]',
-                ].join(' ')}
-              >
-                <ArrowIcon direction={direction} />
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls="homepage-categories"
+          onClick={() => setShowAll((value) => !value)}
+          className="-mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm px-1 text-xs font-medium text-slate-700 transition-[color,opacity] duration-200 hover:text-[var(--shopnest-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transition-none sm:text-sm lg:pointer-events-none lg:opacity-0 lg:group-hover/categories:pointer-events-auto lg:group-hover/categories:opacity-100 lg:group-focus-within/categories:pointer-events-auto lg:group-focus-within/categories:opacity-100"
+        >
+          {showAll ? 'Show less' : 'View all'}
+          <ChevronRightIcon className={`size-4 text-[var(--shopnest-action)] transition-transform motion-reduce:transition-none ${showAll ? '-rotate-90' : ''}`} />
+        </button>
+      </header>
 
       <HorizontalFadeScroll
+        id="homepage-categories"
         scrollRef={railRef}
-        onScrollStateChange={updateScrollState}
-        viewportClassName={[
-          'flex snap-x snap-mandatory gap-[30px] overflow-x-auto',
-          'scroll-smooth py-1',
-        ].join(' ')}
+        fadeSize="compact"
+        className="mt-5"
+        viewportClassName={showAll
+          ? 'grid grid-cols-3 gap-x-2 gap-y-6 px-1 py-1 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7'
+          : 'grid auto-cols-[120px] grid-flow-col gap-2 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-proximity px-1 py-1 motion-reduce:scroll-auto sm:auto-cols-[145px] sm:gap-3 lg:auto-cols-[minmax(145px,1fr)]'}
       >
         {categories.map((category, index) => (
           <Link
             key={category.id}
             href={`/shop?category=${encodeURIComponent(category.slug)}`}
             aria-label={`Browse ${formatCategoryName(category.name)}`}
-            className={[
-              'group relative flex h-[180px] w-[213px] shrink-0 snap-start',
-              'flex-col items-center justify-between overflow-hidden',
-              'rounded-md border border-black/25 bg-white px-3 pb-5 pt-3',
-              'text-center text-black',
-              'transition-[background-color,border-color,color,transform,box-shadow]',
-              'duration-300 ease-out',
-              'hover:-translate-y-1 hover:border-[#DB4444]',
-              'hover:bg-[#DB4444] hover:text-white',
-              'hover:shadow-[0_14px_32px_rgba(219,68,68,0.2)]',
-              'focus-visible:outline-none focus-visible:ring-2',
-              'focus-visible:ring-[#DB4444] focus-visible:ring-offset-2',
-              'motion-reduce:transform-none',
-              'sm:h-[180px] sm:w-[213px]',
-              'lg:h-[180px] lg:w-[213px]',
-            ].join(' ')}
+            className="group flex min-w-0 snap-start flex-col items-center gap-3 rounded-sm text-center text-sm leading-5 text-slate-800 transition-colors duration-300 ease-out hover:text-[var(--shopnest-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transition-none"
           >
-            <span
-              aria-hidden="true"
-              className={[
-                'absolute inset-x-5 top-3 h-20 rounded-full',
-                'bg-[#DB4444]/0 blur-2xl transition-colors duration-300',
-                'group-hover:bg-white/10',
-              ].join(' ')}
-            />
-
-            <CategoryIcon
-              slug={category.slug}
-              name={category.name}
-              priority={index < 7}
-              imageUrl={category.imageUrl}
-            />
-
-            <span className="relative line-clamp-2 min-h-6 max-w-[180px] text-base font-medium leading-6">
-              {formatCategoryName(category.name)}
+            <span className="grid size-[100px] shrink-0 place-items-center rounded-full bg-[#f4f4f4] shadow-[0_0_0_1px_transparent,0_5px_12px_rgba(23,60,81,0)] transition-[box-shadow,transform] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[0_0_0_1px_var(--shopnest-action),0_5px_12px_rgba(23,60,81,0.12)] group-focus-visible:shadow-[0_0_0_1px_var(--shopnest-action)] motion-reduce:transform-none motion-reduce:transition-none sm:size-28">
+              <CategoryIcon slug={category.slug} name={category.name} priority={index < 7} imageUrl={category.imageUrl} />
             </span>
+            <span className="max-w-[145px]">{formatCategoryName(category.name)}</span>
           </Link>
         ))}
       </HorizontalFadeScroll>
-      {categories.some((category) => category.imageAttribution) && (
-        <p className="text-xs text-gray-500">
-          Selected category photos: Amazon.com, Amazon Berkeley Objects,{' '}
-          <a
-            className="underline"
-            href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html"
-          >
-            CC BY 4.0
-          </a>
-          .
-        </p>
-      )}
+
     </section>
   );
 }

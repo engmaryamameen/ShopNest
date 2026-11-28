@@ -46,3 +46,7 @@ export function decodeProductText(value: string): string {
   }
   return text;
 }
+
+export function getProductDisplayName(value: string): string {
+  return decodeProductText(value).replace(/^Amazon Brand\s*[-–:]\s*/i, '');
+}

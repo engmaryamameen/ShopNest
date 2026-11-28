@@ -22,8 +22,10 @@ import { SYSTEM_VENDOR_SLUG } from './system-vendor.constants';
 import { writeProductSpecifications } from './product-specifications';
 import { ProductVariantDto } from './dto/product-variant.dto';
 import { AdminProductQueryDto } from './dto/admin-product-query.dto';
+import { isDiscountedOffer, selectFeaturedOffers } from './select-featured-offers';
 
 const CATEGORY_SELECT = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
+const CARD_VENDOR_SELECT = { id: true, name: true, slug: true, status: true } satisfies Prisma.VendorSelect;
 const BRAND_SELECT = { id: true, name: true, slug: true } satisfies Prisma.BrandSelect;
 
 /** The single ACTIVE offer a listing/detail response prices a product at —
@@ -36,9 +38,11 @@ const BUY_BOX_OFFER_INCLUDE = {
   offers: {
     where: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } },
     orderBy: { priceCents: 'asc' as const },
-    include: { taxClass: true, vendor: { select: { name: true } } },
+    include: { taxClass: true, vendor: { select: CARD_VENDOR_SELECT } },
   },
-  media: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
+  media: { orderBy: { position: 'asc' as const }, take: 8, select: { url: true, altText: true } },
+  attributeValues: { take: 4, orderBy: { attributeDefinition: { name: 'asc' as const } }, include: { attributeDefinition: { select: { name: true, slug: true } } } },
+  _count: { select: { variants: true } },
 } satisfies Prisma.ProductInclude;
 
 @Injectable()
@@ -318,6 +322,102 @@ export class CatalogService {
     }
   }
 
+  async featuredOffers() {
+    let selected: ReturnType<typeof this.toProductCard>[] = [];
+    for await (const products of this.pricedAvailableProducts()) {
+      selected = selectFeaturedOffers([...selected, ...products]);
+    }
+    return { items: await this.withOfferSales(selected) };
+  }
+
+  async listSpecials(page = 1, limit = 12) {
+    const items: ReturnType<typeof this.toProductCard>[] = [];
+    const skip = (page - 1) * limit;
+    let total = 0;
+    for await (const products of this.pricedAvailableProducts()) {
+      for (const product of products.filter(isDiscountedOffer)) {
+        if (total >= skip && items.length < limit) items.push(product);
+        total += 1;
+      }
+    }
+    return { items: await this.withOfferSales(items), total, page, limit };
+  }
+
+  /** Shared live pricing keeps homepage deals and Specials consistent with the buy box. */
+  private async *pricedAvailableProducts() {
+    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+    let cursor: string | undefined;
+    for (;;) {
+      const rows = await this.prisma.product.findMany({
+        where: {
+          publishStatus: 'PUBLISHED',
+          offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' }, stockQuantity: { gt: 0 } } },
+        },
+        include: {
+          category: { select: CATEGORY_SELECT },
+          brand: { select: BRAND_SELECT },
+          ...BUY_BOX_OFFER_INCLUDE,
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      yield (await this.priceProducts(rows, automatic)).map((row) => this.toProductCard(row));
+      if (rows.length < 200) break;
+      cursor = rows[rows.length - 1].id;
+    }
+  }
+
+  async categoryPromotion(slug: string) {
+    const categoryIds = await this.resolveCategoryFilterIds(slug);
+    if (!categoryIds?.length) return { maxDiscountPercent: null };
+
+    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+    const offerWhere: Prisma.VendorOfferWhereInput = {
+      status: OfferStatus.ACTIVE,
+      vendor: { status: 'APPROVED' },
+      stockQuantity: { gt: 0 },
+    };
+    let cursor: string | undefined;
+    let maxDiscountPercent = 0;
+
+    // Scan small batches: a recent-products sample could miss a category's best offer.
+    for (;;) {
+      const products = await this.prisma.product.findMany({
+        where: {
+          publishStatus: 'PUBLISHED',
+          categoryId: { in: categoryIds },
+          offers: { some: offerWhere },
+        },
+        select: {
+          id: true,
+          brandId: true,
+          categoryId: true,
+          productType: true,
+          offers: { where: offerWhere, include: { taxClass: true } },
+        },
+        orderBy: { id: 'asc' },
+        take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      const priced = await this.priceProducts(products, automatic);
+      for (const product of priced) {
+        // Match the available offer used on the product listing and detail page.
+        const offer = product.offers[0];
+        const regular = offer?.compareAtPriceCents;
+        if (regular && regular > offer.priceCents) {
+          maxDiscountPercent = Math.max(
+            maxDiscountPercent,
+            Math.floor(((regular - offer.priceCents) * 100) / regular),
+          );
+        }
+      }
+      if (products.length < 200) break;
+      cursor = products[products.length - 1].id;
+    }
+    return { maxDiscountPercent: maxDiscountPercent || null };
+  }
+
   async listProducts(query: ProductQueryDto) {
     const {
       q,
@@ -376,7 +476,7 @@ export class CatalogService {
       );
     }
 
-    return { items, total, page, limit };
+    return { items: await this.withOfferSales(items), total, page, limit };
   }
 
   async listAllProducts() {
@@ -388,7 +488,7 @@ export class CatalogService {
         ...BUY_BOX_OFFER_INCLUDE,
         offers: {
           orderBy: { priceCents: 'asc' },
-          include: { taxClass: true, vendor: { select: { name: true } } },
+          include: { taxClass: true, vendor: { select: CARD_VENDOR_SELECT } },
         },
       },
     });
@@ -444,7 +544,7 @@ export class CatalogService {
             ...BUY_BOX_OFFER_INCLUDE,
             offers: {
               orderBy: { priceCents: 'asc' },
-              include: { taxClass: true, vendor: { select: { name: true } } },
+              include: { taxClass: true, vendor: { select: CARD_VENDOR_SELECT } },
             },
           },
         })
@@ -474,7 +574,7 @@ export class CatalogService {
         ...BUY_BOX_OFFER_INCLUDE,
       },
     });
-    return (await this.priceProducts(rows)).map((r) => this.toProductCard(r));
+    return this.withOfferSales((await this.priceProducts(rows)).map((r) => this.toProductCard(r)));
   }
 
   /** For vendor/admin product pickers — unlike the storefront listing,
@@ -534,7 +634,7 @@ export class CatalogService {
         offers: {
           where: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } },
           orderBy: { priceCents: 'asc' },
-          include: { taxClass: true, vendor: { select: { id: true, name: true, slug: true } } },
+          include: { taxClass: true, vendor: { select: CARD_VENDOR_SELECT } },
         },
       },
     });
@@ -580,7 +680,7 @@ export class CatalogService {
             attributeValues: { include: { attributeDefinition: { select: { name: true } } } },
           },
         },
-        offers: { include: { vendor: { select: { id: true, name: true, slug: true } } } },
+        offers: { include: { vendor: { select: CARD_VENDOR_SELECT } } },
       },
     });
     return this.toProductDetail(product);
@@ -914,7 +1014,7 @@ export class CatalogService {
     });
 
     const total = await this.countSearchResults(q, categoryIds, brand);
-    return { items, total, page, limit };
+    return { items: await this.withOfferSales(items), total, page, limit };
   }
 
   private async countSearchResults(
@@ -975,6 +1075,10 @@ export class CatalogService {
       offerId: offer?.id ?? null,
       vendorId: offer?.vendorId,
       vendorName: offer?.vendor.name,
+      vendor: offer ? { id: offer.vendor.id, name: offer.vendor.name, slug: offer.vendor.slug, verified: offer.vendor.status === 'APPROVED' } : null,
+      hasVariants: (product._count?.variants ?? 0) > 0,
+      images: product.media.map((image) => ({ url: image.url, altText: image.altText })),
+      attributes: (product.attributeValues ?? []).map((attribute) => ({ name: attribute.attributeDefinition.name, slug: attribute.attributeDefinition.slug, value: attribute.value })),
       pricingSettings: offer
         ? {
             taxable: offer.taxable,
@@ -994,6 +1098,23 @@ export class CatalogService {
       ratingAverage: product.ratingAverage,
       ratingCount: product.ratingCount,
     };
+  }
+
+  /** One aggregate per result set; sold means delivered units from this specific seller offer. */
+  private async withOfferSales<T extends { offerId: string | null }>(cards: T[]) {
+    const offerIds = [...new Set(cards.flatMap((card) => card.offerId ? [card.offerId] : []))];
+    if (!offerIds.length) return cards.map((card) => ({ ...card, soldCount: 0 }));
+    const sales = await this.prisma.orderItem.groupBy({
+      by: ['vendorOfferId'],
+      where: {
+        vendorOfferId: { in: offerIds },
+        vendorOrder: { status: 'DELIVERED' },
+        NOT: { returnRequest: { is: { status: 'REFUNDED' } } },
+      },
+      _sum: { quantity: true },
+    });
+    const quantities = new Map(sales.map((sale) => [sale.vendorOfferId, sale._sum.quantity ?? 0]));
+    return cards.map((card) => ({ ...card, soldCount: card.offerId ? quantities.get(card.offerId) ?? 0 : 0 }));
   }
 
   /** PDP shape — includes every active offer (multi-seller display) and
@@ -1025,7 +1146,7 @@ export class CatalogService {
       stockQuantity: number;
       variantId?: string | null;
       condition: string;
-      vendor: { id: string; name: string; slug: string };
+      vendor: { id: string; name: string; slug: string; status?: string };
     }>;
   }) {
     const cheapest =
@@ -1085,7 +1206,7 @@ export class CatalogService {
         compareAtPriceCents: o.compareAtPriceCents,
         stockQuantity: o.stockQuantity,
         condition: o.condition,
-        vendor: o.vendor,
+        vendor: { id: o.vendor.id, name: o.vendor.name, slug: o.vendor.slug, verified: o.vendor.status === 'APPROVED' },
       })),
     };
   }
@@ -1099,7 +1220,7 @@ export class CatalogService {
         media: { orderBy: { position: 'asc' } },
         offers: {
           where: { status: OfferStatus.ACTIVE },
-          include: { vendor: { select: { id: true, name: true, slug: true } } },
+          include: { vendor: { select: CARD_VENDOR_SELECT } },
         },
       },
     });
@@ -1260,8 +1381,11 @@ export class CatalogService {
       productType?: string | null;
       offers: Array<Omit<PriceInput, 'quantity'> & { stockQuantity: number }>;
     },
-  >(products: T[]): Promise<T[]> {
-    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+  >(
+    products: T[],
+    automatic?: Awaited<ReturnType<PromotionsService['activeAutomatic']>>,
+  ): Promise<T[]> {
+    automatic ??= (await this.promotions?.activeAutomatic()) ?? [];
     return products.map((product) => ({
       ...product,
       offers: product.offers
