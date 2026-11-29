@@ -40,6 +40,7 @@ export function AdminSelect({
   onChange,
   variant = 'default',
   searchable = false,
+  className = '',
 }: {
   id: string;
   value: string;
@@ -47,6 +48,7 @@ export function AdminSelect({
   onChange: (value: string) => void;
   variant?: 'default' | 'product';
   searchable?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -127,7 +129,7 @@ export function AdminSelect({
             }
           }
         }}
-        className={`${variant === 'product' ? productInputStyle : inputStyle} flex items-center justify-between text-left`}
+        className={`${variant === 'product' ? productInputStyle : inputStyle} ${className} flex items-center justify-between text-left`}
       >
         <span
           className="min-w-0 truncate"
