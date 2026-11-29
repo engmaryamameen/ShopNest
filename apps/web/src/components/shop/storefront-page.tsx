@@ -17,19 +17,7 @@ export function StorefrontPage({
 }) {
   return (
     <div className="mx-auto max-w-6xl font-lato">
-      <nav aria-label="Breadcrumb" className="mb-6 text-[13px] text-slate-500">
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <Link href="/" className={`rounded hover:text-[var(--shopnest-action)] ${FOCUS_RING}`}>
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-slate-700">
-            {title}
-          </li>
-        </ol>
-      </nav>
+      <StorefrontBreadcrumb title={title} />
       <header className="mb-10 max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
         <p className="mt-3 text-base leading-7 text-slate-600">{description}</p>
@@ -38,6 +26,16 @@ export function StorefrontPage({
       {information && <InformationNavigation />}
     </div>
   );
+}
+
+export function StorefrontBreadcrumb({ title }: { title: string }) {
+  return <nav aria-label="Breadcrumb" className="mb-6 text-[13px] text-slate-500">
+    <ol className="flex flex-wrap items-center gap-2">
+      <li><Link href="/" className={`rounded hover:text-[var(--shopnest-action)] ${FOCUS_RING}`}>Home</Link></li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" className="text-slate-700">{title}</li>
+    </ol>
+  </nav>;
 }
 
 export function InformationNavigation() {
