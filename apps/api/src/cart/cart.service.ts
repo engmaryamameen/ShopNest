@@ -31,7 +31,9 @@ const CART_INCLUDE = {
               name: true,
               slug: true,
               brandId: true,
+              brand: { select: { id: true, name: true, slug: true } },
               categoryId: true,
+              category: { select: { id: true, name: true, slug: true } },
               productType: true,
               media: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
             },
@@ -240,6 +242,8 @@ export class CartService {
             name: offer.product.name,
             slug: offer.product.slug,
             imageUrl: offer.product.media[0]?.url ?? null,
+            brand: offer.product.brand,
+            category: offer.product.category,
           },
         };
       });

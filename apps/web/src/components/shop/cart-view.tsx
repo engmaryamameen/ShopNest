@@ -14,8 +14,8 @@ import type { CheckoutContact, CheckoutFulfillment } from '@/lib/api-types';
 import { DeliveryAddressDialog } from './delivery-address-dialog';
 import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 import { CartAvailabilitySignals } from '@/components/cart/cart-availability-signals';
-import { ProductVerifiedIcon } from '@/components/ui/icons/product-icons';
 import { PhoneNumberField } from './phone-number-field';
+import { CartItemMetadata } from '@/components/cart/cart-item-metadata';
 
 function SummaryRow({ label, amount }: { label: string; amount: string }) {
   return <div className="flex items-baseline justify-between gap-4"><span>{label}</span><span className="shrink-0 tabular-nums">{amount}</span></div>;
@@ -142,7 +142,7 @@ export function CartView({ initialCart, initialContact, initialPostalCode = '' }
           <div><h2 id="checkout-items-title" className="text-lg font-bold">Your items</h2><p className="mt-1 text-sm text-slate-500">{cart.items.length} {cart.items.length === 1 ? 'product' : 'products'} in your cart</p></div>
           <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">{cart.items.map(item => <li key={item.id} className="flex items-start gap-4 py-4">
             <Link href={`/products/${item.product.slug}`} aria-label={`View ${item.product.name}`} className="relative block size-20 shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-white">{item.product.imageUrl && <Image src={item.product.imageUrl} alt="" fill sizes="80px" className="object-contain p-1" unoptimized={!isFirstPartyImageUrl(item.product.imageUrl)} />}</Link>
-            <div className="min-w-0 flex-1"><Link href={`/products/${item.product.slug}`} className="text-sm font-bold leading-5 hover:text-[var(--shopnest-action)]">{item.product.name}</Link><p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500"><span className="truncate">Sold by {item.vendor.name}</span>{item.vendor.verified && <ProductVerifiedIcon className="size-4" />}</p>{item.variantLabel && <p className="mt-1 text-xs text-slate-500">{item.variantLabel}</p>}<CartAvailabilitySignals item={item} compact /><p className="mt-2 text-sm text-slate-600">Qty: {item.quantity}</p></div>
+            <div className="min-w-0 flex-1"><Link href={`/products/${item.product.slug}`} className="text-sm font-bold leading-5 hover:text-[var(--shopnest-action)]">{item.product.name}</Link><CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} categoryName={item.product.category?.name} className="text-xs" />{item.variantLabel && <p className="mt-1 text-xs text-slate-500">{item.variantLabel}</p>}<CartAvailabilitySignals item={item} compact /><p className="mt-2 text-sm text-slate-600">Qty: {item.quantity}</p></div>
             <span className="shrink-0 text-sm font-bold tabular-nums">{formatPrice(item.lineTotalCents ?? item.priceCents * item.quantity)}</span>
           </li>)}</ul>
         </section>

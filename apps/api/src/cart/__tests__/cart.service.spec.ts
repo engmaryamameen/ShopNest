@@ -89,7 +89,7 @@ describe('CartService', () => {
               stockQuantity: 5,
               status: 'ACTIVE',
               vendor: { id: 'v1', name: 'ShopNest Direct', slug: 'shopnest-direct', status: 'APPROVED' },
-              product: { id: 'p1', name: 'Widget', slug: 'widget', media: [{ url: 'https://x/y.jpg' }] },
+              product: { id: 'p1', name: 'Widget', slug: 'widget', brand: { id: 'brand-1', name: 'Acme', slug: 'acme' }, category: { id: 'category-1', name: 'Home', slug: 'home' }, media: [{ url: 'https://x/y.jpg' }] },
             },
           },
           // Defensive case: FK is Restrict so this shouldn't happen, but a
@@ -109,7 +109,7 @@ describe('CartService', () => {
         priceCents: 999,
         stockQuantity: 5,
         vendor: { name: 'ShopNest Direct', verified: true },
-        product: { name: 'Widget', imageUrl: 'https://x/y.jpg' },
+        product: { name: 'Widget', imageUrl: 'https://x/y.jpg', brand: { name: 'Acme' }, category: { name: 'Home' } },
       });
     });
   });
