@@ -17,12 +17,11 @@ export function getProductDetailNavigation(product: ProductDetailResponse, prefi
   ];
 }
 
-export function ProductDetailSections({ product, reviews, prefix = '', scrollContainerId, showNav = true }: {
+export function ProductDetailSections({ product, reviews, prefix = '', scrollContainerId }: {
   product: ProductDetailResponse;
   reviews: ReactNode;
   prefix?: string;
   scrollContainerId?: string;
-  showNav?: boolean;
 }) {
   const grouped = new Map<string, NonNullable<ProductDetailResponse['contentAttributes']>>();
   const highlights = (product.contentAttributes ?? [])
@@ -42,7 +41,7 @@ export function ProductDetailSections({ product, reviews, prefix = '', scrollCon
 
   return <section aria-labelledby={sectionId('product-details-heading')} className="mt-9 border-t border-slate-100 pt-6">
     <h2 id={sectionId('product-details-heading')} className="text-xl font-semibold text-gray-900">Product details</h2>
-    {showNav && <ProductSectionNav scrollContainerId={scrollContainerId} sections={getProductDetailNavigation(product, prefix)} />}
+    <ProductSectionNav scrollContainerId={scrollContainerId} sections={getProductDetailNavigation(product, prefix)} />
     <div id={sectionId('description')} className={`${scrollMargin} pt-6`}>
       <h3 className="mb-4 font-semibold text-gray-900">Description</h3>
       {showPoints ? <ProductDescriptionPoints points={points} /> : <ProductDescription className="leading-relaxed text-gray-600" value={product.description} />}

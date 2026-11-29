@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import type { ProductDetailResponse } from '@/lib/api-types';
 import { formatPrice } from '@/lib/format-price';
 import { AddToCartButton } from '@/components/shop/add-to-cart-button';
-import { getProductBadges, ProductActivityBadge, ProductBadgeList, ProductStatusBadge } from './product-status-badge';
+import { ProductStatusBadge } from './product-status-badge';
 export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { product: ProductDetailResponse; id?: string }) {
   const live = useQuery({ queryKey: ['product-preview', product.slug], queryFn: () => api.getProduct(product.slug), initialData: product, staleTime: 20000, refetchInterval: 20000, refetchOnWindowFocus: true });
   const current = live.data ?? product;
@@ -23,7 +23,6 @@ export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { p
     ? Math.round((1 - currentPrice / best.compareAtPriceCents) * 100) : 0;
   const stockQuantity = best?.stockQuantity ?? 0;
   const stockIsLimited = !!best && stockQuantity > 0 && stockQuantity <= (current.signals?.limitedStockThreshold ?? 5);
-  const badges = best ? getProductBadges({ stockQuantity, priceCents: currentPrice, compareAtPriceCents: best.compareAtPriceCents, signals: current.signals }).filter(badge => badge.kind !== 'discount' && badge.kind !== 'limited' && badge.kind !== 'onlyLeft') : [];
   return (
     <div id={id} className="my-6 scroll-mt-32 space-y-4">
       <div className="flex flex-wrap items-baseline gap-3">
@@ -35,8 +34,6 @@ export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { p
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
         {best && <span className="inline-flex h-8 min-w-0 max-w-[230px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4 shrink-0 text-[#1D5DF6]"><path d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3Z" /><path d="m8 12 2.5 2.5L16 9" /></svg><span className="truncate">Sold by {best.vendor.name}</span></span>}
-        {!!badges.length && <ProductBadgeList badges={badges} maxVisible={1} />}
-        {!!current.signals?.cartCount && <ProductActivityBadge count={current.signals.cartCount} highDemand={current.signals.highDemand} />}
       </div>
       {stockIsLimited && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-3 text-sm text-amber-950"><ProductStatusBadge kind="limited">Limited stock</ProductStatusBadge><span className="font-semibold tabular-nums">Only {stockQuantity} left in stock</span></div>}
       <div className="flex flex-wrap items-center gap-2.5 text-sm">

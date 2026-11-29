@@ -32,7 +32,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </ol>
       </nav>
       <div className="grid items-start gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-        <ProductGallery name={product.name} images={product.images} />
+        <ProductGallery name={product.name} images={product.images} product={product} />
         <div className="min-w-0 md:py-1">
           <ProductHeroDetails product={product} />
           <ProductDetailSections product={product} reviews={<ReviewsSection slug={slug} average={product.ratingAverage} product={product} page={reviewsPage} />} />
