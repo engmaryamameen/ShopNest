@@ -53,6 +53,40 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
   const [sidebar, setSidebar] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  const desktopFilters = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const filters = desktopFilters.current;
+    if (!filters) return;
+
+    let previousScrollY = window.scrollY;
+    let stickyTop = 0;
+    let frame = 0;
+    const updatePosition = (reset = false) => {
+      if (window.innerWidth < 1024) return;
+      const topLimit = window.innerWidth >= 1280 ? 120 : 164;
+      const bottomLimit = Math.min(topLimit, window.innerHeight - filters.offsetHeight - 16);
+      if (reset) stickyTop = topLimit;
+      else stickyTop = Math.max(bottomLimit, Math.min(topLimit, stickyTop - (window.scrollY - previousScrollY)));
+      filters.style.top = `${stickyTop}px`;
+      previousScrollY = window.scrollY;
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => updatePosition());
+    };
+    const onResize = () => updatePosition(true);
+    updatePosition(true);
+    const observer = new ResizeObserver(() => updatePosition());
+    observer.observe(filters);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
   const result = useInfiniteQuery({
     queryKey: ['discover-products', params],
     initialPageParam: null as string | null,
@@ -90,7 +124,7 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
   const activeCollection = query.collection === 'best' ? 'Best selling products' : query.collection === 'specials' ? 'Today’s deals' : query.collection === 'limited' ? 'Limited-time deals' : null;
   return <div className="mx-auto max-w-[1376px] font-lato">
     <div className={`flex items-start transition-[gap] duration-200 motion-reduce:transition-none ${sidebar ? 'lg:gap-6 xl:gap-8' : 'gap-0'}`}>
-      <aside id="desktop-filter-area" aria-label="Product filters" inert={!sidebar} className={`hidden shrink-0 self-start overflow-x-hidden overflow-y-auto bg-white transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-[164px] lg:block lg:max-h-[calc(100dvh-180px)] xl:top-[120px] xl:max-h-[calc(100dvh-136px)] ${sidebar ? 'w-[240px] opacity-100 xl:w-[260px]' : 'w-0 opacity-0'}`}><div className="w-[240px] pr-2 xl:w-[260px]"><FilterPanel {...panel} /></div></aside>
+      <aside ref={desktopFilters} id="desktop-filter-area" aria-label="Product filters" inert={!sidebar} className={`hidden shrink-0 self-start overflow-clip bg-white transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-[164px] lg:block xl:top-[120px] ${sidebar ? 'w-[240px] opacity-100 xl:w-[260px]' : 'w-0 opacity-0'}`}><div className="w-[240px] pr-2 xl:w-[260px]"><FilterPanel {...panel} /></div></aside>
       <section aria-labelledby="browse-products-title" className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"><div><h1 id="browse-products-title" className="text-2xl font-bold text-slate-900 sm:text-[28px]">{specials ? 'Specials' : 'Browse products'}</h1><p aria-live="polite" className="mt-1 text-sm text-slate-500">{total === undefined ? <><span aria-hidden="true" className="inline-block h-4 w-20 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Loading product count</span></> : `${total.toLocaleString('en-US')} product${total === 1 ? '' : 's'}`}{query.q ? ` for “${query.q}”` : ''}</p></div><div className="flex items-center gap-2"><button type="button" aria-expanded={sidebar} aria-controls="desktop-filter-area" onClick={() => setSidebar(!sidebar)} className={`hidden min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] lg:inline-flex ${sidebar ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-500'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><button type="button" aria-haspopup="dialog" onClick={() => setMobileOpen(true)} className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold lg:hidden ${mobileOpen || count > 0 ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><div className="relative z-40 w-[160px] sm:w-[190px]"><label htmlFor="discovery-sort" className="sr-only">Sort products</label><AdminSelect id="discovery-sort" value={query.sort ?? (query.collection === 'best' ? 'best' : 'newest')} onChange={(sort) => update({ sort })} options={[{ value: 'newest', label: 'Newest' }, ...(query.collection === 'best' ? [{ value: 'best', label: 'Best selling' }] : []), { value: 'price-asc', label: 'Price: low to high' }, { value: 'price-desc', label: 'Price: high to low' }, { value: 'name-asc', label: 'Name: A to Z' }]} /></div></div></div>
         {(query.q || activeCollection) && <div className="mt-4 flex flex-wrap items-center gap-2">
