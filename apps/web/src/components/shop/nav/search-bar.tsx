@@ -31,9 +31,23 @@ export function SearchBar({ categories, className = '' }: SearchBarProps) {
 
   const scope = usePopover<HTMLFormElement, HTMLButtonElement>();
   const scopePresence = usePresence(scope.open, 160);
-  const resultsPresence = usePresence(resultsOpen && !scope.open && term.trim().length >= 2, 180);
+  const showResults = resultsOpen && !scope.open && term.trim().length >= 2;
+  const resultsPresence = usePresence(showResults, 180);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
+
+  function clearSearch() {
+    setTerm('');
+    setResults([]);
+    setResultsOpen(false);
+    setLoading(false);
+    const url = new URL(window.location.href);
+    if (url.pathname === '/shop' && url.searchParams.has('q')) {
+      url.searchParams.delete('q');
+      window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  }
 
   const scopeLabel = scopeSlug
     ? (categories.find((category) => category.slug === scopeSlug)?.name ?? 'All')
@@ -47,8 +61,18 @@ export function SearchBar({ categories, className = '' }: SearchBarProps) {
     setLoading(true);
     setFailed(false);
     const timer = window.setTimeout(() => {
-      void api.discoverProducts({ q: query, ...(scopeSlug ? { category: scopeSlug } : {}), limit: 6, inStock: 'false' })
-        .then((response) => { if (active) { setResults(response.items); setFailed(false); } })
+      void api.discoverProducts({ q: query, ...(scopeSlug ? { category: scopeSlug } : {}), limit: 6, inStock: 'false', sort: 'relevance' })
+        .then((response) => {
+          if (!active) return;
+          const normalizedQuery = query.toLocaleLowerCase();
+          const titleMatches = response.items.filter((product) =>
+            [product.name, product.brand?.name].some((value) =>
+              value?.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(normalizedQuery)),
+            ),
+          );
+          setResults(titleMatches.length ? titleMatches : response.items);
+          setFailed(false);
+        })
         .catch(() => { if (active) { setResults([]); setFailed(true); } })
         .finally(() => { if (active) setLoading(false); });
     }, 180);
@@ -137,7 +161,13 @@ export function SearchBar({ categories, className = '' }: SearchBarProps) {
             autoComplete="off"
             placeholder="Search products"
             value={term}
-            onChange={(event) => { setTerm(event.target.value); setResultsOpen(true); }}
+            onChange={(event) => {
+              setTerm(event.target.value);
+              setResultsOpen(true);
+              setResults([]);
+              setLoading(event.target.value.trim().length >= 2);
+              setFailed(false);
+            }}
             onFocus={() => setResultsOpen(true)}
             className="
               relative z-10 h-10 min-w-0 flex-1
@@ -150,6 +180,8 @@ export function SearchBar({ categories, className = '' }: SearchBarProps) {
               [&::-webkit-search-decoration]:hidden
             "
           />
+
+          {term && <button type="button" aria-label="Clear search" onClick={clearSearch} className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xl leading-none text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]">×</button>}
 
           <input type="hidden" name="category" value={scopeSlug ?? ''} />
         </div>
@@ -189,10 +221,9 @@ export function SearchBar({ categories, className = '' }: SearchBarProps) {
           />
         </div>
       )}
-      {resultsPresence.mounted && <div inert={!resultsOpen || scope.open} aria-hidden={!resultsOpen || scope.open} className={`absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-[min(70dvh,470px)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-[0_16px_36px_rgb(15_23_42/16%)] transition-[opacity,transform] duration-180 ease-out motion-reduce:transition-none ${resultsPresence.entered ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0'}`}>
-        <div className="flex items-center justify-between px-2 py-2"><p className="text-sm font-bold text-slate-900">Search results</p>{loading && <span className="text-xs text-slate-500">Searching…</span>}</div>
-        {failed ? <p role="status" className="px-2 py-4 text-sm text-slate-600">Search is unavailable. Try again.</p> : !loading && !results.length ? <p role="status" className="px-2 py-4 text-sm text-slate-600">No products found.</p> : <ul className="space-y-0.5">{results.map((product) => <li key={product.id}><Link href={`/products/${encodeURIComponent(product.slug)}`} onClick={() => { setResultsOpen(false); setTerm(''); }} className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-sky-50 focus-visible:bg-sky-50 focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]"><span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-slate-50">{product.imageUrl && <Image src={product.imageUrl} alt="" fill sizes="56px" className="object-contain" unoptimized={!isFirstPartyImageUrl(product.imageUrl)} />}</span><span className="min-w-0 flex-1"><span className="line-clamp-2 text-sm font-semibold leading-5 text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-500">{product.brand?.name ?? product.category?.name ?? product.vendorName ?? ''}</span></span><span className="shrink-0 text-sm font-bold tabular-nums text-slate-900">{formatPrice(product.priceCents)}</span></Link></li>)}</ul>}
-        <button type="submit" className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-center text-sm font-semibold text-[var(--shopnest-action)] hover:bg-sky-50">View all results</button>
+      {(showResults || resultsPresence.mounted) && <div inert={!showResults} aria-hidden={!showResults} className={`absolute left-0 right-0 top-[calc(100%+8px)] z-40 flex max-h-[min(70dvh,480px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_16px_36px_rgb(15_23_42/16%)] transition-[opacity,transform] duration-180 ease-out motion-reduce:transition-none ${showResults || resultsPresence.entered ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0'}`}>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5"><div className="min-w-0"><p className="text-sm font-bold text-slate-900">Search results</p>{loading && <span className="text-xs text-slate-500">Searching…</span>}</div><button type="submit" className="shrink-0 rounded-lg px-2 py-2 text-sm font-semibold text-[var(--shopnest-action)] transition-colors hover:text-[#006a9b] focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]">View all results</button></div>
+        {failed ? <p role="status" className="min-h-0 flex-1 px-4 py-4 text-sm text-slate-600">Search is unavailable. Try again.</p> : !loading && !results.length ? <div role="status" className="flex min-h-44 flex-col items-center justify-center px-4 py-6 text-center"><span className="grid size-11 place-items-center rounded-full bg-sky-50 text-[var(--shopnest-action)]"><SearchIcon className="size-5" /></span><p className="mt-3 text-sm font-semibold text-slate-900">No matches for “{term.trim()}”</p><p className="mt-1 text-xs leading-5 text-slate-500">Try a shorter search or check the spelling.</p><button type="button" onClick={clearSearch} className="mt-3 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--shopnest-action)] transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]">Clear search</button></div> : <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2 [scrollbar-color:#b7c3ce_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">{results.map((product) => <li key={product.id}><Link href={`/products/${encodeURIComponent(product.slug)}`} onClick={() => { setResultsOpen(false); setTerm(''); }} className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-sky-50 focus-visible:bg-sky-50 focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]"><span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-slate-50">{product.imageUrl && <Image src={product.imageUrl} alt="" fill sizes="56px" className="object-contain" unoptimized={!isFirstPartyImageUrl(product.imageUrl)} />}</span><span className="min-w-0 flex-1"><span className="line-clamp-2 text-sm font-semibold leading-5 text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-500">{product.brand?.name ?? product.category?.name ?? product.vendorName ?? ''}</span></span><span className="shrink-0 text-sm font-bold tabular-nums text-slate-900">{formatPrice(product.priceCents)}</span></Link></li>)}</ul>}
       </div>}
     </form>
   );

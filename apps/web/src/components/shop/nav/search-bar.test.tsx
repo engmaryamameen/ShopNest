@@ -64,7 +64,51 @@ it('shows live product results linking to the full product page', async () => {
     await user.type(screen.getByRole('searchbox'), 'air');
     const result = await screen.findByRole('link', { name: /AmazonBasics Air Circulator/ });
     expect(result).toHaveAttribute('href', '/products/air-circulator');
-    expect(discover).toHaveBeenCalledWith({ q: 'air', limit: 6, inStock: 'false' });
+    expect(discover).toHaveBeenCalledWith({ q: 'air', limit: 6, inStock: 'false', sort: 'relevance' });
+  } finally {
+    discover.mockRestore();
+  }
+});
+
+it('opens the search panel as soon as a partial query reaches two characters', async () => {
+  const user = userEvent.setup();
+  const discover = jest.spyOn(api, 'discoverProducts').mockImplementation(() => new Promise(() => {}));
+  try {
+    render(<SearchBar categories={categories} />);
+    await user.type(screen.getByRole('searchbox'), 'hea');
+    expect(screen.getByText('Search results')).toBeVisible();
+    expect(screen.getByText('Searching…')).toBeVisible();
+  } finally {
+    discover.mockRestore();
+  }
+});
+
+it('clears a typed search without submitting the form', async () => {
+  const user = userEvent.setup();
+  const discover = jest.spyOn(api, 'discoverProducts').mockImplementation(() => new Promise(() => {}));
+  try {
+    render(<SearchBar categories={categories} />);
+    const input = screen.getByRole('searchbox');
+    await user.type(input, 'head');
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  } finally {
+    discover.mockRestore();
+  }
+});
+
+it('offers a clear action when a search has no matching products', async () => {
+  const user = userEvent.setup();
+  const discover = jest.spyOn(api, 'discoverProducts').mockResolvedValue({ items: [], total: 0, nextCursor: null } as Awaited<ReturnType<typeof api.discoverProducts>>);
+  try {
+    render(<SearchBar categories={categories} />);
+    await user.type(screen.getByRole('searchbox'), 'heade');
+    expect(await screen.findByText('No matches for “heade”')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'View all results' })).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: 'Clear search' }).at(-1)!);
+    expect(screen.getByRole('searchbox')).toHaveValue('');
   } finally {
     discover.mockRestore();
   }

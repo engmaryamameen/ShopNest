@@ -30,3 +30,15 @@ it('continues from the cursor even when the preceding product disappears', () =>
   const second = paginateDiscovery(products.filter((item) => item.id !== 'b'), { sort: 'price-asc', limit: 1, cursor: first.nextCursor! });
   expect(second.items[0].id).toBe('c');
 });
+
+it('puts matching product names ahead of description-only matches in search suggestions', () => {
+  const matches = [
+    { ...products[0], name: 'Face steamer for skin' },
+    { ...products[1], name: 'Headphones with microphone' },
+    { ...products[2], name: 'Skin care set', brand: { name: 'Healthy Living' } },
+    { ...products[3], name: 'A pair of headphones' },
+  ];
+  const first = paginateDiscovery(matches, { q: 'hea', sort: 'relevance', limit: 2 });
+  const second = paginateDiscovery(matches, { q: 'hea', sort: 'relevance', limit: 2, cursor: first.nextCursor! });
+  expect([...first.items, ...second.items].map((item) => item.id)).toEqual(['b', 'd', 'c', 'a']);
+});

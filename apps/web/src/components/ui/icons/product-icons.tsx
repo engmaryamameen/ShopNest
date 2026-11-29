@@ -91,7 +91,7 @@ export function ProductVerifiedIcon({ className = 'size-4' }: { className?: stri
       viewBox="0 0 100 100"
       fill="none"
       aria-hidden="true"
-      className={`block shrink-0 self-center translate-y-px text-[var(--shopnest-action)] ${className}`}
+      className={`block shrink-0 text-[var(--shopnest-action)] ${className}`}
     >
       <path
         d="M50 12 62 5 69 19 84 18 85 33 97 41 90 53 97 65 85 73 84 88 69 87 62 100 50 93 38 100 31 87 16 88 15 73 3 65 10 53 3 41 15 33 16 18 31 19 38 5Z"
