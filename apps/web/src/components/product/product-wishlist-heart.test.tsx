@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ProductWishlistHeart } from './product-wishlist-heart';
 import { api, ApiError } from '@/lib/api';
+import { ToastProvider } from '@/components/ui/toast';
 
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -11,12 +12,23 @@ beforeEach(() => { jest.clearAllMocks(); });
 test('shows a saved heart and removes it from the wishlist', async () => {
   jest.mocked(api.listWishlist).mockResolvedValue([{ id: 'p1' }] as Awaited<ReturnType<typeof api.listWishlist>>);
   jest.mocked(api.removeFromWishlist).mockResolvedValue(undefined as never);
-  render(<ProductWishlistHeart productId="p1" slug="lamp" />);
+  render(<ToastProvider><ProductWishlistHeart productId="p1" slug="lamp" /></ToastProvider>);
   const heart = await screen.findByRole('button', { name: 'Remove from wishlist' });
   expect(heart).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(heart);
   await waitFor(() => expect(api.removeFromWishlist).toHaveBeenCalledWith('p1'));
   expect(await screen.findByRole('button', { name: 'Save to wishlist' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('status')).toHaveTextContent('Removed from favorites');
+});
+
+test('confirms when a product is added to favorites', async () => {
+  jest.mocked(api.listWishlist).mockResolvedValue([]);
+  jest.mocked(api.addToWishlist).mockResolvedValue(undefined as never);
+  render(<ToastProvider><ProductWishlistHeart productId="p1" slug="lamp" /></ToastProvider>);
+  const heart = await screen.findByRole('button', { name: 'Save to wishlist' });
+  await waitFor(() => expect(heart).toBeEnabled());
+  fireEvent.click(heart);
+  expect(await screen.findByRole('status')).toHaveTextContent('Added to favorites');
 });
 
 test('directs a guest to sign in and return to this product', async () => {

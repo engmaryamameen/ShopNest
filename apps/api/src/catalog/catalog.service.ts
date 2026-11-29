@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { PromotionsService } from '../promotions/promotions.service';
 import { calculatePrices, PriceInput } from '../pricing/price-calculator';
-import { OfferStatus, Prisma } from '@prisma/client';
+import { CatalogSource, OfferStatus, Prisma } from '@prisma/client';
 import sanitizeHtml = require('sanitize-html');
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -828,7 +828,7 @@ export class CatalogService {
             attributeValues: { include: { attributeDefinition: { select: { name: true } } } },
           },
         },
-        sources: { select: { attribution: true } },
+        sources: { select: { source: true, attribution: true } },
         offers: {
           where: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } },
           orderBy: { priceCents: 'asc' },
@@ -1371,7 +1371,7 @@ export class CatalogService {
     media: Array<{ url: string; position: number; altText: string | null }>;
     attributeValues?: Array<{ value: string; attributeDefinition: { name: string; slug: string } }>;
     contentAttributes?: Array<{ id: string; groupName: string; label: string; sourceLabel: string | null; source: string | null; sourceKey: string | null; value: Prisma.JsonValue; valueType: string; unit: string | null; position: number; hidden: boolean }>;
-    sources?: Array<{ attribution: Prisma.JsonValue }>;
+    sources?: Array<{ source: CatalogSource; attribution: Prisma.JsonValue }>;
     variants?: Array<{
       id: string;
       sku: string | null;
@@ -1413,7 +1413,7 @@ export class CatalogService {
       })),
       contentAttributes: (product.contentAttributes ?? []).filter(attribute => !attribute.hidden).map(({ id, groupName, label, value, valueType, unit, position }) => ({ id, groupName, label, value, valueType, unit, position })),
       sourceAttributions: (product.sources ?? []).flatMap((source) =>
-        source.attribution ? [source.attribution] : [],
+        source.source !== CatalogSource.DUMMY_JSON && source.attribution ? [source.attribution] : [],
       ),
       variants: (product.variants ?? []).map((v) => ({
         id: v.id,
