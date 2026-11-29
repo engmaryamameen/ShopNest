@@ -24,10 +24,13 @@ test('categories, brands, and rating buckets allow multiple selections and show 
   expect(screen.getByRole('button', { name: 'Brands' })).toHaveTextContent('1');
   expect(screen.getByRole('button', { name: 'Customer rating' })).toHaveTextContent('2');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Hair care' }));
-  expect(update).toHaveBeenLastCalledWith({ category: 'beauty,hair' });
+  expect(update).toHaveBeenLastCalledWith({ category: 'hair' });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Beta' }));
   expect(update).toHaveBeenLastCalledWith({ brand: 'acme,beta' });
-  rerender(<FilterPanel {...props} query={{ category: 'beauty,hair', brand: 'acme,beta', ratings: '4,5' }} />);
+  rerender(<FilterPanel {...props} query={{ category: 'hair', brand: 'acme,beta', ratings: '4,5' }} />);
+  expect(screen.getByRole('checkbox', { name: 'Beauty' })).toBeChecked();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Beauty' }));
+  expect(update).toHaveBeenLastCalledWith({ category: undefined });
   fireEvent.click(screen.getByRole('checkbox', { name: '3.0–3.9 stars' }));
   expect(update).toHaveBeenLastCalledWith({ ratings: '4,5,3', minRating: undefined });
 });

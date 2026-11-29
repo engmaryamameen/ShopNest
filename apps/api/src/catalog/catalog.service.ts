@@ -28,7 +28,7 @@ import { isDiscountedOffer, selectFeaturedOffers } from './select-featured-offer
 import { rankRecentSubcategories } from './recent-subcategories';
 import { limitedOfferEndsAt } from './limited-time-deals';
 import { DiscoverProductsDto } from './dto/discover-products.dto';
-import { paginateDiscovery } from './discover-products';
+import { narrowCategorySubtrees, paginateDiscovery } from './discover-products';
 import { loadProductSignals } from './product-signals';
 
 const CATEGORY_SELECT = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
@@ -269,6 +269,23 @@ export class CatalogService {
 
   async listBrands() {
     return this.prisma.brand.findMany({ orderBy: { name: 'asc' } });
+  }
+
+  /** Brand directory counts only products shoppers can buy right now. */
+  async listStorefrontBrands() {
+    const eligibleProducts: Prisma.ProductWhereInput = {
+      publishStatus: 'PUBLISHED',
+      offers: { some: { status: OfferStatus.ACTIVE, stockQuantity: { gt: 0 }, vendor: { status: 'APPROVED' } } },
+    };
+    const brands = await this.prisma.brand.findMany({
+      where: { products: { some: eligibleProducts } },
+      select: {
+        id: true, name: true, slug: true, logoUrl: true,
+        _count: { select: { products: { where: eligibleProducts } } },
+      },
+      orderBy: { name: 'asc' },
+    });
+    return brands.map(({ _count, ...brand }) => ({ ...brand, productCount: _count.products }));
   }
 
   // ---------------------------------------------------------------------------
@@ -559,7 +576,7 @@ export class CatalogService {
     const brandSlugs = query.brand?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
     const ratingBuckets = query.ratings?.split(',').map((rating) => Number(rating)).filter((rating) => Number.isInteger(rating) && rating >= 1 && rating <= 5) ?? [];
     const categorySlugs = query.category?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
-    const categoryIds = categorySlugs.length ? [...new Set((await Promise.all(categorySlugs.map((slug) => this.resolveCategoryFilterIds(slug)))).flatMap((ids) => ids ?? []))] : null;
+    const categoryIds = categorySlugs.length ? narrowCategorySubtrees((await Promise.all(categorySlugs.map((slug) => this.resolveCategoryFilterIds(slug)))).map((ids) => ids ?? [])) : null;
     if (categoryIds && !categoryIds.length) return { items: [], total: 0, nextCursor: null };
     const where: Prisma.ProductWhereInput = {
       publishStatus: 'PUBLISHED',

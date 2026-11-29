@@ -77,6 +77,12 @@ export class CatalogController {
     return this.catalog.listBrands();
   }
 
+  @Get('brands/storefront')
+  @ApiOperation({ summary: 'List brands with available storefront products and counts' })
+  listStorefrontBrands() {
+    return this.catalog.listStorefrontBrands();
+  }
+
   @Post('categories')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.ADMIN)

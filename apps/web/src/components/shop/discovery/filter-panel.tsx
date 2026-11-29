@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { AdminSwitch } from '@/components/ui/admin-form';
 import type { DiscoveryQuery } from './discovery-query';
 import type { CategoryResponse } from '@/lib/api-types';
+import { selectedCategoryAndAncestorSlugs, toggleCategorySelection } from '@/lib/category-tree';
 
 type Option = { name: string; slug: string; depth?: number };
 type Props = { query: DiscoveryQuery; categories?: CategoryResponse[]; brands: Option[]; vendors: Option[]; maxPriceCents: number; update: (changes: Partial<DiscoveryQuery>) => void; clear: () => void; count: number };
@@ -20,13 +21,13 @@ function FilterSection({ title, children, noDivider = false, selectedCount = 0 }
   </section>;
 }
 
-function Options({ label, options, values, onChange }: { label: string; options: Option[]; values: string[]; onChange: (values: string[]) => void }) {
+function Options({ label, options, values, selectedCount, onChange }: { label: string; options: Option[]; values: string[]; selectedCount?: number; onChange: (values: string[], changedSlug: string) => void }) {
   const [search, setSearch] = useState('');
   const matches = options.filter((option) => option.name.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim()));
-  return <FilterSection title={label} noDivider={label === 'Categories'} selectedCount={values.length}>
+  return <FilterSection title={label} noDivider={label === 'Categories'} selectedCount={selectedCount ?? values.length}>
     {options.length > 6 && <input aria-label={`Search ${label.toLowerCase()}`} placeholder={`Search ${label.toLowerCase()}`} className="h-10 w-full rounded-lg border-0 bg-slate-100 px-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]" value={search} onChange={(event) => setSearch(event.target.value)} />}
     <div tabIndex={matches.length > 6 ? 0 : undefined} aria-label={`${label} options`} className={`${options.length > 6 ? 'mt-4' : ''} max-h-52 space-y-3 overflow-y-auto pr-2 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]`}>
-      {matches.map((option) => <label key={option.slug} className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700" style={{ paddingLeft: `${Math.min(option.depth ?? 0, 4) * 10}px` }}><Checkbox checked={values.includes(option.slug)} onChange={(event) => onChange(event.target.checked ? [...values, option.slug] : values.filter((value) => value !== option.slug))} /><span>{option.name}</span></label>)}
+      {matches.map((option) => <label key={option.slug} className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700" style={{ paddingLeft: `${Math.min(option.depth ?? 0, 4) * 10}px` }}><Checkbox checked={values.includes(option.slug)} onChange={(event) => onChange(event.target.checked ? [...values, option.slug] : values.filter((value) => value !== option.slug), option.slug)} /><span>{option.name}</span></label>)}
       {!matches.length && <p className="text-sm text-slate-500">No matches found.</p>}
     </div>
   </FilterSection>;
@@ -90,7 +91,7 @@ export function FilterPanel({ query, categories = [], brands, vendors, maxPriceC
   for (const category of activeCategories) appendCategory(category, 0);
   return <div className="text-slate-800">
     <div className="pb-5"><div className="flex items-center justify-between gap-3"><h2 className="text-2xl font-bold text-slate-900">Filters</h2>{count > 0 && <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{count} selected</span>}</div><button type="button" onClick={clear} className="mt-4 min-h-10 w-full rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-sky-500 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">Clear all</button></div>
-    {!!categoryOptions.length && <Options label="Categories" options={categoryOptions} values={selectedCategories} onChange={(values) => update({ category: values.length ? values.join(',') : undefined })} />}
+    {!!categoryOptions.length && <Options label="Categories" options={categoryOptions} values={selectedCategoryAndAncestorSlugs(activeCategories, selectedCategories)} selectedCount={selectedCategories.length} onChange={(_values, slug) => { const values = toggleCategorySelection(activeCategories, selectedCategories, slug); update({ category: values.length ? values.join(',') : undefined }); }} />}
     <Options label="Brands" options={brands} values={selectedBrands} onChange={(values) => update({ brand: values.length ? values.join(',') : undefined })} />
     <Options label="Sellers" options={vendors} values={selectedVendors} onChange={(values) => update({ vendor: values.length ? values.sort().join(',') : undefined })} />
     <PriceRange query={query} maxPriceCents={maxPriceCents} update={update} />

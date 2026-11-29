@@ -59,7 +59,7 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
     headline = eligibility.fulfillmentStatus === 'SHIPPED' ? 'Your order is on the way' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Your order is ready for pickup' : 'Your order is in progress';
     subtext = 'Reviews unlock automatically as soon as your order is delivered or collected.';
     badge = <span className={styles.transitBadge}>{eligibility.fulfillmentStatus === 'SHIPPED' ? 'In Transit' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Ready for pickup' : 'Order in progress'}</span>;
-    control = <Link className={`${button} border border-[var(--shopnest-action)] bg-white text-[var(--shopnest-action)] hover:bg-sky-50`} href={eligibility.orderId ? `/orders/${eligibility.orderId}` : '/orders'}>Track Order</Link>;
+    control = <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[var(--shopnest-action)] bg-white px-3 py-2 text-center text-sm font-bold text-[var(--shopnest-action)] transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]" href={eligibility.orderId ? `/orders/${eligibility.orderId}` : '/orders'}>Track Order</Link>;
   } else if (eligibility.status === 'eligible' && eligibility.orderItemId) {
     headline = 'How was your purchase?';
     badge = <span className={styles.eligibleBadge}>Delivered · Ready to review</span>;
