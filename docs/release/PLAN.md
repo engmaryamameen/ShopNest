@@ -8,14 +8,14 @@
 - Source-provided bullet points now become editable highlights on the product page. Size, style, power, materials, and other supplied attributes are grouped into specifications. Source-provided Best Sellers Rank may be shown as an item detail; it is not generated when absent.
 - A product without offered price or stock remains a draft until an administrator configures and publishes an offer; historical source prices are not treated as current ShopNest prices.
 - Uncommitted schema changes from guest checkout through product content are consolidated in `0023_shopnest_release/migration.sql`. Neither historical review nor source rating tables exist in this migration or `schema.prisma`; customer ratings come from ShopNest reviews. Apply migrations with `pnpm --filter @shopnest/api exec prisma migrate deploy` and regenerate the Prisma client when setting up the application.
-- The product page's right column now presents offer price and discount, live stock and seller badges, a quantity and cart action cluster, sticky section navigation, scannable highlights, grouped specifications, collapsed source attribution, and the six review eligibility states. The fan product uses its saved model and measurements. Product list ratings continue to use ShopNest reviews.
+- The product page's right column now presents offer price and discount, live stock and seller badges, a quantity and cart action cluster, sticky section navigation, saved description points in two open columns, grouped specifications without cards, and the six review eligibility states. Source and license credits sit in a quiet disclosure below the product content. The fan product uses its saved model and measurements. Product list ratings continue to use ShopNest reviews.
 
 ## Evidence
 
 - API and web type checks passed on 2026-11-29. API unit suite: 77 suites and 638 tests passed. Web unit suite: 63 suites and 271 tests passed.
 - A fresh disposable PostgreSQL database applied all 23 migrations after the final edit. It contained `ProductContentAttribute` and neither `ProductExternalRating` nor `ProductExternalReview`. The unused source rating table was also dropped from local `shopnest_dev`.
 - The disposable database was removed. Local `shopnest_dev` migration history was aligned to `0023_shopnest_release`; Prisma reports it up to date.
-- The fan page was inspected in the local browser at desktop and mobile widths. The mobile purchase controls and review banner fit the viewport, and the review tab scrolls to its section below the sticky store header.
+- The fan page was inspected in the local browser at desktop and mobile widths. The mobile purchase controls and review banner fit the viewport; saved description points and open specification fields remain readable, and section tabs scroll below the sticky store header.
 - Complete `All_Beauty`, `Amazon_Fashion`, and `Health_and_Personal_Care` review exports were checked against local Berkeley product IDs. The Beauty batches had no parent or variant ASIN overlap, including across all 110 locally cached US Beauty/Abis Beauty products. No review rows were attached to unrelated products. The local review export setting and downloaded files were removed when the opt-in flow was withdrawn.
 
 ## Remaining work

@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { ProductDescription } from '@/components/product/product-description';
+import { ProductDescriptionPoints } from '@/components/product/product-description-points';
+import { ProductSpecificationGroup } from '@/components/product/product-specification-group';
 import { notFound } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { ProductDetailResponse } from '@/lib/api-types';
@@ -27,15 +29,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const mappedLabels = new Set((product.contentAttributes ?? []).map(attribute => attribute.label.toLowerCase()));
   const legacyAttributes = product.attributes.filter(attribute => !mappedLabels.has(attribute.name.toLowerCase()));
   const hasSpecifications = grouped.size > 0 || legacyAttributes.length > 0;
-  const attributionTitle = product.sourceAttributions?.every(item => item.license.includes('CC BY 4.0'))
-    ? 'Dataset & License Attribution (CC BY 4.0)' : 'Dataset & License Attribution';
-  const airCirculatorFeatures = /air circulator/i.test(product.name) && /speed settings/i.test(product.description)
-    ? [
-      { title: '7-Inch Air Circulator', copy: 'Compact design ideal for tabletop or floor placement', symbol: '↗' },
-      { title: '3-Speed Controls', copy: 'Easy-access back-mounted speed dial', symbol: 'Ⅲ' },
-      { title: '90° Variable Tilt Head', copy: 'Precision directional airflow adjustment', symbol: '⤴' },
-      { title: 'Whole-Room Circulation', copy: 'Boosts airflow efficiency in small to medium spaces', symbol: '◎' },
-    ] : null;
+  const descriptionPoints = product.description.split(/\n\s*\n/).map(point => point.trim()).filter(Boolean);
+  const showDescriptionPoints = descriptionPoints.length > 1 && descriptionPoints.length <= 8
+    && descriptionPoints.every(point => point.length <= 160 && !/^[#>*-]\s/.test(point));
   return (
     <div className="mx-auto max-w-full">
       <nav aria-label="Breadcrumb" className="mb-6 text-xs font-medium leading-relaxed text-[#8f8f8f] sm:mb-8 sm:text-sm">
@@ -68,20 +64,18 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               ...(product.offers.length > 1 ? [{ id: 'sellers', label: 'Sellers' }] : []),
               { id: 'reviews', label: 'Ratings & reviews' },
             ]} />
-            <div id="product-description" className="scroll-mt-[220px] pt-6"><h3 className="mb-4 font-semibold text-gray-900">Description</h3>{airCirculatorFeatures ? <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">{airCirculatorFeatures.map(feature => <article key={feature.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"><span aria-hidden="true" className="mb-3 grid size-10 place-items-center rounded-xl bg-[#EFF6FF] text-xl font-bold text-[#1D5DF6]">{feature.symbol}</span><h4 className="font-bold text-slate-950">{feature.title}</h4><p className="mt-1.5 text-sm leading-6 text-slate-600">{feature.copy}</p></article>)}</div> : <ProductDescription className="leading-relaxed text-gray-600" value={product.description} />}{highlights.length > 0 && <div className="mt-6"><h3 className="mb-3 font-semibold text-gray-900">About this item</h3><ul className="list-disc space-y-2 pl-5 leading-relaxed text-gray-600">{highlights.map((highlight, index) => <li key={`${index}-${highlight}`}>{highlight}</li>)}</ul></div>}</div>
+            <div id="product-description" className="scroll-mt-[220px] pt-6">
+              <h3 className="mb-4 font-semibold text-gray-900">Description</h3>
+              {showDescriptionPoints
+                ? <ProductDescriptionPoints points={descriptionPoints} />
+                : <ProductDescription className="leading-relaxed text-gray-600" value={product.description} />}
+              {highlights.length > 0 && <div className="mt-6"><h3 className="mb-3 font-semibold text-gray-900">About this item</h3><ul className="list-disc space-y-2 pl-5 leading-relaxed text-gray-600">{highlights.map((highlight, index) => <li key={`${index}-${highlight}`}>{highlight}</li>)}</ul></div>}
+            </div>
           {hasSpecifications && (
             <section id="specifications" className="mt-10 scroll-mt-[220px]">
               <h2 className="mb-4 text-xl font-semibold text-gray-900">Specifications</h2>
-              <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">{grouped.size > 0 && [...grouped].map(([group, entries]) => <section key={group} className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-5"><h3 className="mb-3 text-base font-bold text-slate-900">{group}</h3><dl>{entries.map(entry => <div key={entry.id} className="flex min-w-0 justify-between gap-3 border-t border-slate-200/70 py-3 text-sm first:border-t-0"><dt className="min-w-0 font-medium text-slate-500">{entry.label}</dt><dd className="max-w-[55%] break-words text-right font-semibold tabular-nums text-slate-900">{Array.isArray(entry.value) ? entry.value.join(', ') : typeof entry.value === 'boolean' ? (entry.value ? 'Yes' : 'No') : String(entry.value)}{entry.unit ? ` ${entry.unit}` : ''}</dd></div>)}</dl></section>)}
-              {legacyAttributes.length > 0 && <dl className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-                {legacyAttributes.map((a) => (
-                  <div key={a.slug} className="flex justify-between gap-3 border-b border-slate-200/70 py-3 text-sm last:border-b-0">
-                    <dt className="font-medium text-slate-500">{a.name}</dt>
-                    <dd className="break-words text-right font-semibold text-slate-900">{a.value}</dd>
-                  </div>
-                ))}
-              </dl>}</div>
-              {!!product.sourceAttributions?.length && <details className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><summary className="cursor-pointer font-semibold text-slate-700">{attributionTitle}</summary><div className="mt-3 space-y-2 text-xs leading-5">{product.sourceAttributions.map(a => <p key={a.url}><a className="font-medium text-[#1D5DF6] underline" href={a.url} target="_blank" rel="noreferrer">{a.name}</a> · {a.license}</p>)}</div></details>}
+              <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">{[...grouped].map(([group, entries]) => <ProductSpecificationGroup key={group} group={group} entries={entries} />)}
+              {legacyAttributes.length > 0 && <section className="min-w-0"><h3 className="mb-4 border-b border-slate-200 pb-2.5 text-base font-bold text-slate-900">Other details</h3><dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{legacyAttributes.map(a => <div key={a.slug} className="min-w-0"><dt className="text-[13px] font-medium leading-5 text-slate-500">{a.name}</dt><dd className="mt-0.5 break-words text-base font-semibold leading-6 text-slate-900">{a.value}</dd></div>)}</dl></section>}</div>
             </section>
           )}
           {product.offers.length > 1 && (
@@ -91,6 +85,18 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             </section>
           )}
           <ReviewsSection slug={slug} average={product.ratingAverage} product={product} page={reviewsPage} />
+          {!!product.sourceAttributions?.length && <details className="mt-10 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
+            <summary className="w-fit cursor-pointer font-medium hover:text-slate-700">Product data sources and licenses</summary>
+            <div className="mt-3 space-y-2">
+              {product.sourceAttributions.map(attribution => <p key={attribution.url}>
+                <a href={attribution.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{attribution.name}</a>
+                {' · '}
+                {attribution.license.includes('CC BY 4.0')
+                  ? <><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2">CC BY 4.0</a>. Product metadata normalized for ShopNest; images retained as supplied.</>
+                  : attribution.license}
+              </p>)}
+            </div>
+          </details>}
           </section>
         </div>
       </div>
