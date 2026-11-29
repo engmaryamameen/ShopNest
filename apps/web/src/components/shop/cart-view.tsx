@@ -15,6 +15,7 @@ import { DeliveryAddressDialog } from './delivery-address-dialog';
 import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 import { CartAvailabilitySignals } from '@/components/cart/cart-availability-signals';
 import { ProductVerifiedIcon } from '@/components/ui/icons/product-icons';
+import { PhoneNumberField } from './phone-number-field';
 
 function SummaryRow({ label, amount }: { label: string; amount: string }) {
   return <div className="flex items-baseline justify-between gap-4"><span>{label}</span><span className="shrink-0 tabular-nums">{amount}</span></div>;
@@ -132,7 +133,7 @@ export function CartView({ initialCart, initialContact, initialPostalCode = '' }
           <form id="checkout-contact" onSubmit={event => { event.preventDefault(); if (!fulfillment) return; if (fulfillment.fulfillment.selections.some(s => s.method === 'DELIVERY') && !contact.address?.trim()) { setCheckoutError('Add a delivery address before placing your order.'); setAddressOpen(true); return; } handleCheckout(); }} className="mt-6 grid gap-x-4 gap-y-5 sm:grid-cols-2">
             <label className="block text-sm font-semibold text-slate-800 sm:col-span-2">Full name<input required maxLength={120} type="text" autoComplete="name" placeholder="Enter your full name" value={contact.name} onChange={event => setContact(current => ({ ...current, name: event.target.value }))} className={contactInputClass} /></label>
             <label className="block min-w-0 text-sm font-semibold text-slate-800">Email address<input required maxLength={254} type="email" autoComplete="email" placeholder="you@example.com" value={contact.email} onChange={event => setContact(current => ({ ...current, email: event.target.value }))} className={contactInputClass} /></label>
-            <label className="block min-w-0 text-sm font-semibold text-slate-800">Phone number<input required maxLength={40} type="tel" autoComplete="tel" placeholder="Include your country code" value={contact.phone} onChange={event => setContact(current => ({ ...current, phone: event.target.value }))} className={contactInputClass} /></label>
+            <PhoneNumberField value={contact.phone} onChange={phone => setContact(current => ({ ...current, phone }))} inputClassName={contactInputClass} />
           </form>
         </section>
         <FulfillmentAvailability cartVersion={`${cart.id}:${cart.updatedAt}`} initialPostalCode={initialPostalCode} onChange={setFulfillment} />

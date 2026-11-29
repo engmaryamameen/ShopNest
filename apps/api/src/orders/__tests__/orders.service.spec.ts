@@ -180,7 +180,7 @@ describe('OrdersService', () => {
       tx.$queryRaw.mockResolvedValueOnce([mockOffer(OFFER_ID_A)]).mockResolvedValueOnce([{ feeCents: 350 }]);
       prisma.order.findUnique.mockResolvedValue(null);
       prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
-      await expect(service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, expectedTotalCents: 1200, contact: { name: 'A', email: 'a@example.test', phone: '123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } })).rejects.toThrow('Your order total changed');
+      await expect(service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, expectedTotalCents: 1200, contact: { name: 'A', email: 'a@example.test', phone: '+12025550123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } })).rejects.toThrow('Your order total changed');
       expect(paymentProvider.charge).not.toHaveBeenCalled();
       expect(tx.order.create).not.toHaveBeenCalled();
     });
@@ -190,7 +190,7 @@ describe('OrdersService', () => {
       tx.$queryRaw.mockResolvedValueOnce([mockOffer(OFFER_ID_A)]).mockResolvedValueOnce([{ feeCents: 350 }]);
       prisma.order.findUnique.mockResolvedValue(null);
       prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
-      await service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, contact: { name: 'A', email: 'a@example.test', phone: '123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } });
+      await service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, contact: { name: 'A', email: 'a@example.test', phone: '+12025550123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } });
       expect(paymentProvider.charge).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 1350 }));
       expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ shippingCents: 350, totalCents: 1350 }) }));
       expect(tx.vendorOrder.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ deliveryFeeCents: 350, fulfillmentSnapshot: { method: 'DELIVERY', postalCode: '12345', feeCents: 350 } }) }));
