@@ -15,7 +15,7 @@ export function ProductSectionNav({ sections }: { sections: ProductSection[] }) 
       if (scrollLock.current) return;
       let current = targets[0].id;
       for (const target of targets) {
-        if (target.getBoundingClientRect().top <= 180) current = target.id;
+        if (target.getBoundingClientRect().top <= 250) current = target.id;
       }
       setActive(current);
     };
