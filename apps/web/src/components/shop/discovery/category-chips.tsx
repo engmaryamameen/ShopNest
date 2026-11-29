@@ -49,26 +49,20 @@ function CategoryRow({ items, level, selectedIds, onToggle, onClear }: { items: 
 export function CategoryChips({ categories, selected, onSelect, onClear }: { categories: CategoryNode[]; selected?: string; onSelect: (slug: string | null) => void; onClear?: () => void }) {
   const active = categories.filter((category) => category.isActive !== false);
   const selectedNodes = (selected?.split(',') ?? []).map((slug) => findCategory(active, slug)).filter((node): node is CategoryNode => !!node);
-  const selectedIds = new Set(selectedNodes.flatMap((node) => categoryLineage(active, node).map((part) => part.id)));
+  const selectedIds = new Set(selectedNodes.map((node) => node.id));
+  const expandedIds = new Set(selectedNodes.flatMap((node) => categoryLineage(active, node).map((part) => part.id)));
   const sort = (items: CategoryNode[]) => items.sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name));
   const levels: CategoryNode[][] = [sort(active.filter((category) => !category.parentId))];
   while (levels.at(-1)?.length) {
-    const parents = new Set(levels.at(-1)!.filter((node) => selectedIds.has(node.id)).map((node) => node.id));
+    const parents = new Set(levels.at(-1)!.filter((node) => expandedIds.has(node.id)).map((node) => node.id));
     if (!parents.size) break;
     const next = sort(active.filter((node) => !!node.parentId && parents.has(node.parentId)));
     if (!next.length) break;
     levels.push(next);
   }
   function toggle(node: CategoryNode) {
-    const paths = selectedNodes.map((item) => ({ item, path: categoryLineage(active, item) }));
-    const isSelected = selectedIds.has(node.id);
-    const remaining = paths.filter(({ item, path }) => isSelected ? !path.some((part) => part.id === node.id) : !categoryLineage(active, node).some((part) => part.id === item.id));
-    const slugs = remaining.map(({ item }) => item.slug);
-    if (!isSelected) slugs.push(node.slug);
-    else if (node.parentId && !remaining.some(({ path }) => path.some((part) => part.id === node.parentId))) {
-      const parent = active.find((item) => item.id === node.parentId);
-      if (parent) slugs.push(parent.slug);
-    }
+    const slugs = selectedNodes.filter((item) => item.id !== node.id).map((item) => item.slug);
+    if (!selectedIds.has(node.id)) slugs.push(node.slug);
     onSelect(slugs.length ? slugs.join(',') : null);
   }
   if (!levels[0].length) return null;

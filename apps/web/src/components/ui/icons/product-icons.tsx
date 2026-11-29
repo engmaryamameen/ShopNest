@@ -84,28 +84,23 @@ export function ProductMoreIcon() {
   );
 }
 
-export function ProductVerifiedIcon() {
+export function ProductVerifiedIcon({ className = 'size-5' }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
+      viewBox="0 0 100 100"
       fill="none"
       aria-hidden="true"
-      className="size-4 shrink-0"
+      className={`block shrink-0 self-center translate-y-px text-[var(--shopnest-action)] ${className}`}
     >
       <path
-        d="M12 1.5 15.1 4.1 19.2 4.8 19.9 8.9 22.5 12 19.9 15.1 19.2 19.2 15.1 19.9 12 22.5 8.9 19.9 4.8 19.2 4.1 15.1 1.5 12 4.1 8.9 4.8 4.8 8.9 4.1Z"
-        fill="#2563EB"
-        stroke="#2563EB"
-        strokeWidth="1"
-        strokeLinejoin="round"
+        d="M50 12 62 5 69 19 84 18 85 33 97 41 90 53 97 65 85 73 84 88 69 87 62 100 50 93 38 100 31 87 16 88 15 73 3 65 10 53 3 41 15 33 16 18 31 19 38 5Z"
+        fill="currentColor"
       />
       <path
-        d="M7.5 12L10.5 15L16.5 9"
+        d="M33 51 45 63 70 38"
         stroke="#FFFFFF"
-        strokeWidth="2.2"
+        strokeWidth="9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

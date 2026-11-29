@@ -21,6 +21,7 @@ import type { CartFeedback } from './cart-feedback-context';
 import { useCartFeedbackDialog } from './use-cart-feedback-dialog';
 import { useCartFeedbackPosition } from './use-cart-feedback-position';
 import { CartFeedbackOffer } from './cart-feedback-offer';
+import { ProductVerifiedIcon } from '@/components/ui/icons/product-icons';
 
 export function CartFeedbackDialog({
   feedback,
@@ -142,7 +143,7 @@ export function CartFeedbackDialog({
                   <ProductPreviewImage src={imageUrl} alt={name} sizes="72px" />
                 </div>
                 <div className="min-w-0 flex-1 py-1">
-                  {vendorName && <p className="text-xs text-slate-500">{decodeProductText(vendorName)}</p>}
+                  {vendorName && <p className="flex min-w-0 items-center gap-1 text-xs text-slate-500"><span className="truncate">{decodeProductText(vendorName)}</span>{item?.vendor.verified && <ProductVerifiedIcon className="size-4" />}</p>}
                   <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-5">{name}</h3>
                   {item?.variantLabel && (
                     <p className="mt-1 text-sm text-slate-500">

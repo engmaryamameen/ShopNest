@@ -16,3 +16,10 @@ it('normalizes unsupported or malformed filters and counts selected sidebar filt
   expect(query).toEqual({ collection: 'limited', discounted: 'true', minPrice: '1000' });
   expect(filterCount(query)).toBe(2);
 });
+
+it('preserves multiple ratings and counts each selected value', () => {
+  const query = parseDiscoveryQuery(new URLSearchParams('category=beauty,hair&brand=acme,beta&ratings=4,5,4,8'));
+  expect(query.ratings).toBe('5,4');
+  expect(discoveryParams(query)).toMatchObject({ category: 'beauty,hair', brand: 'acme,beta', ratings: '5,4' });
+  expect(filterCount(query)).toBe(6);
+});

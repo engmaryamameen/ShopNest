@@ -24,7 +24,7 @@ const CART_INCLUDE = {
               attributeValues: { include: { attributeDefinition: { select: { name: true } } } },
             },
           },
-          vendor: { select: { id: true, name: true, slug: true } },
+          vendor: { select: { id: true, name: true, slug: true, status: true } },
           product: {
             select: {
               id: true,
@@ -228,7 +228,7 @@ export class CartService {
           lineTotalCents: offer.priceCents * item.quantity,
           stockQuantity: offer.stockQuantity,
           offerStatus: offer.status,
-          vendor: offer.vendor,
+          vendor: { id: offer.vendor.id, name: offer.vendor.name, slug: offer.vendor.slug, verified: offer.vendor.status === 'APPROVED' },
           variantLabel:
             offer.variant?.attributeValues
               .map((attribute) => `${attribute.attributeDefinition.name}: ${attribute.value}`)

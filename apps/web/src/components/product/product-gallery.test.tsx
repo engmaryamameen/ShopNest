@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ProductGallery } from './product-gallery';
+import type { ProductDetailResponse } from '@/lib/api-types';
 
 jest.mock('next/image', () => ({ __esModule: true, default: ({ fill: _fill, priority: _priority, unoptimized: _unoptimized, ...props }: React.ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean; unoptimized?: boolean }) => <img {...props} /> }));
 
@@ -43,4 +44,28 @@ test('shows a pointer-following magnification and dismisses it on leave', () => 
   expect(zoomImage.style.transformOrigin).toBe('100% 0%');
   fireEvent.mouseLeave(frame);
   expect(zoomImage.parentElement).toHaveClass('opacity-0', 'invisible');
+});
+
+test('shares a direct product link from the gallery even with one image', async () => {
+  const showModal = HTMLDialogElement.prototype.showModal;
+  const close = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  try {
+    render(<ProductGallery name="Lamp" images={[images[0]]} product={{ slug: 'lamp', name: 'Lamp', imageUrl: '/one.jpg', stockQuantity: 10, priceCents: 1200 } as ProductDetailResponse} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share Lamp' }));
+    expect(screen.getByRole('dialog', { name: 'Share this product' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Product link' })).toHaveValue('http://localhost/products/lamp');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('http://localhost/products/lamp'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link copied to clipboard.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close share dialog' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Share this product' })).not.toBeInTheDocument());
+  } finally {
+    cleanup();
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = close;
+  }
 });

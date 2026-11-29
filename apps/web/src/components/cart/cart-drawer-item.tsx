@@ -11,6 +11,7 @@ import { formatPrice } from '@/lib/format-price';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 import { cartItemMutationFilter, useRemoveCartItem, useUpsertCartItem } from '@/lib/use-cart';
 import { CartAvailabilitySignals } from './cart-availability-signals';
+import { SellerVerificationBadge } from '@/components/product/seller-verification-badge';
 
 export function CartDrawerItem({ item, maxPerProduct, quote, onNavigate }: { item: CartItem; maxPerProduct: number; quote?: NonNullable<PriceQuote['lines']>[number]; onNavigate: () => void }) {
   const upsert = useUpsertCartItem();
@@ -45,7 +46,7 @@ export function CartDrawerItem({ item, maxPerProduct, quote, onNavigate }: { ite
         </div>
         <div className="min-w-0">
           <Link href={`/products/${item.product.slug}`} onClick={onNavigate} className="line-clamp-2 text-sm font-bold leading-5 text-slate-900 hover:text-[var(--shopnest-action)]">{item.product.name}</Link>
-          <p className="mt-1 truncate text-xs text-slate-500">Sold by {item.vendor.name}</p>
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500"><span className="truncate">Sold by {item.vendor.name}</span>{item.vendor.verified && <SellerVerificationBadge />}</p>
           {item.variantLabel && <p className="mt-1 text-xs text-slate-500">{item.variantLabel}</p>}
           <CartAvailabilitySignals item={item} compact />
           {(item.offerStatus !== 'ACTIVE' || item.stockQuantity < 1) && <p className="mt-1 text-xs font-semibold text-red-700">Currently unavailable</p>}

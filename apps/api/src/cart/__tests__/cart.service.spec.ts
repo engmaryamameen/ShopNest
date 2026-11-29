@@ -88,7 +88,7 @@ describe('CartService', () => {
               priceCents: 999,
               stockQuantity: 5,
               status: 'ACTIVE',
-              vendor: { id: 'v1', name: 'ShopNest Direct', slug: 'shopnest-direct' },
+              vendor: { id: 'v1', name: 'ShopNest Direct', slug: 'shopnest-direct', status: 'APPROVED' },
               product: { id: 'p1', name: 'Widget', slug: 'widget', media: [{ url: 'https://x/y.jpg' }] },
             },
           },
@@ -108,7 +108,7 @@ describe('CartService', () => {
         quantity: 2,
         priceCents: 999,
         stockQuantity: 5,
-        vendor: { name: 'ShopNest Direct' },
+        vendor: { name: 'ShopNest Direct', verified: true },
         product: { name: 'Widget', imageUrl: 'https://x/y.jpg' },
       });
     });

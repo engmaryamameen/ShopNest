@@ -15,6 +15,23 @@ test('seller checkboxes preserve multiple selections and can be removed', () => 
   expect(update).toHaveBeenLastCalledWith({ vendor: 'second' });
 });
 
+test('categories, brands, and rating buckets allow multiple selections and show counts', () => {
+  const update = jest.fn();
+  const categories = [{ id: 'a', name: 'Beauty', slug: 'beauty', parentId: null, isActive: true, position: 0, imageUrl: null, createdAt: '', updatedAt: '' }, { id: 'b', name: 'Hair care', slug: 'hair', parentId: 'a', isActive: true, position: 0, imageUrl: null, createdAt: '', updatedAt: '' }];
+  const props = { categories, brands: [{ name: 'Acme', slug: 'acme' }, { name: 'Beta', slug: 'beta' }], vendors, maxPriceCents: 50000, update, clear: jest.fn(), count: 4 };
+  const { rerender } = render(<FilterPanel {...props} query={{ category: 'beauty', brand: 'acme', ratings: '4,5' }} />);
+  expect(screen.getByRole('button', { name: 'Categories' })).toHaveTextContent('1');
+  expect(screen.getByRole('button', { name: 'Brands' })).toHaveTextContent('1');
+  expect(screen.getByRole('button', { name: 'Customer rating' })).toHaveTextContent('2');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hair care' }));
+  expect(update).toHaveBeenLastCalledWith({ category: 'beauty,hair' });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Beta' }));
+  expect(update).toHaveBeenLastCalledWith({ brand: 'acme,beta' });
+  rerender(<FilterPanel {...props} query={{ category: 'beauty,hair', brand: 'acme,beta', ratings: '4,5' }} />);
+  fireEvent.click(screen.getByRole('checkbox', { name: '3.0–3.9 stars' }));
+  expect(update).toHaveBeenLastCalledWith({ ratings: '4,5,3', minRating: undefined });
+});
+
 test('range updates prices without an apply button and sections expand', () => {
   jest.useFakeTimers();
   const update = jest.fn();
