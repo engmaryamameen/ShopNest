@@ -188,7 +188,6 @@ export interface CartItemProductRef {
 }
 
 export interface CartItemResponse {
-  otherCartCount?: number;
   variantLabel?: string | null;
   lineTotalCents?: number;
   id: string;

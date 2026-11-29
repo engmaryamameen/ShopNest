@@ -7,6 +7,7 @@ export type ProductSection = { id: string; label: string };
 export function ProductSectionNav({ sections, scrollContainerId }: { sections: ProductSection[]; scrollContainerId?: string }) {
   const [active, setActive] = useState(sections[0]?.id);
   const scrollLock = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const updateActiveRef = useRef<() => void>(() => {});
   const sectionIds = sections.map(section => section.id).join('|');
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function ProductSectionNav({ sections, scrollContainerId }: { sections: P
       }
       setActive(current);
     };
+    updateActiveRef.current = updateActive;
     updateActive();
     const scrollTarget = root ?? window;
     scrollTarget.addEventListener('scroll', updateActive, { passive: true });
@@ -37,7 +39,7 @@ export function ProductSectionNav({ sections, scrollContainerId }: { sections: P
         event.preventDefault();
         setActive(section.id);
         if (scrollLock.current) clearTimeout(scrollLock.current);
-        scrollLock.current = setTimeout(() => { scrollLock.current = null; }, 850);
+        scrollLock.current = setTimeout(() => { scrollLock.current = null; updateActiveRef.current(); }, 850);
         if (!scrollContainerId) window.history.pushState(null, '', `#${section.id}`);
         target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
       }}

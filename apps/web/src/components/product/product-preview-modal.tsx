@@ -7,8 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { Skeleton, SkeletonStatus } from '@/components/ui/skeleton';
 import { ProductGallery } from './product-gallery';
 import { ProductHeroDetails } from './product-hero-details';
-import { ProductDetailSections, getProductDetailNavigation } from './product-detail-sections';
-import { ProductSectionNav } from './product-section-nav';
+import { ProductDetailSections } from './product-detail-sections';
 import { ProductReviewsContent } from './product-reviews-content';
 import { ProductCard } from './product-card';
 import { AddToCartButton } from '@/components/shop/add-to-cart-button';
@@ -48,14 +47,13 @@ export function ProductPreviewModal({ product, onClose }: { product: ProductCard
           <div className="min-w-0"><p className="text-xs font-medium text-slate-500">Product details{detail?.category?.name ? ` · ${detail.category.name}` : ''}</p><p className="mt-0.5 line-clamp-2 font-[family-name:var(--font-jakarta)] text-sm font-bold leading-5 text-slate-900 sm:truncate sm:text-base">{detail?.name ?? activeProduct.name}</p></div>
           <button type="button" onClick={close} aria-label="Close product preview" className="grid size-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[var(--shopnest-action)]"><CloseIcon className="size-5" /></button>
         </div>
-        {detail && <ProductSectionNav scrollContainerId="preview-scroll" sections={getProductDetailNavigation(detail, 'preview-')} />}
       </header>
       <div id="preview-scroll" ref={scrollRoot} className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-7 lg:p-8">
       {preview.isPending ? <SkeletonStatus label="Loading product details" className="grid gap-7 md:grid-cols-2"><Skeleton className="aspect-square rounded-xl" /><div className="space-y-4"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-4/5" /><Skeleton className="h-5 w-1/2" /><Skeleton className="h-12 w-full" /></div></SkeletonStatus> : preview.isError || !detail ? <div role="alert" className="py-12 text-center text-sm text-slate-600"><p>Product details couldn’t be loaded.</p><button type="button" className="mt-3 font-semibold text-[var(--shopnest-action)] underline" onClick={() => void preview.refetch()}>Try again</button></div> : <>
         <div className="grid items-start gap-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
-          <ProductGallery key={detail.id} images={detail.images} name={detail.name} compact />
+          <ProductGallery key={detail.id} images={detail.images} name={detail.name} product={detail} compact />
           <div className="min-w-0"><ProductHeroDetails key={detail.id} product={detail} titleLevel={2} />
-            <ProductDetailSections product={detail} prefix="preview-" scrollContainerId="preview-scroll" showNav={false} reviews={
+            <ProductDetailSections product={detail} prefix="preview-" scrollContainerId="preview-scroll" reviews={
               reviews.isPending || eligibility.isPending
                 ? <section id="preview-reviews" aria-label="Loading ratings and reviews" className="mt-14 border-t border-gray-200 pt-8"><Skeleton className="h-8 w-52" /><Skeleton className="mt-5 h-6 w-44" /><Skeleton className="mt-6 h-28 w-full rounded-xl" /></section>
                 : <ProductReviewsContent product={detail} average={detail.ratingAverage} reviews={reviews.data ?? null} eligibility={eligibility.data ?? null} eligibilityUnavailable={eligibility.isError} sectionId="preview-reviews" />

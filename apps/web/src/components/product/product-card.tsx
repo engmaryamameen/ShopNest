@@ -11,7 +11,7 @@ import { decodeProductText, getProductDisplayName } from './product-text';
 import { getProductCardPricing } from './product-card-pricing';
 import type { ProductCardProps } from './product-card.types';
 import styles from './product-card.module.css';
-import { getProductBadges, ProductActivityBadge, ProductBadgeList } from './product-status-badge';
+import { getProductBadges, ProductBadgeList } from './product-status-badge';
 
 export type { ProductCardProps } from './product-card.types';
 
@@ -55,12 +55,12 @@ export function ProductCard({
           onOpen={onOpen}
           priority={priority}
         />
+        <div className={`absolute left-2 z-10 max-w-[calc(100%_-_16px)] ${mediaStart ? 'top-14' : 'top-2'}`}><ProductBadgeList badges={getProductBadges(product)} /></div>
         {mediaStart && <div className="absolute left-1 top-1 z-10">{mediaStart}</div>}
         {mediaEnd && <div className="absolute right-0 top-0 z-10">{mediaEnd}</div>}
         {badge && <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>}
       </div>
       <div className={`${styles.information} flex min-w-0 flex-col gap-2`}>
-        <ProductBadgeList badges={getProductBadges(product)} />
         <div className="flex min-w-0 flex-col gap-1.5">
           {product.vendor && (
             <div className="flex min-w-0 items-center gap-1 text-xs text-slate-500 @min-[230px]/card:text-sm">
@@ -111,7 +111,6 @@ export function ProductCard({
             </span>
           )}
         </div>
-        {!!product.signals?.cartCount && <p className="text-xs text-slate-600"><ProductActivityBadge count={product.signals.cartCount} highDemand={product.signals.highDemand} /></p>}
         {!!product.attributes?.length && (
           <ProductCardSpecifications attributes={product.attributes} onOpen={onOpen} />
         )}
