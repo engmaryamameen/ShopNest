@@ -12,6 +12,7 @@ import { formatPrice } from '@/lib/format-price';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 import { CART_ITEMS_MUTATION_KEY, cartItemMutationFilter, useCart, useRemoveCartItem, useUpsertCartItem, type Cart } from '@/lib/use-cart';
 import { CartAvailabilitySignals } from '@/components/cart/cart-availability-signals';
+import { CartItemMetadata } from '@/components/cart/cart-item-metadata';
 
 function ShoppingCartItem({ item, maxPerProduct, quote }: { item: CartItem; maxPerProduct: number; quote?: NonNullable<PriceQuote['lines']>[number] }) {
   const update = useUpsertCartItem();
@@ -47,7 +48,7 @@ function ShoppingCartItem({ item, maxPerProduct, quote }: { item: CartItem; maxP
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:gap-6">
           <div className="min-w-0">
             <Link href={`/products/${item.product.slug}`} className="text-base font-bold leading-6 text-slate-900 hover:text-[var(--shopnest-action)]">{item.product.name}</Link>
-            <p className="mt-1 text-sm text-slate-500">Sold by {item.vendor.name}</p>
+            <CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} categoryName={item.product.category?.name} className="text-sm" />
             {item.variantLabel && <p className="mt-1 text-sm text-slate-600">{item.variantLabel}</p>}
             <CartAvailabilitySignals item={item} />
           </div>

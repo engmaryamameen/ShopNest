@@ -26,10 +26,12 @@ it('opens the cart control without navigating', () => {
 });
 
 it('shows cart data and lets shoppers change or remove the offer', async () => {
-  mockCart.mockReturnValue({ data: { items: [{ id: '1', vendorOfferId: 'offer-1', offerStatus: 'ACTIVE', stockQuantity: 8, product: { name: 'Test product', slug: 'test-product', imageUrl: null }, vendor: { name: 'Example store' }, quantity: 2, priceCents: 500, lineTotalCents: 1000 }], pricing: { totalCents: 1000, directDiscountCents: 200, automaticDiscountCents: 0, couponDiscountCents: 0, lines: [{ id: 'offer-1', regularUnitPriceCents: 600, directDiscountCents: 200, automaticDiscountCents: 0 }] } }, isPending: false, isError: false } as unknown as ReturnType<typeof useCart>);
+  mockCart.mockReturnValue({ data: { items: [{ id: '1', vendorOfferId: 'offer-1', offerStatus: 'ACTIVE', stockQuantity: 8, product: { name: 'Test product', slug: 'test-product', imageUrl: null, brand: { id: 'brand-1', name: 'Acme', slug: 'acme' }, category: { id: 'category-1', name: 'Home', slug: 'home' } }, vendor: { name: 'Example store' }, quantity: 2, priceCents: 500, lineTotalCents: 1000 }], pricing: { totalCents: 1000, directDiscountCents: 200, automaticDiscountCents: 0, couponDiscountCents: 0, lines: [{ id: 'offer-1', regularUnitPriceCents: 600, directDiscountCents: 200, automaticDiscountCents: 0 }] } }, isPending: false, isError: false } as unknown as ReturnType<typeof useCart>);
   wrap(<CartDrawer signedIn onClose={jest.fn()} />);
   expect(screen.getByText('Test product')).toBeInTheDocument();
   expect(screen.getByText('Sold by Example store')).toBeInTheDocument();
+  expect(screen.getByText('Acme')).toBeInTheDocument();
+  expect(screen.getByText('Home')).toBeInTheDocument();
   expect(screen.getAllByText('$10.00')).toHaveLength(2);
   expect(screen.getByText('$12.00')).toBeInTheDocument();
   expect(screen.getByText('17% off')).toBeInTheDocument();

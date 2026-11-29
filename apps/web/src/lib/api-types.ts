@@ -190,6 +190,8 @@ export interface CartItemProductRef {
   name: string;
   slug: string;
   imageUrl: string | null;
+  brand?: ProductBrandRef | null;
+  category?: ProductCategoryRef | null;
 }
 
 export interface CartItemResponse {

@@ -23,6 +23,7 @@
 - Checkout now begins with buyer contact information (full name, email, and phone), followed by per-seller delivery or pickup selection. A delivery address is requested only when a delivery option is selected, then shoppers review the cart and payment section. Signed-in defaults and guest draft persistence continue to feed the same order contact payload.
 - Checkout contact details now use a light surface, clearer field spacing and labels, and the same neutral focus treatment as the final authentication inputs. The item summary no longer shows a redundant Edit cart control; Back to cart still opens the drawer. A populated cart drawer has one footer action, Proceed to checkout.
 - Checkout phone entry now pairs a country/region picker with country-aware formatting and validation. The order payload stores an international number, and the API independently validates it before accepting checkout.
+- Cart items now include their catalog brand and category in the cart API. The drawer, full cart, and checkout show seller verification first, followed by a dedicated details row for brand and category.
 
 ## Evidence
 
@@ -36,6 +37,7 @@
 - On 2026-11-29, the checkout page was inspected again after placing buyer details first. It rendered name, email, and phone before fulfillment and item review; the existing order summary remained alongside them. Web type checking passed.
 - On 2026-11-29, the refined checkout contact form was inspected in the local browser with two cart items. It remained the first section, and the item summary had no Edit cart action. Web type checking and `git diff --check` passed.
 - On 2026-11-29, the country-aware checkout phone control was inspected in the local browser. Pakistan was selected by default, `123` produced a country-specific error, and `03001234567` cleared it after normalization. API and web type checks passed; the three affected order suites passed all 44 tests.
+- On 2026-11-29, the populated cart drawer was inspected with three products. Each card kept seller verification on its own line and used the open details area for a separate brand and category row above price and quantity controls. API and web type checks passed; the focused cart suites passed all 22 tests.
 - Complete `All_Beauty`, `Amazon_Fashion`, and `Health_and_Personal_Care` review exports were checked against local Berkeley product IDs. The Beauty batches had no parent or variant ASIN overlap, including across all 110 locally cached US Beauty/Abis Beauty products. No review rows were attached to unrelated products. The local review export setting and downloaded files were removed when the opt-in flow was withdrawn.
 
 ## Remaining work
