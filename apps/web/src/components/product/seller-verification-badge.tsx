@@ -32,7 +32,7 @@ export function SellerVerificationBadge() {
             setFocused(false);
           }
         }}
-        className="inline-flex shrink-0 self-center cursor-help items-center rounded-full focus-visible:outline-none focus-visible:bg-sky-50"
+        className="inline-flex size-4 shrink-0 self-center cursor-help items-center justify-center rounded-full leading-none focus-visible:outline-none focus-visible:bg-sky-50"
       >
         <ProductVerifiedIcon />
       </button>

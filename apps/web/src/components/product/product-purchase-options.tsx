@@ -6,7 +6,7 @@ import type { ProductDetailResponse } from '@/lib/api-types';
 import { formatPrice } from '@/lib/format-price';
 import { AddToCartButton } from '@/components/shop/add-to-cart-button';
 import { ProductStatusBadge } from './product-status-badge';
-import { ProductVerifiedIcon } from '@/components/ui/icons/product-icons';
+import { SellerVerificationBadge } from './seller-verification-badge';
 export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { product: ProductDetailResponse; id?: string }) {
   const live = useQuery({ queryKey: ['product-preview', product.slug], queryFn: () => api.getProduct(product.slug), initialData: product, staleTime: 20000, refetchInterval: 20000, refetchOnWindowFocus: true });
   const current = live.data ?? product;
@@ -34,7 +34,7 @@ export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { p
         {!!discount && <><span className="text-base text-slate-400 line-through tabular-nums">{formatPrice(best!.compareAtPriceCents!)}</span><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1D5DF6]">{discount}% OFF</span></>}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
-        {best && <span className="inline-flex h-8 min-w-0 max-w-[230px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700"><ProductVerifiedIcon /><span className="truncate">Sold by {best.vendor.name}</span></span>}
+        {best && <span className="inline-flex h-8 min-w-0 max-w-[230px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold leading-4 text-slate-700">{best.vendor.verified && <SellerVerificationBadge />}<span className="truncate">Sold by {best.vendor.name}</span></span>}
       </div>
       {stockIsLimited && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-3 text-sm text-amber-950"><ProductStatusBadge kind="limited">Limited stock</ProductStatusBadge><span className="font-semibold tabular-nums">Only {stockQuantity} left in stock</span></div>}
       <div className="flex flex-wrap items-center gap-2.5 text-sm">
