@@ -16,7 +16,7 @@ it('shows up to three real items and opens the cart drawer', () => {
   expect(open).toHaveBeenCalledTimes(1);
 });
 
-it('opens the preview on a mouse hover and the full drawer on click', () => {
+it('keeps the empty cart preview closed on hover while opening the drawer on click', () => {
   const { CartLink } = require('@/components/shop/nav/cart-link') as typeof import('@/components/shop/nav/cart-link');
   const original = window.matchMedia;
   window.matchMedia = jest.fn().mockReturnValue({ matches: true });
@@ -26,8 +26,8 @@ it('opens the preview on a mouse hover and the full drawer on click', () => {
   const event = new Event('pointerover', { bubbles: true });
   Object.defineProperty(event, 'pointerType', { value: 'mouse' });
   fireEvent(container.firstElementChild!, event);
-  expect(screen.getByRole('region', { name: 'Cart preview' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Open cart' }));
+  expect(screen.queryByRole('region', { name: 'Cart preview' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Cart' }));
   expect(open).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('region', { name: 'Cart preview' })).not.toBeInTheDocument();
   window.matchMedia = original;
@@ -38,8 +38,9 @@ it('keeps the preview mounted for its exit transition and cancels it when re-ent
   jest.useFakeTimers();
   const original = window.matchMedia;
   window.matchMedia = jest.fn().mockImplementation((query: string) => ({ matches: query === '(hover: hover)' }));
-  mockCart.mockReturnValue({ data: { items: [] }, isPending: false, isError: false } as unknown as ReturnType<typeof useCart>);
-  const { container } = render(<CartLink count={0} signedIn onOpen={jest.fn()} />);
+  mockCart.mockReturnValue({ data: { items: [{ id: '1', product: { name: 'Product', imageUrl: null }, quantity: 1, priceCents: 500 }] }, isPending: false, isError: false } as unknown as ReturnType<typeof useCart>);
+  const open = jest.fn();
+  const { container, rerender } = render(<CartLink count={1} signedIn onOpen={open} />);
   const target = container.firstElementChild!;
   const enter = () => { const event = new Event('pointerover', { bubbles: true }); Object.defineProperty(event, 'pointerType', { value: 'mouse' }); fireEvent(target, event); };
   enter();
@@ -48,6 +49,8 @@ it('keeps the preview mounted for its exit transition and cancels it when re-ent
   enter();
   jest.advanceTimersByTime(180);
   expect(screen.getByRole('region', { name: 'Cart preview' })).toBeInTheDocument();
+  rerender(<CartLink count={0} signedIn onOpen={open} />);
+  expect(screen.queryByRole('region', { name: 'Cart preview' })).not.toBeInTheDocument();
   window.matchMedia = original;
   jest.useRealTimers();
 });

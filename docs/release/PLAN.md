@@ -14,6 +14,7 @@
 - The page and preview render description, highlights, specifications, seller offers, review content, and source attribution through shared components. The preview loads the same 20 review entries as the page and keeps its title fixed. Its section tabs stay in the right column and scroll naturally with the details. The redundant product-page link and shopper-cart activity badges were removed; product badges sit over product images.
 - The shared image gallery now has a Share control at the top of its right-side rail, opposite the image and above the previous/next controls. It opens a compact product card with a selectable, copyable direct link on both the page and in the preview.
 - The Share dialog animates on open and close. Shop filters show selected counts beside section chevrons and retain multiple categories, brands, sellers, and rating ranges at once. Header search now offers live product matches that open the full product page. Product status icons and the review purchase banner use ShopNest's colors. The verified seller seal is shared by product cards, the buy box, and verified cart items.
+- The verified seller seal is sized to fit the seller label on product cards and in the buy box. The product-page quantity controls and Add to Cart action use the ShopNest action color. An empty cart opens its drawer on click but does not show a hover preview; the hover preview appears once the cart contains an item.
 
 ## Evidence
 
@@ -21,6 +22,7 @@
 - A fresh disposable PostgreSQL database applied all 23 migrations after the final edit. It contained `ProductContentAttribute` and neither `ProductExternalRating` nor `ProductExternalReview`. The unused source rating table was also dropped from local `shopnest_dev`.
 - The disposable database was removed. Local `shopnest_dev` migration history was aligned to `0023_shopnest_release`; Prisma reports it up to date.
 - The fan page was inspected in the local browser at desktop and mobile widths. The mobile purchase controls and review banner fit the viewport; saved description points and open specification fields remain readable, and section tabs scroll below the sticky store header.
+- The desktop fan page was checked again after the purchase-control color and seller-seal sizing changes. Focused cart hover and cart-control tests passed, including the empty-cart hover state.
 - Complete `All_Beauty`, `Amazon_Fashion`, and `Health_and_Personal_Care` review exports were checked against local Berkeley product IDs. The Beauty batches had no parent or variant ASIN overlap, including across all 110 locally cached US Beauty/Abis Beauty products. No review rows were attached to unrelated products. The local review export setting and downloaded files were removed when the opt-in flow was withdrawn.
 
 ## Remaining work
