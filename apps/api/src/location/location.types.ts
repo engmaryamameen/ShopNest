@@ -5,6 +5,11 @@ export type ResolvedLocation = {
 
 export type LocationSuggestion = ResolvedLocation & {
   id: string;
+  line1?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
 };
 
 export const GEOCODING_PROVIDER = Symbol('GEOCODING_PROVIDER');

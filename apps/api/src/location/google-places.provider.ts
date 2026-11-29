@@ -86,6 +86,10 @@ export class GooglePlacesProvider implements GeocodingProvider {
           id: `google:${id}`,
           label,
           details: placePrediction.structuredFormat?.secondaryText?.text ?? 'Punjab, Pakistan',
+          line1: label,
+          city: placePrediction.structuredFormat?.secondaryText?.text?.split(',')[0]?.trim(),
+          state: 'Punjab',
+          country: 'Pakistan',
         },
       ];
     });

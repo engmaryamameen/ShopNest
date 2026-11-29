@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import type { GeocodingProvider, LocationSuggestion, ResolvedLocation } from './location.types';
 
 type NominatimAddress = {
+  house_number?: string;
+  road?: string;
+  neighbourhood?: string;
   city?: string;
   town?: string;
   village?: string;
@@ -85,6 +88,7 @@ export class NominatimGeocodingProvider implements GeocodingProvider {
       format: 'jsonv2',
       addressdetails: '1',
       countrycodes: 'pk',
+      'accept-language': 'en',
       bounded: '1',
       viewbox: '69.25,34.05,75.45,27.65',
       limit: '6',
@@ -126,9 +130,14 @@ export class NominatimGeocodingProvider implements GeocodingProvider {
 
     return {
       id: `osm:${result.place_id}`,
-      label,
+      label: [address.house_number, address.road].filter(Boolean).join(' ') || address.neighbourhood || label,
       details:
         result.display_name ?? [label, address.state, address.country].filter(Boolean).join(', '),
+      line1: [address.house_number, address.road].filter(Boolean).join(' ') || address.neighbourhood || '',
+      city: label,
+      state: address.state,
+      postalCode: address.postcode,
+      country: address.country,
     };
   }
 }

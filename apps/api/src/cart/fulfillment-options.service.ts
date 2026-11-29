@@ -30,7 +30,7 @@ export class FulfillmentOptionsService {
       const unavailable = items.filter(item => (offerMap.get(item.vendorOfferId)?.stockQuantity ?? 0) < item.quantity).map(item => item.vendorOfferId);
       const area = areas.find(a => a.vendorId === vendorId);
       const pickupLocations = unavailable.length ? [] : locations.filter(location => location.vendorId === vendorId && items.every(item => (location.stock.find(stock => stock.vendorOfferId === item.vendorOfferId)?.quantity ?? 0) >= item.quantity)).map(location => ({
-        id: location.id, name: location.name, address: location.address, openingHours: location.openingHours,
+        id: location.id, name: location.name, address: location.address, openingHours: location.openingHours, latitude: location.latitude, longitude: location.longitude,
         distanceKm: query.latitude === undefined || query.longitude === undefined ? null : distanceKm(query.latitude, query.longitude, location.latitude, location.longitude),
       })).sort((a, b) => a.distanceKm === null || b.distanceKm === null ? a.name.localeCompare(b.name) : a.distanceKm - b.distanceKm);
       return { vendorId, vendorName: items[0].vendor.name, unavailableOfferIds: unavailable, delivery: area && !unavailable.length ? { feeCents: area.feeCents } : null, pickupLocations };

@@ -1944,6 +1944,7 @@ export interface components {
         AuthUserDto: {
             id: string;
             email: string;
+            fullName: string | null;
             /** @enum {string} */
             role: "CUSTOMER" | "VENDOR" | "ADMIN" | "SUPER_ADMIN";
             /**

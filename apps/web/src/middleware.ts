@@ -12,6 +12,7 @@ const WEB_URL = process.env.WEB_URL ?? 'http://localhost:3000';
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+  const allowsGuestSession = pathname === '/checkout';
 
   const accessToken = request.cookies.get('access_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;
@@ -51,6 +52,13 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  // Checkout supports both guests and account holders. Let guests continue,
+  // while still running the refresh flow above for returning signed-in users
+  // so their profile and saved addresses can be prefilled reliably.
+  if (allowsGuestSession) {
+    return NextResponse.next();
+  }
+
   const returnTo = validateReturnTo(pathname + request.nextUrl.search);
   const loginUrl = new URL(`/login?returnTo=${encodeURIComponent(returnTo)}`, request.url);
   return NextResponse.redirect(loginUrl);
@@ -59,5 +67,5 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 export const config = {
   // Authentication is opt-in for account-specific areas. Public storefront
   // routes never pass through session refresh or redirect logic.
-  matcher: ['/orders', '/admin/:path*', '/account/:path*'],
+  matcher: ['/checkout', '/orders', '/admin/:path*', '/account/:path*'],
 };

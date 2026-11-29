@@ -11,9 +11,9 @@ describe('checkout fulfillment reservation', () => {
   it('uses the locked delivery fee and reserves the chosen pickup stock for each seller', async () => {
     tx.$queryRaw.mockResolvedValueOnce([{ feeCents: 450 }]).mockResolvedValueOnce([{ id: 'pickup', name: 'Store', address: 'Main St', openingHours: '9–5' }]);
     tx.$executeRaw.mockResolvedValue(1);
-    const result = await reserveFulfillment(tx as unknown as Prisma.TransactionClient, { postalCode: ' ab 12 ', selections: [{ vendorId: 'vendor-a', method: 'DELIVERY' }, { vendorId: 'vendor-b', method: 'PICKUP', pickupLocationId: 'pickup' }] }, vendors);
+    const result = await reserveFulfillment(tx as unknown as Prisma.TransactionClient, { postalCode: ' ab 12 ', selections: [{ vendorId: 'vendor-a', method: 'DELIVERY' }, { vendorId: 'vendor-b', method: 'PICKUP', pickupLocationId: 'pickup', pickupTime: '10:30' }] }, vendors);
     expect(result.get('vendor-a')).toEqual({ method: 'DELIVERY', postalCode: 'AB 12', feeCents: 450 });
-    expect(result.get('vendor-b')).toMatchObject({ method: 'PICKUP', pickupLocationId: 'pickup', address: 'Main St', feeCents: 0 });
+    expect(result.get('vendor-b')).toMatchObject({ method: 'PICKUP', pickupLocationId: 'pickup', pickupTime: '10:30', address: 'Main St', feeCents: 0 });
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
   });
   it('rejects duplicate or missing seller choices before touching stock', async () => {

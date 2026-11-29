@@ -5,7 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { useCart, useApplyPromotion, useRemovePromotion, type Cart } from '@/lib/use-cart';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock('@/lib/api', () => ({ api: { checkout: jest.fn(), guestCheckout: jest.fn(), getCartFulfillment: jest.fn() }, ApiError: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } } }));
+jest.mock('@/lib/api', () => ({ api: { checkout: jest.fn(), guestCheckout: jest.fn(), getCartFulfillment: jest.fn(), createAddress: jest.fn(), searchLocations: jest.fn() }, ApiError: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } } }));
 jest.mock('@/lib/use-cart', () => ({ CART_ITEMS_MUTATION_KEY: ['cart-items'], CART_QUERY_KEY: ['cart'], useCart: jest.fn(), useApplyPromotion: jest.fn(), useRemovePromotion: jest.fn() }));
 jest.mock('@/components/product/use-preview-dialog', () => ({ usePreviewDialog: () => (node: HTMLDialogElement | null) => node?.setAttribute('open', '') }));
 const cart = { userId: 'customer', items: [{ id: '1', vendorOfferId: 'offer-1', product: { name: 'Test product', slug: 'test-product', imageUrl: null }, vendor: { name: 'Example store' }, quantity: 2, priceCents: 500, lineTotalCents: 1000 }], pricing: { regularSubtotalCents: 1200, totalCents: 1000, directDiscountCents: 200, automaticDiscountCents: 0, couponDiscountCents: 0, taxCents: 0, shippingCents: 0 } } as unknown as Cart;
@@ -17,19 +17,21 @@ beforeEach(() => {
   jest.mocked(useApplyPromotion).mockReturnValue({ mutate: apply, isPending: false } as unknown as ReturnType<typeof useApplyPromotion>);
   jest.mocked(useRemovePromotion).mockReturnValue({ mutate: jest.fn(), isPending: false } as unknown as ReturnType<typeof useRemovePromotion>);
   jest.mocked(api.getCartFulfillment).mockResolvedValue([{ vendorId: 'v1', vendorName: 'Example store', unavailableOfferIds: [], delivery: { feeCents: 250 }, pickupLocations: [] }]);
+  jest.mocked(api.createAddress).mockResolvedValue({ id: 'address-1', label: 'Home', fullName: 'Shopper', line1: 'Main Street', line2: null, city: 'Lahore', state: null, postalCode: '12345', country: 'Pakistan', phone: '+923001234567', isDefault: true, createdAt: '', updatedAt: '' });
+  jest.mocked(api.searchLocations).mockResolvedValue([]);
   Object.defineProperty(crypto, 'randomUUID', { value: () => '00000000-0000-4000-8000-000000000001', configurable: true });
 });
 function show() { return render(<QueryClientProvider client={new QueryClient()}><CartView initialCart={cart} /></QueryClientProvider>); }
 async function fillCheckout() {
-  fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: '12345' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Check area' }));
-  fireEvent.click(await screen.findByRole('radio', { name: 'Delivery: $2.50' }));
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Shopper' } });
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'shopper@example.test' } });
   fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '3001234567' } });
-  fireEvent.click(screen.getByRole('button', { name: /(?:Add|Edit) delivery address/ }));
-  fireEvent.change(screen.getByLabelText('Full delivery address'), { target: { value: 'Main Street' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Use this address' }));
+  fireEvent.click(screen.getByRole('button', { name: /(?:Add|Change) delivery address/ }));
+  fireEvent.change(screen.getByLabelText('Street address'), { target: { value: 'Main Street' } });
+  fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Lahore' } });
+  fireEvent.change(screen.getByLabelText('Postal code', { selector: 'input[autocomplete="postal-code"]' }), { target: { value: '12345' } });
+  fireEvent.click(screen.getByRole('button', { name: /(?:Save and use|Use this) address/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Delivery \$2\.50/ }));
 }
 it('shows order details and explains payment availability', () => {
   show();
@@ -40,12 +42,12 @@ it('shows order details and explains payment availability', () => {
   expect(screen.getByRole('button', { name: 'Review cart' })).toBeInTheDocument();
   expect(api.checkout).not.toHaveBeenCalled();
 });
-it('prefills saved details as editable order fields', () => {
+it('prefills saved details as editable order fields', async () => {
   const initialContact = { name: 'Saved Name', email: 'saved@example.test', phone: '12345', address: 'Saved Street' };
   render(<QueryClientProvider client={new QueryClient()}><CartView initialCart={cart} initialContact={initialContact} initialPostalCode="12345" /></QueryClientProvider>);
   expect(screen.getByLabelText('Full name')).toHaveValue('Saved Name');
   expect(screen.getByLabelText('Email address')).toHaveValue('saved@example.test');
-  expect(screen.getByLabelText('Postal code')).toHaveValue('12345');
+  expect(await screen.findByRole('button', { name: /Delivery \$2\.50/ })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Different Recipient' } });
   expect(screen.getByLabelText('Full name')).toHaveValue('Different Recipient');
   expect(initialContact.name).toBe('Saved Name');
@@ -75,7 +77,7 @@ it('submits a discount code and only places an order on explicit action', async 
   expect(apply).toHaveBeenCalledWith('SAVE', expect.any(Object));
   await fillCheckout();
   fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-  await waitFor(() => expect(api.checkout).toHaveBeenCalledWith({ idempotencyKey: '00000000-0000-4000-8000-000000000001', fulfillment: { postalCode: '12345', selections: [{ vendorId: 'v1', method: 'DELIVERY' }] }, expectedTotalCents: 1250, contact: { name: 'Shopper', email: 'shopper@example.test', phone: '+923001234567', address: 'Main Street' } }));
+  await waitFor(() => expect(api.checkout).toHaveBeenCalledWith({ idempotencyKey: '00000000-0000-4000-8000-000000000001', fulfillment: { postalCode: '12345', selections: [{ vendorId: 'v1', method: 'DELIVERY' }] }, expectedTotalCents: 1250, contact: { name: 'Shopper', email: 'shopper@example.test', phone: '+923001234567', address: 'Main Street, Lahore, 12345, Pakistan' } }));
 });
 it('uses the guest order endpoint for a guest cart', async () => {
   const guestCart = { ...cart, userId: null };

@@ -219,3 +219,12 @@ dialog[data-cart-dialog="drawer"][data-closing]::backdrop { animation: cart-draw
 @keyframes cart-drawer-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @keyframes cart-hover-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cart-hover-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-6px); } }
+@keyframes checkout-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes checkout-dialog-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.99); } }
+@keyframes checkout-backdrop-in { from { background-color: transparent; } to { background-color: rgb(15 23 42 / .5); } }
+@keyframes checkout-backdrop-out { from { background-color: rgb(15 23 42 / .5); } to { background-color: transparent; } }
+dialog[data-checkout-dialog] { animation: checkout-dialog-in 200ms cubic-bezier(.2,.8,.2,1) both; }
+dialog[data-checkout-dialog]::backdrop { animation: checkout-backdrop-in 200ms ease-out both; }
+dialog[data-checkout-dialog][data-closing] { animation: checkout-dialog-out 160ms ease-in both; }
+dialog[data-checkout-dialog][data-closing]::backdrop { animation: checkout-backdrop-out 160ms ease-in both; }
+@media (prefers-reduced-motion: reduce) { dialog[data-checkout-dialog], dialog[data-checkout-dialog]::backdrop { animation: none; } }

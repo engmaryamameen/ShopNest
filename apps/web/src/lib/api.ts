@@ -295,7 +295,7 @@ export const api = {
   },
 
   searchLocations: (query: string) =>
-    request<Array<{ id: string; label: string; details: string }>>(
+    request<Array<{ id: string; label: string; details: string; line1?: string; city?: string; state?: string; postalCode?: string; country?: string }>>(
       `/location/suggestions?${new URLSearchParams({ query })}`,
     ),
 

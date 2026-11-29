@@ -73,8 +73,8 @@ export function PhoneNumberField({ value, onChange, inputClassName, className = 
 
   return <div className={`block min-w-0 text-sm font-semibold text-slate-800 ${className}`}>
     <label htmlFor="checkout-phone">Phone number</label>
-    <div className="mt-2 flex min-w-0 rounded-lg bg-white shadow-[0_0_0_1px_#cbd5e1] transition-[box-shadow] focus-within:shadow-[0_0_0_2px_rgb(0_119_182_/_12%),0_0_0_1px_var(--shopnest-action)] hover:shadow-[0_0_0_1px_#94a3b8]">
-      <div className="w-48 shrink-0 border-r border-slate-200">
+    <div className="mt-2 flex min-w-0 rounded-lg border border-slate-300 bg-white transition-[border-color,box-shadow] hover:border-slate-400 focus-within:border-[#667085] focus-within:ring-2 focus-within:ring-[#667085]/20">
+      <div className="w-40 shrink-0 border-r border-slate-200">
         <label htmlFor="checkout-phone-country" className="sr-only">Phone country or region</label>
         <AdminSelect
           id="checkout-phone-country"
@@ -82,10 +82,11 @@ export function PhoneNumberField({ value, onChange, inputClassName, className = 
           options={countries.map(option => ({ value: option.code, label: `${flag(option.code)} ${option.name} (+${option.dialCode})` }))}
           onChange={value => updateCountry(value as CountryCode)}
           searchable
-          className="h-12 rounded-r-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+          className="h-12 rounded-r-none border-0 bg-transparent px-3 shadow-none focus-visible:border-0 focus-visible:ring-0"
+          menuClassName="w-80 max-w-[calc(100vw-2rem)]"
         />
       </div>
-      <input id="checkout-phone" ref={input} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={30} value={national} onChange={event => updateNumber(event.target.value)} onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)} aria-invalid={(touched && !valid) || undefined} aria-describedby={touched && !valid ? 'checkout-phone-error' : undefined} placeholder="Enter phone number" className={`${inputClassName} mt-0 min-w-0 flex-1 rounded-l-none border-0 shadow-none hover:border-0 focus-visible:border-0 focus-visible:ring-0`} />
+      <input id="checkout-phone" ref={input} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={30} value={national} onChange={event => updateNumber(event.target.value)} onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)} aria-invalid={(touched && !valid) || undefined} aria-describedby={touched && !valid ? 'checkout-phone-error' : undefined} placeholder="Mobile number" className={`${inputClassName} !mt-0 min-w-0 flex-1 !rounded-l-none !border-0 !bg-transparent !shadow-none hover:!border-0 focus-visible:!border-0 focus-visible:!ring-0`} />
     </div>
     {touched && !valid && <span id="checkout-phone-error" role="alert" className="mt-2 block text-xs font-medium text-red-700">Enter a valid number for {countryNames.of(country) ?? country}.</span>}
   </div>;
