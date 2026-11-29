@@ -178,6 +178,7 @@ export interface CartItemVendorRef {
   id: string;
   name: string;
   slug: string;
+  verified?: boolean;
 }
 
 export interface CartItemProductRef {

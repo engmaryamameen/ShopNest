@@ -16,7 +16,7 @@ export type ReviewPurchaseProduct = Pick<ProductDetailResponse, 'id' | 'name' | 
 
 function StatusIcon({ status, inCart }: { status?: ReviewEligibilityResponse['status']; inCart: boolean }) {
   if (!status || (status === 'not_purchased' && !inCart)) return <ProductBasketIcon />;
-  if (status === 'not_purchased' && inCart) return <svg aria-hidden="true" viewBox="0 0 256 256" fill="none" className="size-7"><path d="M44 84H188L198 208C199 220.5 189 231 176.5 231H55.5C43 231 33 220.5 34 208L44 84Z" fill="#1D5DF6" /><path d="M84 84V62C84 43.2 99.2 28 118 28H114C132.8 28 148 43.2 148 62V84" stroke="#45A2FF" strokeWidth="18" strokeLinecap="round" /><rect x="74" y="116" width="56" height="14" rx="7" fill="#45A2FF" /><circle cx="192" cy="188" r="46" fill="#45A2FF" stroke="#FFF" strokeWidth="10" /><path d="M172 188L185 201L213 173" stroke="#FFF" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  if (status === 'not_purchased' && inCart) return <svg aria-hidden="true" viewBox="0 0 256 256" fill="none" className="size-7"><path d="M44 84H188L198 208C199 220.5 189 231 176.5 231H55.5C43 231 33 220.5 34 208L44 84Z" fill="currentColor" /><path d="M84 84V62C84 43.2 99.2 28 118 28H114C132.8 28 148 43.2 148 62V84" stroke="#65b7df" strokeWidth="18" strokeLinecap="round" /><rect x="74" y="116" width="56" height="14" rx="7" fill="#65b7df" /><circle cx="192" cy="188" r="46" fill="#65b7df" stroke="#FFF" strokeWidth="10" /><path d="M172 188L185 201L213 173" stroke="#FFF" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   if (status === 'eligible') return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 14v-2.42l5.88-5.88c.2-.2.51-.2.71 0l1.71 1.71c.2.2.2.51 0 .71L8.42 14H6zm11-3.5L14.5 8l1.5-1.5c.2-.2.51-.2.71 0l1.29 1.29c.2.2.2.51 0 .71L17 10.5z" fill="#336ef3" /></svg>;
   if (status === 'awaiting_delivery') return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6"><path d="M20 8h-3V4H4c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm11.5-10h2.25L22 11.75V13h-4.5V8.5zm.5 10c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" fill="#e5a800" /></svg>;
   const path = status === 'reviewed' ? <><path d="M12 22s7-3 7-9V5l-7-3-7 3v8c0 6 7 9 7 9Z" /><path d="m9 12 2 2 4-4" /></>
@@ -38,7 +38,7 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
   const inCart = matches.length > 0 || action.cartQuantity > 0;
   const price = inCart ? (matches.length === 1 ? matches[0].priceCents : undefined) : (!hasVariants && offer?.stockQuantity ? offer.priceCents : undefined);
   const labelPrice = price === undefined ? '' : ` · ${formatPrice(price)}`;
-  const button = 'inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-lg bg-[#1D5DF6] px-3 py-2 text-center text-sm font-bold text-white transition-colors hover:bg-[#164bd0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D5DF6] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500';
+  const button = 'inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-lg bg-[var(--shopnest-action)] px-3 py-2 text-center text-sm font-bold text-white transition-colors hover:bg-[#00699f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500';
   let headline: string;
   let subtext: string;
   let control: React.ReactNode;
@@ -59,7 +59,7 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
     headline = eligibility.fulfillmentStatus === 'SHIPPED' ? 'Your order is on the way' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Your order is ready for pickup' : 'Your order is in progress';
     subtext = 'Reviews unlock automatically as soon as your order is delivered or collected.';
     badge = <span className={styles.transitBadge}>{eligibility.fulfillmentStatus === 'SHIPPED' ? 'In Transit' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Ready for pickup' : 'Order in progress'}</span>;
-    control = <Link className={`${button} border border-[#1D5DF6] bg-white text-[#1D5DF6] hover:bg-blue-50`} href={eligibility.orderId ? `/orders/${eligibility.orderId}` : '/orders'}>Track Order</Link>;
+    control = <Link className={`${button} border border-[var(--shopnest-action)] bg-white text-[var(--shopnest-action)] hover:bg-sky-50`} href={eligibility.orderId ? `/orders/${eligibility.orderId}` : '/orders'}>Track Order</Link>;
   } else if (eligibility.status === 'eligible' && eligibility.orderItemId) {
     headline = 'How was your purchase?';
     badge = <span className={styles.eligibleBadge}>Delivered · Ready to review</span>;

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SearchBar } from './search-bar';
+import { api } from '@/lib/api';
 
 const categories = [
   { id: 'electronics', name: 'Electronics', slug: 'electronics', parentId: null },
@@ -53,4 +54,18 @@ it('does not steal focus back when the user dismisses the dropdown by clicking e
   await user.click(outside);
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   expect(outside).toHaveFocus();
+});
+
+it('shows live product results linking to the full product page', async () => {
+  const user = userEvent.setup();
+  const discover = jest.spyOn(api, 'discoverProducts').mockResolvedValue({ items: [{ id: 'fan-1', slug: 'air-circulator', name: 'AmazonBasics Air Circulator', imageUrl: null, priceCents: 800, brand: { id: 'amazon', name: 'AmazonBasics', slug: 'amazonbasics' } }], total: 1, nextCursor: null } as Awaited<ReturnType<typeof api.discoverProducts>>);
+  try {
+    render(<SearchBar categories={categories} />);
+    await user.type(screen.getByRole('searchbox'), 'air');
+    const result = await screen.findByRole('link', { name: /AmazonBasics Air Circulator/ });
+    expect(result).toHaveAttribute('href', '/products/air-circulator');
+    expect(discover).toHaveBeenCalledWith({ q: 'air', limit: 6, inStock: 'false' });
+  } finally {
+    discover.mockRestore();
+  }
 });

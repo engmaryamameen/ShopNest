@@ -556,6 +556,8 @@ export class CatalogService {
     if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice)
       throw new BadRequestException('Minimum price cannot exceed maximum price');
     const vendorSlugs = query.vendor?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
+    const brandSlugs = query.brand?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
+    const ratingBuckets = query.ratings?.split(',').map((rating) => Number(rating)).filter((rating) => Number.isInteger(rating) && rating >= 1 && rating <= 5) ?? [];
     const categorySlugs = query.category?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
     const categoryIds = categorySlugs.length ? [...new Set((await Promise.all(categorySlugs.map((slug) => this.resolveCategoryFilterIds(slug)))).flatMap((ids) => ids ?? []))] : null;
     if (categoryIds && !categoryIds.length) return { items: [], total: 0, nextCursor: null };
@@ -563,7 +565,7 @@ export class CatalogService {
       publishStatus: 'PUBLISHED',
       offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED', ...(vendorSlugs.length ? { slug: { in: vendorSlugs } } : {}) } } },
       ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
-      ...(query.brand ? { brand: { slug: query.brand } } : {}),
+      ...(brandSlugs.length ? { brand: { slug: { in: brandSlugs } } } : {}),
       ...(query.q?.trim() ? { OR: [
         { name: { contains: query.q.trim(), mode: 'insensitive' } },
         { description: { contains: query.q.trim(), mode: 'insensitive' } },
@@ -598,7 +600,8 @@ export class CatalogService {
           (query.collection === 'best' && (!soldUnits.has(card.id) || !card.imageUrl || card.stockQuantity < 1)) ||
           (query.minPrice !== undefined && card.priceCents < query.minPrice) ||
           (query.maxPrice !== undefined && card.priceCents > query.maxPrice) ||
-          (query.minRating !== undefined && (!card.ratingCount || card.ratingAverage < query.minRating))) continue;
+          (query.minRating !== undefined && (!card.ratingCount || card.ratingAverage < query.minRating)) ||
+          (ratingBuckets.length > 0 && (!card.ratingCount || !ratingBuckets.includes(Math.floor(card.ratingAverage))))) continue;
         if (query.collection === 'limited') {
           const offer = filtered[index].offers.find((entry) => entry.id === card.offerId);
           if (!offer || !card.imageUrl || !limitedOfferEndsAt({ ...offer, productId: row.id, categoryId: row.categoryId, brandId: row.brandId, productType: row.productType, quantity: 1 }, automatic, now)) continue;

@@ -16,18 +16,19 @@ it('preserves selected branches and shows their combined children', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Fashion' }));
   expect(select).toHaveBeenLastCalledWith('phones,fashion');
   rerender(<CategoryChips categories={categories} selected="phones,fashion" onSelect={select} />);
-  for (const name of ['Electronics', 'Phones', 'Fashion']) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  for (const name of ['Phones', 'Fashion']) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Electronics' })).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByRole('button', { name: 'Shoes' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Accessories' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Shoes' }));
-  expect(select).toHaveBeenLastCalledWith('phones,shoes');
+  expect(select).toHaveBeenLastCalledWith('phones,fashion,shoes');
   fireEvent.click(screen.getByRole('button', { name: 'Electronics' }));
-  expect(select).toHaveBeenLastCalledWith('fashion');
+  expect(select).toHaveBeenLastCalledWith('phones,fashion,electronics');
 });
-it('retains the parent when the final selected child is removed', () => {
+it('removes only the selected category when it is deselected', () => {
   const select = jest.fn();
   render(<CategoryChips categories={categories} selected="accessories" onSelect={select} />);
   expect(screen.getByRole('button', { name: 'Cables' })).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(screen.getByRole('button', { name: 'Accessories' }));
-  expect(select).toHaveBeenCalledWith('phones');
+  expect(select).toHaveBeenCalledWith(null);
 });

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 import type { ProductDetailResponse } from '@/lib/api-types';
 import { getProductBadges, ProductBadgeList } from './product-status-badge';
+import { ProductShareDialog } from './product-share-dialog';
 
 export function ProductGallery({ images, name, product, compact = false }: {
   images: Array<{ url: string; altText: string | null }>;
@@ -17,6 +18,7 @@ export function ProductGallery({ images, name, product, compact = false }: {
   const gallery = useRef<HTMLElement>(null);
   const [zoom, setZoom] = useState<{ x: number; y: number; top: number; left: number } | null>(null);
   const [zoomVisible, setZoomVisible] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   function updateZoom(event: MouseEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -48,15 +50,19 @@ export function ProductGallery({ images, name, product, compact = false }: {
           {product && <div className="absolute left-3 top-3 z-10 max-w-[calc(100%_-_24px)]"><ProductBadgeList badges={getProductBadges(product)} /></div>}
           {image && zoom && <div aria-hidden="true" className={`pointer-events-none absolute hidden h-1/2 w-1/2 border border-sky-500/40 bg-sky-100/30 transition-opacity duration-200 motion-reduce:transition-none md:block ${zoomVisible ? 'opacity-100' : 'opacity-0'}`} style={{ left: `${zoom.x * 100}%`, top: `${zoom.y * 100}%`, transform: 'translate(-50%, -50%)' }} />}
         </div>
-        {available.length > 1 && <div className="flex shrink-0 flex-col justify-end gap-4">
-          <button type="button" className={control} onClick={() => move(-1)} aria-label="Previous product image"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="m15 18-6-6 6-6" /></svg></button>
-          <button type="button" className={control} onClick={() => move(1)} aria-label="Next product image"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="m9 18 6-6-6-6" /></svg></button>
+        {(product || available.length > 1) && <div className="flex shrink-0 flex-col justify-between gap-4">
+          {product && <button type="button" className={control} onClick={() => setShareUrl(new URL(`/products/${encodeURIComponent(product.slug)}`, window.location.origin).toString())} aria-label={`Share ${name}`} title="Share product"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5"><path d="M12 16V3m0 0 4 4m-4-4L8 7M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></button>}
+          {available.length > 1 && <div className="flex flex-col gap-4">
+            <button type="button" className={control} onClick={() => move(-1)} aria-label="Previous product image"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="m15 18-6-6 6-6" /></svg></button>
+            <button type="button" className={control} onClick={() => move(1)} aria-label="Next product image"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="m9 18 6-6-6-6" /></svg></button>
+          </div>}
         </div>}
       </div>
       </div>
       {image && zoom && <div aria-hidden="true" className={`pointer-events-none fixed z-30 hidden h-[min(70vh,560px)] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl transition-[opacity,visibility] duration-200 motion-reduce:transition-none md:block ${zoomVisible ? 'visible opacity-100' : 'invisible opacity-0'}`} style={{ top: zoom.top, left: zoom.left, width: Math.max(0, window.innerWidth - zoom.left - 16) }}>
         <Image src={image.url} alt="" fill sizes="(max-width: 768px) 0px, 50vw" className="object-contain p-4" unoptimized={!isFirstPartyImageUrl(image.url)} style={{ transform: 'scale(2)', transformOrigin: `${(zoom.x - 0.25) * 200}% ${(zoom.y - 0.25) * 200}%` }} />
       </div>}
+      {shareUrl && product && <ProductShareDialog name={product.name} imageUrl={product.imageUrl} url={shareUrl} onClose={() => setShareUrl(null)} />}
     </section>
   );
 }
