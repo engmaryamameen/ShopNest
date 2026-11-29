@@ -50,3 +50,27 @@ export function findCategory<T extends CategoryNode>(categories: T[], slug?: str
     (category) => category.slug === slug || category.aliases?.some((alias) => alias.slug === slug),
   );
 }
+
+/** A selected child narrows its branch; a selected parent replaces its children. */
+export function toggleCategorySelection<T extends CategoryNode>(categories: T[], selected: string[], slug: string): string[] {
+  const target = findCategory(categories, slug);
+  if (!target) return selected;
+  const selectedNodes = selected.map((value) => findCategory(categories, value)).filter((node): node is T => !!node);
+  if (selectedNodes.some((node) => node.id === target.id)) return selectedNodes.filter((node) => node.id !== target.id).map((node) => node.slug);
+  // A checked ancestor represents its selected descendants. Clicking it clears
+  // that branch instead of unexpectedly broadening the results.
+  if (selectedNodes.some((node) => categoryLineage(categories, node).some((part) => part.id === target.id)))
+    return selectedNodes.filter((node) => !categoryLineage(categories, node).some((part) => part.id === target.id)).map((node) => node.slug);
+  const lineage = new Set(categoryLineage(categories, target).map((node) => node.id));
+  return [
+    ...selectedNodes.filter((node) => !lineage.has(node.id) && !categoryLineage(categories, node).some((part) => part.id === target.id)).map((node) => node.slug),
+    target.slug,
+  ];
+}
+
+export function selectedCategoryAndAncestorSlugs<T extends CategoryNode>(categories: T[], selected: string[]): string[] {
+  return [...new Set(selected.flatMap((slug) => {
+    const category = findCategory(categories, slug);
+    return category ? categoryLineage(categories, category).map((node) => node.slug) : [];
+  }))];
+}

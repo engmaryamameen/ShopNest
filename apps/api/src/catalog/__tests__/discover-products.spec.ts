@@ -1,5 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
-import { paginateDiscovery } from '../discover-products';
+import { narrowCategorySubtrees, paginateDiscovery } from '../discover-products';
+
+it('lets selected subcategories narrow a parent while combining separate branches', () => {
+  expect(narrowCategorySubtrees([
+    ['electronics', 'computers', 'laptops', 'phones'],
+    ['computers', 'laptops'],
+    ['projectors'],
+    ['fashion', 'shoes'],
+  ])).toEqual(['computers', 'laptops', 'projectors', 'fashion', 'shoes']);
+});
 
 type Item = { id: string; name: string; priceCents: number; createdAt: string; soldUnits: number };
 const products: Item[] = [

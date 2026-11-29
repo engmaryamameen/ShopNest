@@ -48,6 +48,10 @@ export interface BrandResponse {
   logoUrl: string | null;
 }
 
+export interface StorefrontBrandResponse extends BrandResponse {
+  productCount: number;
+}
+
 export interface CategoryPromotionResponse {
   maxDiscountPercent: number | null;
 }

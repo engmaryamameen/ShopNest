@@ -82,6 +82,16 @@ describe('CatalogService', () => {
     service = module.get<CatalogService>(CatalogService);
   });
 
+  it('lists only brands with buyable storefront products and counts the same products', async () => {
+    prisma.brand.findMany.mockResolvedValue([{ id: 'brand-1', name: 'AmazonBasics', slug: 'amazonbasics', logoUrl: null, _count: { products: 2 } }]);
+    const brands = await service.listStorefrontBrands();
+    expect(brands).toEqual([{ id: 'brand-1', name: 'AmazonBasics', slug: 'amazonbasics', logoUrl: null, productCount: 2 }]);
+    expect(prisma.brand.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { products: { some: { publishStatus: 'PUBLISHED', offers: { some: { status: 'ACTIVE', stockQuantity: { gt: 0 }, vendor: { status: 'APPROVED' } } } } } },
+      select: expect.objectContaining({ _count: { select: { products: { where: { publishStatus: 'PUBLISHED', offers: { some: { status: 'ACTIVE', stockQuantity: { gt: 0 }, vendor: { status: 'APPROVED' } } } } } } } }),
+    }));
+  });
+
   it('returns real assignment counts for admin categories using one grouped product query', async () => {
     prisma.category.findMany.mockResolvedValue([
       { id: 'root', name: 'Electronics', slug: 'electronics' },

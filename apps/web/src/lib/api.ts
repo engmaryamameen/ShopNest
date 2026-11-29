@@ -249,6 +249,8 @@ export const api = {
 
   listBrands: (cookies?: string) => request<BrandResponse[]>('/brands', { cookies }),
 
+  listStorefrontBrands: () => request<import('./api-types').StorefrontBrandResponse[]>('/brands/storefront'),
+
   listLimitedTimeDeals: (page = 1, limit = 12) =>
     request<LimitedTimeDealsResponse>(`/products/limited-time-deals?page=${page}&limit=${limit}`),
 

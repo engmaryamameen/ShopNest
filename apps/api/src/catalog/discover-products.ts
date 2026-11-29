@@ -5,6 +5,14 @@ import type { DiscoverProductsDto } from './dto/discover-products.dto';
 type Comparable = { id: string; name: string; priceCents: number; createdAt: Date | string; soldUnits?: number; brand?: { name: string } | null };
 type Cursor = { version: 1; fingerprint: string; id: string; key: string | number };
 
+/** A selected descendant takes precedence over its selected ancestor. */
+export function narrowCategorySubtrees(subtrees: string[][]): string[] {
+  const roots = subtrees.map((ids) => ids[0]).filter((id): id is string => !!id);
+  return [...new Set(subtrees.filter((ids) =>
+    !roots.some((root) => root !== ids[0] && ids.includes(root)),
+  ).flat())];
+}
+
 function keyOf(product: Comparable, sort: NonNullable<DiscoverProductsDto['sort']>, query: DiscoverProductsDto): string | number {
   if (sort === 'relevance') {
     const term = query.q?.trim().toLocaleLowerCase('en-US') ?? '';

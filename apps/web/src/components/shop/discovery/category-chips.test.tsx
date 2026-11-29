@@ -17,13 +17,13 @@ it('preserves selected branches and shows their combined children', () => {
   expect(select).toHaveBeenLastCalledWith('phones,fashion');
   rerender(<CategoryChips categories={categories} selected="phones,fashion" onSelect={select} />);
   for (const name of ['Phones', 'Fashion']) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: 'Electronics' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: 'Electronics' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Shoes' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Accessories' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Shoes' }));
-  expect(select).toHaveBeenLastCalledWith('phones,fashion,shoes');
+  expect(select).toHaveBeenLastCalledWith('phones,shoes');
   fireEvent.click(screen.getByRole('button', { name: 'Electronics' }));
-  expect(select).toHaveBeenLastCalledWith('phones,fashion,electronics');
+  expect(select).toHaveBeenLastCalledWith('fashion');
 });
 it('removes only the selected category when it is deselected', () => {
   const select = jest.fn();

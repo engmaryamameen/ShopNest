@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import emptyFilterRobot from '@/assets/svg/empty-filter-robot.svg';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { CategoryResponse, DiscoveryProductsResponse } from '@/lib/api-types';
@@ -16,7 +16,7 @@ import { FilterPanel } from './filter-panel';
 import { discoveryParams, filterCount, parseDiscoveryQuery, type DiscoveryQuery } from './discovery-query';
 
 type Option = { name: string; slug: string };
-type Props = { categories: CategoryResponse[]; brands: Option[]; vendors: Option[]; maxPriceCents: number; initialQuery: DiscoveryQuery; initialProducts: DiscoveryProductsResponse };
+type Props = { categories: CategoryResponse[]; brands: Option[]; vendors: Option[]; maxPriceCents: number; initialQuery: DiscoveryQuery; initialProducts: DiscoveryProductsResponse; specials?: boolean };
 
 function MobileFilters({ close, query, categories, brands, vendors, maxPriceCents, update, clear, count, total }: { close: () => void; query: DiscoveryQuery; categories: CategoryResponse[]; brands: Option[]; vendors: Option[]; maxPriceCents: number; update: (changes: Partial<DiscoveryQuery>) => void; clear: () => void; count: number; total?: number }) {
   const dialog = usePreviewDialog();
@@ -43,9 +43,10 @@ function EmptyProducts({ canClear, hasSearch, clear }: { canClear: boolean; hasS
   </div>;
 }
 
-export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, initialQuery, initialProducts }: Props) {
+export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, initialQuery, initialProducts, specials = false }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const query = useMemo(() => parseDiscoveryQuery(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const query = useMemo(() => ({ ...parseDiscoveryQuery(new URLSearchParams(searchParams.toString())), ...(specials ? { discounted: 'true' } : {}) }), [searchParams, specials]);
   const params = useMemo(() => discoveryParams(query), [query]);
   const initialKey = JSON.stringify(discoveryParams(initialQuery));
   const currentKey = JSON.stringify(params);
@@ -76,9 +77,12 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
   function update(changes: Partial<DiscoveryQuery>) {
     const url = new URL(window.location.href);
     const next: DiscoveryQuery = { ...parseDiscoveryQuery(url.searchParams), ...changes };
+    const leaveSpecials = specials && Object.keys(changes).length === 1 && changes.discounted === undefined && 'discounted' in changes;
+    if (leaveSpecials) { url.pathname = '/shop'; delete next.discounted; }
     for (const key of ['q', 'category', 'brand', 'vendor', 'minPrice', 'maxPrice', 'discounted', 'inStock', 'minRating', 'ratings', 'collection', 'sort', 'sortBy', 'sortOrder', 'page', 'cursor']) url.searchParams.delete(key);
     Object.entries(next).forEach(([key, value]) => { if (value) url.searchParams.set(key, value); });
-    window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    if (leaveSpecials) router.push(`${url.pathname}${url.search}${url.hash}`);
+    else window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }
   function clearFilters() { update({ category: undefined, brand: undefined, vendor: undefined, minPrice: undefined, maxPrice: undefined, discounted: undefined, inStock: undefined, minRating: undefined, ratings: undefined }); }
   function clearCategories() { update({ category: undefined }); }
@@ -86,9 +90,9 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
   const activeCollection = query.collection === 'best' ? 'Best selling products' : query.collection === 'specials' ? 'Today’s deals' : query.collection === 'limited' ? 'Limited-time deals' : null;
   return <div className="mx-auto max-w-[1376px] font-lato">
     <div className={`flex items-start transition-[gap] duration-200 motion-reduce:transition-none ${sidebar ? 'lg:gap-6 xl:gap-8' : 'gap-0'}`}>
-      <aside id="desktop-filter-area" aria-label="Product filters" inert={!sidebar} className={`hidden shrink-0 overflow-hidden bg-white transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none lg:block ${sidebar ? 'w-[240px] opacity-100 xl:w-[260px]' : 'w-0 opacity-0'}`}><div className="w-[240px] pr-2 xl:w-[260px]"><FilterPanel {...panel} /></div></aside>
+      <aside id="desktop-filter-area" aria-label="Product filters" inert={!sidebar} className={`hidden shrink-0 self-start overflow-x-hidden overflow-y-auto bg-white transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-[164px] lg:block lg:max-h-[calc(100dvh-180px)] xl:top-[120px] xl:max-h-[calc(100dvh-136px)] ${sidebar ? 'w-[240px] opacity-100 xl:w-[260px]' : 'w-0 opacity-0'}`}><div className="w-[240px] pr-2 xl:w-[260px]"><FilterPanel {...panel} /></div></aside>
       <section aria-labelledby="browse-products-title" className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"><div><h1 id="browse-products-title" className="text-2xl font-bold text-slate-900 sm:text-[28px]">Browse products</h1><p aria-live="polite" className="mt-1 text-sm text-slate-500">{total === undefined ? <><span aria-hidden="true" className="inline-block h-4 w-20 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Loading product count</span></> : `${total.toLocaleString('en-US')} product${total === 1 ? '' : 's'}`}{query.q ? ` for “${query.q}”` : ''}</p></div><div className="flex items-center gap-2"><button type="button" aria-expanded={sidebar} aria-controls="desktop-filter-area" onClick={() => setSidebar(!sidebar)} className={`hidden min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] lg:inline-flex ${sidebar ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-500'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><button type="button" aria-haspopup="dialog" onClick={() => setMobileOpen(true)} className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold lg:hidden ${mobileOpen || count > 0 ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><div className="relative z-40 w-[160px] sm:w-[190px]"><label htmlFor="discovery-sort" className="sr-only">Sort products</label><AdminSelect id="discovery-sort" value={query.sort ?? (query.collection === 'best' ? 'best' : 'newest')} onChange={(sort) => update({ sort })} options={[{ value: 'newest', label: 'Newest' }, ...(query.collection === 'best' ? [{ value: 'best', label: 'Best selling' }] : []), { value: 'price-asc', label: 'Price: low to high' }, { value: 'price-desc', label: 'Price: high to low' }, { value: 'name-asc', label: 'Name: A to Z' }]} /></div></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"><div><h1 id="browse-products-title" className="text-2xl font-bold text-slate-900 sm:text-[28px]">{specials ? 'Specials' : 'Browse products'}</h1><p aria-live="polite" className="mt-1 text-sm text-slate-500">{total === undefined ? <><span aria-hidden="true" className="inline-block h-4 w-20 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Loading product count</span></> : `${total.toLocaleString('en-US')} product${total === 1 ? '' : 's'}`}{query.q ? ` for “${query.q}”` : ''}</p></div><div className="flex items-center gap-2"><button type="button" aria-expanded={sidebar} aria-controls="desktop-filter-area" onClick={() => setSidebar(!sidebar)} className={`hidden min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] lg:inline-flex ${sidebar ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-500'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><button type="button" aria-haspopup="dialog" onClick={() => setMobileOpen(true)} className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold lg:hidden ${mobileOpen || count > 0 ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-700'}`}><FilterIcon /> Filters {count > 0 && <span className="rounded-full bg-sky-50 px-1.5 text-xs text-sky-700">{count}</span>}</button><div className="relative z-40 w-[160px] sm:w-[190px]"><label htmlFor="discovery-sort" className="sr-only">Sort products</label><AdminSelect id="discovery-sort" value={query.sort ?? (query.collection === 'best' ? 'best' : 'newest')} onChange={(sort) => update({ sort })} options={[{ value: 'newest', label: 'Newest' }, ...(query.collection === 'best' ? [{ value: 'best', label: 'Best selling' }] : []), { value: 'price-asc', label: 'Price: low to high' }, { value: 'price-desc', label: 'Price: high to low' }, { value: 'name-asc', label: 'Name: A to Z' }]} /></div></div></div>
         {(query.q || activeCollection) && <div className="mt-4 flex flex-wrap items-center gap-2">
           {query.q && <button type="button" onClick={() => update({ q: undefined })} className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-800 transition-colors hover:bg-sky-100" aria-label={`Clear search for ${query.q}`}>Search: “{query.q}” <span aria-hidden="true" className="text-lg leading-none">×</span></button>}
           {activeCollection && <button type="button" onClick={() => update({ collection: undefined, sort: undefined })} className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-800" aria-label={`Remove ${activeCollection} filter`}>{activeCollection} <span aria-hidden="true">×</span></button>}

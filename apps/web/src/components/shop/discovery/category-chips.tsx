@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CategoryIcon } from '@/lib/category-icons';
-import { categoryLineage, findCategory, type CategoryNode } from '@/lib/category-tree';
+import { categoryLineage, findCategory, selectedCategoryAndAncestorSlugs, toggleCategorySelection, type CategoryNode } from '@/lib/category-tree';
 
 function CategoryRow({ items, level, selectedIds, onToggle, onClear }: { items: CategoryNode[]; level: number; selectedIds: Set<string>; onToggle: (category: CategoryNode) => void; onClear?: () => void }) {
   const row = useRef<HTMLDivElement>(null);
@@ -49,7 +49,8 @@ function CategoryRow({ items, level, selectedIds, onToggle, onClear }: { items: 
 export function CategoryChips({ categories, selected, onSelect, onClear }: { categories: CategoryNode[]; selected?: string; onSelect: (slug: string | null) => void; onClear?: () => void }) {
   const active = categories.filter((category) => category.isActive !== false);
   const selectedNodes = (selected?.split(',') ?? []).map((slug) => findCategory(active, slug)).filter((node): node is CategoryNode => !!node);
-  const selectedIds = new Set(selectedNodes.map((node) => node.id));
+  const shownSelectedSlugs = new Set(selectedCategoryAndAncestorSlugs(active, selectedNodes.map((node) => node.slug)));
+  const selectedIds = new Set(active.filter((node) => shownSelectedSlugs.has(node.slug)).map((node) => node.id));
   const expandedIds = new Set(selectedNodes.flatMap((node) => categoryLineage(active, node).map((part) => part.id)));
   const sort = (items: CategoryNode[]) => items.sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name));
   const levels: CategoryNode[][] = [sort(active.filter((category) => !category.parentId))];
@@ -61,8 +62,7 @@ export function CategoryChips({ categories, selected, onSelect, onClear }: { cat
     levels.push(next);
   }
   function toggle(node: CategoryNode) {
-    const slugs = selectedNodes.filter((item) => item.id !== node.id).map((item) => item.slug);
-    if (!selectedIds.has(node.id)) slugs.push(node.slug);
+    const slugs = toggleCategorySelection(active, selectedNodes.map((item) => item.slug), node.slug);
     onSelect(slugs.length ? slugs.join(',') : null);
   }
   if (!levels[0].length) return null;
