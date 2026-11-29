@@ -48,7 +48,7 @@ function ShoppingCartItem({ item, maxPerProduct, quote }: { item: CartItem; maxP
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:gap-6">
           <div className="min-w-0">
             <Link href={`/products/${item.product.slug}`} className="text-base font-bold leading-6 text-slate-900 hover:text-[var(--shopnest-action)]">{item.product.name}</Link>
-            <CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} categoryName={item.product.category?.name} className="text-sm" />
+            <CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} />
             {item.variantLabel && <p className="mt-1 text-sm text-slate-600">{item.variantLabel}</p>}
             <CartAvailabilitySignals item={item} />
           </div>

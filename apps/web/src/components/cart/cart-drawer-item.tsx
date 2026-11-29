@@ -46,7 +46,7 @@ export function CartDrawerItem({ item, maxPerProduct, quote, onNavigate }: { ite
         </div>
         <div className="min-w-0">
           <Link href={`/products/${item.product.slug}`} onClick={onNavigate} className="line-clamp-2 text-sm font-bold leading-5 text-slate-900 hover:text-[var(--shopnest-action)]">{item.product.name}</Link>
-          <CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} categoryName={item.product.category?.name} className="text-xs" />
+          <CartItemMetadata vendorName={item.vendor.name} verified={item.vendor.verified} brandName={item.product.brand?.name} />
           {item.variantLabel && <p className="mt-1 text-xs text-slate-500">{item.variantLabel}</p>}
           <CartAvailabilitySignals item={item} compact />
           {(item.offerStatus !== 'ACTIVE' || item.stockQuantity < 1) && <p className="mt-1 text-xs font-semibold text-red-700">Currently unavailable</p>}
