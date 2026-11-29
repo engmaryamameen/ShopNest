@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { useEffect, useId, useRef, useState } from 'react';
 import { navigateListbox, useMenuPosition } from '@/components/ui/use-menu-position';
 import styles from './source-category-picker.module.css';
@@ -218,9 +219,7 @@ export function SourceCategoryPicker({
             className={styles.options}
           >
             {loading ? (
-              <p role="status" className={styles.message}>
-                Loading categories…
-              </p>
+              <ListSkeleton label="Loading categories" />
             ) : error ? (
               <p role="alert" className={styles.error}>
                 {error}

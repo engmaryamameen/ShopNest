@@ -10,6 +10,7 @@ interface Order {
   status: string;
   totalCents: number;
   createdAt: string;
+  checkoutEmail?: string | null;
   user?: { id: string; email: string };
   items: Array<{ productName: string; quantity: number }>;
 }
@@ -39,7 +40,7 @@ export default async function AdminOrdersPage({
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Orders</h1>
         <div className="flex gap-2">
-          {['', 'PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => (
+          {['', 'PENDING', 'CONFIRMED', 'READY_FOR_PICKUP', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => (
             <Link
               key={s || 'all'}
               href={s ? `?status=${s}` : '/admin/orders'}
@@ -49,7 +50,7 @@ export default async function AdminOrdersPage({
                   : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
               }`}
             >
-              {s || 'All'}
+              {s ? s.replaceAll('_', ' ') : 'All'}
             </Link>
           ))}
         </div>
@@ -77,14 +78,14 @@ export default async function AdminOrdersPage({
                   <td className="px-6 py-4 text-sm font-mono text-gray-600">
                     #{order.id.slice(0, 8).toUpperCase()}
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{order.user?.email ?? '—'}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{order.checkoutEmail ?? order.user?.email ?? '—'}</td>
                   <td className="px-6 py-4 text-sm text-gray-600">
                     {order.items.map((i) => `${i.productName} ×${i.quantity}`).join(', ')}
                   </td>
                   <td className="px-6 py-4 text-sm font-medium">{formatPrice(order.totalCents)}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100'}`}>
-                      {order.status}
+                      {order.status.replaceAll('_', ' ')}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-400">

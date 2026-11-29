@@ -1,4 +1,5 @@
 'use client';
+import { ListSkeleton, Skeleton, SkeletonStatus } from '@/components/ui/skeleton';
 import { SourceCategoryPicker } from './source-category-picker';
 import styles from './catalog-import-panel.module.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -786,9 +787,7 @@ export function CatalogImportPanel({
                           </label>
                         ))}
                         {!options && (
-                          <p role="status" className="text-sm text-gray-500">
-                            Loading vendors…
-                          </p>
+                          <ListSkeleton label="Loading vendors" count={2} />
                         )}
                         {options && !visibleVendors.length && (
                           <p className="text-sm text-gray-500">
@@ -1230,8 +1229,8 @@ export function CatalogImportPanel({
           </div>
           <div className={styles.summaryActions}>
             {!options && (
-              <p role={error ? 'alert' : 'status'} className="mb-3 text-xs text-gray-500">
-                {error ? 'Import options could not be loaded.' : 'Loading import options…'}
+              error ? <p role="alert" className="mb-3 text-xs text-gray-500">
+                Import options could not be loaded.
                 {error && (
                   <button
                     type="button"
@@ -1244,7 +1243,7 @@ export function CatalogImportPanel({
                     Try again
                   </button>
                 )}
-              </p>
+              </p> : <SkeletonStatus label="Loading import options" className="mb-3"><Skeleton className="h-4 w-40" /></SkeletonStatus>
             )}
             {step === 0 ? (
               <button

@@ -42,6 +42,7 @@ enum AuditAction {
 enum OrderStatus {
   PENDING
   CONFIRMED
+  READY_FOR_PICKUP
   SHIPPED
   DELIVERED
   CANCELLED
@@ -306,10 +307,44 @@ model Product {
   offers          VendorOffer[]
   reviews         Review[]
   wishlistedBy    Wishlist[]
+  contentAttributes ProductContentAttribute[]
 
   @@index([categoryId])
   @@index([brandId])
   @@index([publishStatus, createdAt])
+}
+
+/// Extensible descriptive content. Native reviews and seller offers remain separate.
+model ProductContentAttribute {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  groupName   String
+  label       String
+  value       Json
+  valueType   String
+  unit        String?
+  position    Int      @default(0)
+  source      String?
+  sourceKey   String?
+  sourceLabel String?
+  original    Json?
+  manuallyEdited Boolean @default(false)
+  hidden      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([productId, source, sourceKey])
+  @@index([productId, position])
+}
+
+/// Original metadata is retained for admin inspection, never exposed as storefront content.
+model ProductSourceRecord {
+  id        String @id @default(uuid()) @db.Uuid
+  sourceId  String @unique @db.Uuid
+  source    ProductSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  payload   Json
+  updatedAt DateTime @updatedAt
 }
 
 enum ReviewStatus {
@@ -491,6 +526,8 @@ model Vendor {
   orders       VendorOrder[]
   staffInvites VendorStaffInvite[]
   promotions   Promotion[]
+  deliveryAreas VendorDeliveryArea[]
+  pickupLocations VendorPickupLocation[]
 
   @@index([status])
 }
@@ -593,12 +630,52 @@ model VendorOffer {
   cartItems            CartItem[]
   orderItems           OrderItem[]
   inventoryAdjustments InventoryAdjustment[]
+  pickupStock PickupStock[]
 
   @@unique([vendorId, productId, variantId])
+  @@unique([id, vendorId])
   @@unique([vendorId, vendorSku])
   @@index([importRunId])
   @@index([productId, status])
   @@index([vendorId, status])
+}
+
+/// Explicitly configured delivery service for a vendor and postal code.
+model VendorDeliveryArea {
+  id String @id @default(uuid()) @db.Uuid
+  vendorId String @db.Uuid
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  postalCode String
+  feeCents Int
+  active Boolean @default(true)
+  @@unique([vendorId, postalCode])
+}
+
+model VendorPickupLocation {
+  id String @id @default(uuid()) @db.Uuid
+  vendorId String @db.Uuid
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name String
+  address String
+  openingHours String
+  latitude Float
+  longitude Float
+  active Boolean @default(true)
+  stock PickupStock[]
+  @@unique([id, vendorId])
+  @@index([vendorId, active])
+}
+
+/// Explicit availability at a pickup location; global stock is also checked.
+model PickupStock {
+  id String @id @default(uuid()) @db.Uuid
+  vendorId String @db.Uuid
+  locationId String @db.Uuid
+  location VendorPickupLocation @relation(fields: [locationId, vendorId], references: [id, vendorId], onDelete: Cascade)
+  vendorOfferId String @db.Uuid
+  vendorOffer VendorOffer @relation(fields: [vendorOfferId, vendorId], references: [id, vendorId], onDelete: Cascade)
+  quantity Int
+  @@unique([locationId, vendorOfferId])
 }
 
 /// Every VendorOffer.stockQuantity change is written alongside one of
@@ -642,6 +719,8 @@ model VendorOrder {
   /// at the Order level instead, so a vendor's own subtotal always
   /// reflects what they're actually owed.
   discountCents Int         @default(0)
+  fulfillmentSnapshot Json?
+  deliveryFeeCents Int @default(0)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -666,6 +745,7 @@ model ProductSource {
   lastSeenAt DateTime
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
+  record ProductSourceRecord?
 
   @@unique([source, externalId])
   @@unique([productId, source])
@@ -743,8 +823,9 @@ model CatalogImportRun {
 
 model Cart {
   id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @unique @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?  @unique @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestTokenHash String? @unique
   updatedAt DateTime @updatedAt
 
   /// Pre-checkout only — re-validated live, under lock, at checkout time.
@@ -775,8 +856,11 @@ model CartItem {
 
 model Order {
   id             String      @id @default(uuid()) @db.Uuid
-  userId         String      @db.Uuid
-  user           User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId         String?     @db.Uuid
+  user           User?       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  guestTokenHash String?
+  checkoutEmail  String?
+  checkoutDetails Json?
   /// Denormalized aggregate over this order's VendorOrders, not an
   /// independently-set value once vendorOrders exist — see VendorOrder's
   /// model doc and the aggregation invariant in DECISIONS.md.
@@ -806,8 +890,24 @@ model Order {
   promotionRedemption PromotionRedemption?
 
   @@unique([userId, idempotencyKey], name: "Order_userId_idempotencyKey_key")
+  @@unique([guestTokenHash, idempotencyKey], name: "Order_guestTokenHash_idempotencyKey_key")
+  @@index([checkoutEmail, userId])
   @@index([userId, createdAt])
   @@index([status])
+}
+
+/// Independent test-provider ledger, persisted even if order transaction rolls back.
+model TestPaymentOperation {
+  id String @id @default(uuid()) @db.Uuid
+  operationKey String @unique
+  requestFingerprint String?
+  kind String
+  amountCents Int
+  currency String
+  chargeRef String?
+  status String
+  providerRef String?
+  createdAt DateTime @default(now())
 }
 
 /// productName/productSlug/vendorName are point-in-time snapshots, not live

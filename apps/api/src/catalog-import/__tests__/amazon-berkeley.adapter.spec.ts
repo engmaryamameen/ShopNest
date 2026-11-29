@@ -24,6 +24,8 @@ describe('licensed Amazon Berkeley catalog', () => {
       main_image_id: 'front',
       other_image_id: ['front', 'side'],
       bullet_point: [{ language_tag: 'en_US', value: 'Leather upper' }],
+      item_dimensions: { length: { value: 25, unit: 'centimeters', normalized_value: { value: 9.84, unit: 'inches' } } },
+      item_weight: [{ value: 500, unit: 'grams', normalized_value: { value: 1.1, unit: 'pounds' } }],
     }));
     const files = {
       'images_metadata_images.csv.gz':
@@ -54,9 +56,9 @@ describe('licensed Amazon Berkeley catalog', () => {
       externalId: 'amazon.com:A1',
       name: 'Leather shoes',
       brand: 'Sample brand',
-      specifications: { Color: 'Blue' },
+      specifications: { Color: 'Blue', 'Item dimensions — length': '25 centimeters', 'Item weight': '500 grams' },
       imageCount: 2,
-      description: 'Leather upper',
+      description: 'Leather shoes',
     });
     expect(page.products[0].attribution?.license).toContain('CC BY 4.0');
     expect(page.products[0].imageUrls?.[0]).toContain('/images/original/ab/abcdef.jpg');

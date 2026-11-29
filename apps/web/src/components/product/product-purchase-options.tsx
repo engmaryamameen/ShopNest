@@ -1,22 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
+import { useState } from 'react';
 import type { ProductDetailResponse } from '@/lib/api-types';
 import { formatPrice } from '@/lib/format-price';
 import { AddToCartButton } from '@/components/shop/add-to-cart-button';
 export function ProductPurchaseOptions({ product }: { product: ProductDetailResponse }) {
-  const router = useRouter();
   const [variant, setVariant] = useState(product.variants?.length ? '' : null);
-  const [saved, setSaved] = useState(false),
-    [pending, setPending] = useState(false),
-    [error, setError] = useState('');
-  useEffect(() => {
-    api
-      .listWishlist()
-      .then((items) => setSaved(items.some((item) => item.id === product.id)))
-      .catch(() => {});
-  }, [product.id]);
   const offers = product.offers
     .filter((o) => !product.variants?.length || o.variantId === variant)
     .sort(
@@ -24,34 +12,39 @@ export function ProductPurchaseOptions({ product }: { product: ProductDetailResp
         Number(b.stockQuantity > 0) - Number(a.stockQuantity > 0) || a.priceCents - b.priceCents,
     );
   const best = offers[0];
-  async function wishlist() {
-    setPending(true);
-    setError('');
-    try {
-      if (saved) await api.removeFromWishlist(product.id);
-      else await api.addToWishlist(product.id);
-      setSaved(!saved);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401)
-        router.push(`/login?returnTo=${encodeURIComponent(`/products/${product.slug}`)}`, { scroll: false });
-      else setError((e as Error).message);
-    } finally {
-      setPending(false);
-    }
-  }
+  const currentPrice = best?.priceCents ?? product.priceCents;
+  const discount = best?.compareAtPriceCents && best.compareAtPriceCents > currentPrice
+    ? Math.round((1 - currentPrice / best.compareAtPriceCents) * 100) : 0;
   return (
-    <div className="my-5 space-y-4">
-      <p className="text-3xl font-bold text-gray-900">
-        {formatPrice(best?.priceCents ?? product.priceCents)}
-        {best?.compareAtPriceCents ? (
-          <span className="ml-3 text-lg font-normal text-gray-400 line-through">
-            {formatPrice(best.compareAtPriceCents)}
-          </span>
-        ) : null}
-      </p>
-      <p className="text-xs text-gray-500">
-        Includes applicable tax. Eligible coupon savings are calculated in your cart.
-      </p>
+    <div id="purchase-options" className="my-6 scroll-mt-32 space-y-4">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <p className="font-[family-name:var(--font-jakarta)] text-[32px] font-bold tracking-tight tabular-nums text-slate-950">
+          {!!product.variants?.length && !variant && <span className="mr-2 text-sm font-medium text-slate-500">From</span>}
+          {formatPrice(currentPrice)}
+        </p>
+        {!!discount && <><span className="text-base text-slate-400 line-through tabular-nums">{formatPrice(best!.compareAtPriceCents!)}</span><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1D5DF6]">{discount}% OFF</span></>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5 text-sm">
+        {best && best.stockQuantity > 0 && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-800"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50 motion-reduce:animate-none" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>In Stock · {best.stockQuantity} available</span>}
+        {best && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4 text-[#1D5DF6]"><path d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3Z" /><path d="m8 12 2.5 2.5L16 9" /></svg>Sold by {best.vendor.name}</span>}
+      </div>
+      <div className="w-full max-w-[520px]">
+          {!!product.variants?.length && !variant ? (
+            <button disabled className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-500">
+              Select a variant
+            </button>
+          ) : (
+            <AddToCartButton
+              name={product.name}
+              key={best?.id ?? 'none'}
+              offerId={best?.id ?? null}
+              stockQuantity={best?.stockQuantity ?? 0}
+              imageUrl={product.imageUrl}
+              vendorName={best?.vendor.name}
+              purchaseLayout
+            />
+          )}
+      </div>
       {!!product.variants?.length && (
         <label className="block text-sm font-medium">
           Choose a variant
@@ -70,41 +63,11 @@ export function ProductPurchaseOptions({ product }: { product: ProductDetailResp
           </select>
         </label>
       )}
-      <p className="text-sm text-gray-500">
-        {best
-          ? `${best.stockQuantity} in stock · sold by ${best.vendor.name}`
-          : product.variants?.length
+      {!best && <p className="text-sm text-gray-500">
+        {product.variants?.length
             ? 'Choose a variant to see availability.'
             : 'Currently unavailable'}
-      </p>
-      {!!product.variants?.length && !variant ? (
-        <button disabled className="w-full rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-500">
-          Select a variant
-        </button>
-      ) : (
-        <AddToCartButton
-          name={product.name}
-          key={best?.id ?? 'none'}
-          offerId={best?.id ?? null}
-          stockQuantity={best?.stockQuantity ?? 0}
-          imageUrl={product.imageUrl}
-          vendorName={best?.vendor.name}
-        />
-      )}
-      <button
-        type="button"
-        disabled={pending}
-        aria-pressed={saved}
-        onClick={wishlist}
-        className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-[#0077b6] disabled:opacity-50"
-      >
-        {saved ? 'Saved to wishlist' : 'Save to wishlist'}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      </p>}
     </div>
   );
 }

@@ -7,15 +7,16 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Prisma, OrderStatus, Role } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { CartService } from '../cart/cart.service';
+import { CartService, type CartOwner } from '../cart/cart.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment.types';
 import { CheckoutDto } from './dto/checkout.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { assertValidTransition } from './order-state-machine';
 import { PriceInput } from '../pricing/price-calculator';
+import { reserveFulfillment } from './checkout-fulfillment';
 
 interface LockedOffer extends Omit<PriceInput, 'quantity'> {
   id: string;
@@ -39,6 +40,7 @@ const ORDER_INCLUDE = {
 const STATUS_RANK: Record<Exclude<OrderStatus, 'CANCELLED'>, number> = {
   PENDING: 0,
   CONFIRMED: 1,
+  READY_FOR_PICKUP: 2,
   SHIPPED: 2,
   DELIVERED: 3,
 };
@@ -58,6 +60,8 @@ export function aggregateOrderStatus(vendorOrderStatuses: OrderStatus[]): OrderS
   if (vendorOrderStatuses.every((s) => s === OrderStatus.CANCELLED)) return OrderStatus.CANCELLED;
 
   const active = vendorOrderStatuses.filter((s) => s !== OrderStatus.CANCELLED);
+  // Mixed pickup and shipment progress cannot truthfully be called either.
+  if (!active.some(s => s === OrderStatus.PENDING || s === OrderStatus.CONFIRMED) && active.includes(OrderStatus.READY_FOR_PICKUP) && active.includes(OrderStatus.SHIPPED)) return OrderStatus.CONFIRMED;
   return active.reduce((min, s) => (STATUS_RANK[s] < STATUS_RANK[min] ? s : min), active[0]);
 }
 
@@ -70,9 +74,16 @@ export class OrdersService {
     @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
   ) {}
 
-  async checkout(userId: string, dto: CheckoutDto) {
+  async checkout(owner: CartOwner, dto: CheckoutDto, guestDetails?: { email: string; snapshot: Prisma.InputJsonValue }) {
+    const userId = typeof owner === 'string' ? owner : null;
+    if (!userId && !guestDetails) throw new BadRequestException('Guest checkout details are required');
+    if (dto.fulfillment && (!dto.contact || (dto.fulfillment.selections.some(s => s.method === 'DELIVERY') && !dto.contact.address?.trim())))
+      throw new BadRequestException('Contact details and a delivery address are required');
+    const where: Prisma.OrderWhereUniqueInput = userId
+      ? { Order_userId_idempotencyKey_key: { userId, idempotencyKey: dto.idempotencyKey } }
+      : { Order_guestTokenHash_idempotencyKey_key: { guestTokenHash: (owner as { guestTokenHash: string }).guestTokenHash, idempotencyKey: dto.idempotencyKey } };
     const existingOrder = await this.prisma.order.findUnique({
-      where: { Order_userId_idempotencyKey_key: { userId, idempotencyKey: dto.idempotencyKey } },
+      where,
       include: ORDER_INCLUDE,
     });
     if (existingOrder) return existingOrder;
@@ -80,18 +91,16 @@ export class OrdersService {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-          const cart = await this.cartService.lockCart(tx, userId);
+          const cart = await this.cartService.lockCart(tx, owner);
 
           const doubleCheck = await tx.order.findUnique({
-            where: {
-              Order_userId_idempotencyKey_key: { userId, idempotencyKey: dto.idempotencyKey },
-            },
+            where,
             include: ORDER_INCLUDE,
           });
           if (doubleCheck) return doubleCheck;
 
           const cartItems = await tx.cartItem.findMany({ where: { cartId: cart.id } });
-          const validItems = cartItems.filter((i) => i.vendorOfferId);
+          const validItems = cartItems.filter((i) => i.vendorOfferId).sort((a, b) => a.vendorOfferId!.localeCompare(b.vendorOfferId!));
           if (validItems.length === 0) throw new BadRequestException('Cart is empty');
 
           const offerIds = validItems.map((i) => i.vendorOfferId!);
@@ -151,6 +160,10 @@ export class OrdersService {
             byVendor.set(offer.vendorId, entry);
           }
 
+          const fulfillment = dto.fulfillment ? await reserveFulfillment(tx, dto.fulfillment, byVendor) : null;
+          const shippingCents = fulfillment ? [...fulfillment.values()].reduce((sum, entry) => sum + entry.feeCents, 0) : 0;
+
+          if (cart.appliedPromotionId && !userId) throw new BadRequestException('Discount codes are not available for guest checkout yet');
           const coupon = cart.appliedPromotionId
             ? await this.promotions.lockPromotion(tx, cart.appliedPromotionId)
             : null;
@@ -165,6 +178,7 @@ export class OrdersService {
           const discountCents = quote.automaticDiscountCents + quote.couponDiscountCents;
           let redemption: { promotionId: string; vendorOrderId?: string } | null = null;
           if (cart.appliedPromotionId) {
+            if (!userId) throw new BadRequestException('Discount codes are not available for guest checkout yet');
             const result = await this.promotions.validateAndReserve(
               tx,
               cart.appliedPromotionId,
@@ -184,9 +198,28 @@ export class OrdersService {
               throw new ConflictException('Promotion changed during checkout. Try again.');
             redemption = { promotionId: result.promotion.id, vendorOrderId: result.vendorOrderId };
           }
-          const totalCents = quote.totalCents;
+          const totalCents = quote.totalCents + shippingCents;
+          if (dto.expectedTotalCents !== undefined && dto.expectedTotalCents !== totalCents)
+            throw new ConflictException('Your order total changed. Review your cart and delivery options before trying again.');
           const orderId = randomUUID();
+          const ownerKey = typeof owner === 'string' ? `user:${owner}` : `guest:${owner.guestTokenHash}`;
+          const operationKey = `checkout:${createHash('sha256').update(JSON.stringify([ownerKey, dto.idempotencyKey])).digest('hex')}`;
+          // Bind a retry to the complete server-validated order, not just its total.
+          // Exclude generated order/vendor-order IDs, which change after rollback.
+          const requestFingerprint = createHash('sha256').update(JSON.stringify({
+            items: validItems.map(item => {
+              const offer = offerMap.get(item.vendorOfferId!)!;
+              return { offerId: offer.id, vendorId: offer.vendorId, quantity: item.quantity, productName: offer.productName, productSlug: offer.productSlug, vendorName: offer.vendorName, price: lineMap.get(offer.id) };
+            }).sort((a, b) => a.offerId.localeCompare(b.offerId)),
+            fulfillment: fulfillment ? [...fulfillment.entries()].sort(([a], [b]) => a.localeCompare(b)) : null,
+            contact: dto.contact ? { name: dto.contact.name, email: dto.contact.email, phone: dto.contact.phone, address: dto.contact.address ?? null } : null,
+            promotionId: cart.appliedPromotionId ?? null,
+            quote,
+            shippingCents,
+          })).digest('hex');
           const chargeResult = await this.payment.charge({
+            operationKey,
+            requestFingerprint,
             orderId,
             amountCents: totalCents,
             currency: 'USD',
@@ -196,11 +229,14 @@ export class OrdersService {
             data: {
               id: orderId,
               userId,
+              guestTokenHash: typeof owner === 'string' ? null : owner.guestTokenHash,
+              checkoutEmail: guestDetails?.email ?? dto.contact?.email,
+              checkoutDetails: guestDetails?.snapshot ?? (dto.contact ? JSON.parse(JSON.stringify(dto.contact)) : undefined),
               totalCents,
               subtotalCents: quote.subtotalCents,
               taxCents: quote.taxCents,
-              shippingCents: quote.shippingCents,
-              pricingSnapshot: JSON.parse(JSON.stringify(quote)),
+              shippingCents,
+              pricingSnapshot: JSON.parse(JSON.stringify({ ...quote, shippingCents, totalCents })),
               discountCents,
               currency: 'USD',
               idempotencyKey: dto.idempotencyKey,
@@ -225,6 +261,8 @@ export class OrdersService {
                 vendorId,
                 subtotalCents: vendorSubtotalCents,
                 discountCents: vendorDiscountCents,
+                fulfillmentSnapshot: fulfillment?.get(vendorId) ?? Prisma.JsonNull,
+                deliveryFeeCents: fulfillment?.get(vendorId)?.feeCents ?? 0,
               },
             });
 
@@ -276,6 +314,7 @@ export class OrdersService {
           }
 
           if (redemption) {
+            if (!userId) throw new BadRequestException('Guest promotion redemption is unavailable');
             await tx.promotionRedemption.create({
               data: {
                 promotionId: redemption.promotionId,
@@ -304,11 +343,33 @@ export class OrdersService {
   }
 
   async listMyOrders(userId: string) {
+    // An email entered at checkout is not proof of ownership. Only an
+    // authenticated account with a verified email may claim matching orders.
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerifiedAt: true } });
+    if (user?.emailVerifiedAt) {
+      await this.prisma.order.updateMany({
+        where: { userId: null, guestTokenHash: { not: null }, checkoutEmail: { equals: user.email, mode: 'insensitive' } },
+        data: { userId },
+      });
+    }
     return this.prisma.order.findMany({
       where: { userId },
       include: ORDER_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  /** A guest order can only be fetched with the high-entropy browser token.
+   * Return the same 404 for a missing or mismatched token and never return its digest. */
+  async getGuestOrder(orderId: string, tokenHash: string | undefined) {
+    if (!tokenHash) throw new NotFoundException('Order not found');
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, guestTokenHash: tokenHash },
+      include: ORDER_INCLUDE,
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    const { guestTokenHash: _guestTokenHash, idempotencyKey: _idempotencyKey, ...safeOrder } = order;
+    return safeOrder;
   }
 
   async getMyOrder(userId: string, orderId: string) {
@@ -360,8 +421,8 @@ export class OrdersService {
     role: Role,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const orderRows = await tx.$queryRaw<Array<{ id: string; userId: string }>>`
-        SELECT id, "userId" FROM "Order" WHERE id = ${orderId}::uuid FOR UPDATE
+      const orderRows = await tx.$queryRaw<Array<{ id: string; userId: string; totalCents: number; currency: string; paymentRef: string | null }>>`
+        SELECT id, "userId", "totalCents", currency, "paymentRef" FROM "Order" WHERE id = ${orderId}::uuid FOR UPDATE
       `;
       if (orderRows.length === 0) throw new NotFoundException('Order not found');
       const order = orderRows[0];
@@ -372,12 +433,29 @@ export class OrdersService {
 
       const vendorOrders = await tx.vendorOrder.findMany({
         where: { orderId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, fulfillmentSnapshot: true },
       });
       if (vendorOrders.length === 0) throw new NotFoundException('Order has no vendor fulfilments');
 
       for (const vo of vendorOrders) {
+        const snapshot = vo.fulfillmentSnapshot as { method?: string } | null;
+        if (snapshot?.method === 'PICKUP' && toStatus === OrderStatus.SHIPPED)
+          throw new BadRequestException('Pickup orders cannot be marked shipped');
         assertValidTransition(vo.status, toStatus, role);
+      }
+
+      // Checkout captures the full amount before fulfilment begins. A whole-order
+      // cancellation must refund that charge as well as restore inventory.
+      // Only the mock provider is configured; real providers will need durable,
+      // idempotent refund orchestration before they can be enabled.
+      if (toStatus === OrderStatus.CANCELLED && order.paymentRef) {
+        await this.payment.refund({
+          operationKey: `cancel:${orderId}`,
+          orderId,
+          amountCents: order.totalCents,
+          currency: order.currency,
+          chargeRef: order.paymentRef,
+        });
       }
 
       for (const vo of vendorOrders) {
@@ -397,12 +475,17 @@ export class OrdersService {
         // exactly once, with a matching InventoryAdjustment per item.
         if (toStatus === OrderStatus.CANCELLED) {
           const items = await tx.orderItem.findMany({ where: { vendorOrderId: vo.id } });
-          for (const item of items) {
+          for (const item of items.sort((a, b) => (a.vendorOfferId ?? '').localeCompare(b.vendorOfferId ?? ''))) {
             if (!item.vendorOfferId) continue;
+            const snapshot = vo.fulfillmentSnapshot as { method?: string; pickupLocationId?: string } | null;
             await tx.vendorOffer.update({
               where: { id: item.vendorOfferId },
               data: { stockQuantity: { increment: item.quantity } },
             });
+            if (snapshot?.method === 'PICKUP' && snapshot.pickupLocationId) {
+              const restored = await tx.pickupStock.updateMany({ where: { locationId: snapshot.pickupLocationId, vendorOfferId: item.vendorOfferId }, data: { quantity: { increment: item.quantity } } });
+              if (!restored.count) throw new ConflictException('Pickup stock record is missing; cancellation needs support');
+            }
             await tx.inventoryAdjustment.create({
               data: {
                 vendorOfferId: item.vendorOfferId,

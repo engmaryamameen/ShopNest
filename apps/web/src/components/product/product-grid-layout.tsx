@@ -14,29 +14,14 @@ export function ProductGridLayout({ children }: { children: ReactNode }) {
   );
 }
 
+export function ProductCardSkeleton() {
+  return <div aria-hidden="true" className="@container/card overflow-hidden rounded-xl border border-slate-200/70 bg-white p-3 pb-4">
+    <div className="aspect-square animate-pulse rounded-lg bg-slate-100 motion-reduce:animate-none @min-[200px]/card:aspect-auto @min-[200px]/card:h-[180px]" />
+    <div className="space-y-2 pt-3"><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><div className="h-5 w-full animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><div className="h-5 w-1/3 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /></div>
+    <div className="pt-5"><div className="h-11 animate-pulse rounded-lg bg-slate-100 motion-reduce:animate-none" /></div>
+  </div>;
+}
+
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
-  return (
-    <div role="status" aria-label="Loading products">
-      <ProductGridLayout>
-        {Array.from({ length: count }, (_, index) => (
-          <div
-            key={index}
-            className="@container/card overflow-hidden rounded-xl bg-white p-3 pb-4 border border-slate-200/70 shadow-none"
-          >
-            <div className="aspect-square @min-[200px]/card:aspect-auto @min-[200px]/card:h-[180px] animate-pulse bg-slate-100 motion-reduce:animate-none" />
-            <div className="pt-1.5">
-              <div className="h-4 w-2/3 rounded bg-slate-100" />
-              <div className="mt-2 h-6 rounded bg-slate-100" />
-              <div className="mt-2 h-5 w-2/3 rounded bg-slate-100" />
-              <div className="mt-2 h-5 w-1/3 rounded bg-slate-100" />
-            </div>
-            <div className="pt-5">
-              <div className="h-11 rounded-lg bg-slate-100" />
-            </div>
-          </div>
-        ))}
-      </ProductGridLayout>
-      <span className="sr-only">Loading products…</span>
-    </div>
-  );
+  return <div role="status" aria-label="Loading products"><ProductGridLayout>{Array.from({ length: count }, (_, index) => <ProductCardSkeleton key={index} />)}</ProductGridLayout><span className="sr-only">Loading products…</span></div>;
 }

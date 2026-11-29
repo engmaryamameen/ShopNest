@@ -1,5 +1,7 @@
 'use client';
 
+import { AuthFormSkeleton } from '@/components/ui/skeleton';
+
 import { Suspense, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
@@ -61,5 +63,5 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
-  return <Suspense fallback={<p role="status">Loading…</p>}><ResetPasswordForm /></Suspense>;
+  return <Suspense fallback={<AuthFormSkeleton />}><ResetPasswordForm /></Suspense>;
 }

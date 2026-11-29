@@ -1,5 +1,8 @@
 'use client';
 
+import { ProductContentEditor } from './product-content-editor';
+import { NewProductDetails, type NewProductDetail } from './new-product-details';
+
 import { useConfirmation } from '@/components/ui/confirmation-provider';
 
 import { useToast } from '@/components/ui/toast';
@@ -113,6 +116,7 @@ export function AdminProductList({
   const [brandId, setBrandId] = useState('');
   const [productType, setProductType] = useState('');
   const [specifications, setSpecifications] = useState<Array<{ name: string; value: string }>>([]);
+  const [newDetails, setNewDetails] = useState<NewProductDetail[]>([]);
   const [specificationsChanged, setSpecificationsChanged] = useState(false);
   const [loadedDetails, setLoadedDetails] = useState<ProductDetailResponse | null>(null);
   useEffect(() => {
@@ -148,6 +152,7 @@ export function AdminProductList({
     setBrandId('');
     setProductType('');
     setSpecifications([]);
+    setNewDetails([]);
     setSpecificationsChanged(false);
     setShowCreateForm(false);
     setEditingProduct(null);
@@ -161,6 +166,7 @@ export function AdminProductList({
     setBrandId(product.brand?.id ?? '');
     setProductType(product.productType ?? '');
     setSpecifications([]);
+    setNewDetails([]);
     setSpecificationsChanged(false);
     setEditingProduct(product);
     setPricing({
@@ -214,6 +220,10 @@ export function AdminProductList({
       setFormError('Please enter a product description of at least 10 characters.');
       return;
     }
+    if (!editingProduct && newDetails.some(detail => !detail.groupName.trim() || !detail.label.trim() || !detail.value.trim() || (detail.valueType === 'NUMBER' && !Number.isFinite(Number(detail.value))) || (detail.valueType === 'LIST' && detail.value.split(',').some(value => !value.trim())))) {
+      setFormError('Complete the group, label and value for each grouped detail, or remove it.');
+      return;
+    }
     startTransition(async () => {
       try {
         const { isActive, imageUrl, slug, ...fields } = form;
@@ -222,6 +232,7 @@ export function AdminProductList({
           ...pricing,
           brandId: brandId || null,
           productType,
+          ...(!editingProduct && newDetails.length ? { contentAttributes: newDetails.map((detail, position) => ({ groupName: detail.groupName, label: detail.label, valueType: detail.valueType, value: detail.valueType === 'NUMBER' ? Number(detail.value) : detail.valueType === 'BOOLEAN' ? detail.value === 'true' : detail.valueType === 'LIST' ? detail.value.split(',').map(value => value.trim()) : detail.value, unit: detail.unit || null, position })) } : {}),
           ...(specificationsChanged
             ? {
                 specifications: Object.fromEntries(
@@ -707,6 +718,8 @@ export function AdminProductList({
                     </section>
                   </div>
                 </div>
+                {!editingProduct && <NewProductDetails details={newDetails} onChange={setNewDetails} />}
+                {editingProduct && <ProductContentEditor key={editingProduct.id} productId={editingProduct.id} />}
                 {editingProduct && loadedDetails && (
                   <ProductVariantsEditor
                     key={editingProduct.id}

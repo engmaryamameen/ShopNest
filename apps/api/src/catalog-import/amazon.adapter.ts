@@ -1,3 +1,4 @@
+import { mapStructuredContent } from './structured-content';
 import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CatalogSourceAdapter, SupplierProduct, SourceCategory } from './catalog-source.adapter';
@@ -150,19 +151,20 @@ export class AmazonAdapter implements CatalogSourceAdapter {
         : {};
     const gtin = specifications.UPC || specifications.EAN;
     const imageUrls = [...photos.values()];
-    const features = strings(record.features);
     return {
       externalId: record.parent_asin,
       sourceCategoryIds: [record.main_category.replace(/ /g, '_')],
       audience: explicitAudience([specifications.Department, specifications.Gender, record.title].filter((value): value is string => typeof value === 'string')),
       name: record.title,
-      description: [...strings(record.description), ...features].join('\n\n') || record.title,
+      description: strings(record.description).join('\n\n') || record.title,
       categoryName: record.main_category,
       brand: specifications.Brand || (typeof record.brand === 'string' ? record.brand : undefined),
       imageUrls,
       imageUrl: imageUrls[0],
       imageCount: imageUrls.length,
       specifications,
+      sourceRecord: record,
+      contentAttributes: mapStructuredContent('amazon', record),
       gtin: normalizeGtin(gtin),
       productType: record.main_category,
       attribution: {

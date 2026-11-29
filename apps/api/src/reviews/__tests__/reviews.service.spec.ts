@@ -253,9 +253,9 @@ describe('ReviewsService', () => {
 
   describe('getMyEligibility', () => {
     it('is ineligible if the user already reviewed this product', async () => {
-      prisma.review.findUnique.mockResolvedValue({ id: 'existing-review' });
+      prisma.review.findUnique.mockResolvedValue({ id: 'existing-review', status: 'PUBLISHED' });
       const result = await service.getMyEligibility(USER_ID, 'slug');
-      expect(result).toEqual({ eligible: false, orderItemId: null });
+      expect(result).toEqual({ eligible: false, orderItemId: null, status: 'reviewed', reviewStatus: 'PUBLISHED' });
       expect(prisma.orderItem.findFirst).not.toHaveBeenCalled();
     });
 
@@ -263,14 +263,23 @@ describe('ReviewsService', () => {
       prisma.review.findUnique.mockResolvedValue(null);
       prisma.orderItem.findFirst.mockResolvedValue({ id: ORDER_ITEM_ID });
       const result = await service.getMyEligibility(USER_ID, 'slug');
-      expect(result).toEqual({ eligible: true, orderItemId: ORDER_ITEM_ID });
+      expect(result).toEqual({ eligible: true, orderItemId: ORDER_ITEM_ID, status: 'eligible' });
     });
 
     it('is ineligible when there is no delivered order item to review against', async () => {
       prisma.review.findUnique.mockResolvedValue(null);
       prisma.orderItem.findFirst.mockResolvedValue(null);
       const result = await service.getMyEligibility(USER_ID, 'slug');
-      expect(result).toEqual({ eligible: false, orderItemId: null });
+      expect(result).toEqual({ eligible: false, orderItemId: null, status: 'not_purchased' });
+    });
+
+    it('recognizes a purchase awaiting delivery', async () => {
+      prisma.review.findUnique.mockResolvedValue(null);
+      prisma.orderItem.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: ORDER_ITEM_ID, orderId: 'order-id', vendorOrder: { status: 'SHIPPED' } });
+      expect(await service.getMyEligibility(USER_ID, 'slug')).toEqual({ eligible: false, orderItemId: null, status: 'awaiting_delivery', orderId: 'order-id', fulfillmentStatus: 'SHIPPED' });
+      expect(prisma.orderItem.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ vendorOrder: { status: { notIn: ['CANCELLED', 'DELIVERED'] } } }),
+      }));
     });
   });
 

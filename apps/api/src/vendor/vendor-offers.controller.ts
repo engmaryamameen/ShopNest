@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, JwtPayload } from '../common/decorators/current-user.decorator';
 import { VendorOffersService } from './vendor-offers.service';
+import { CreateProductDto } from '../catalog/dto/create-product.dto';
 import { CreateVendorOfferDto } from './dto/create-vendor-offer.dto';
 import { UpdateVendorOfferDto } from './dto/update-vendor-offer.dto';
 import { AdjustInventoryDto } from './dto/adjust-inventory.dto';
@@ -27,6 +28,12 @@ export class VendorOffersController {
   @ApiOperation({ summary: "List the caller's vendor's offers" })
   list(@CurrentUser() user: JwtPayload) {
     return this.offers.list(user.sub);
+  }
+
+  @Post('products')
+  @ApiOperation({ summary: 'Submit a new product for administrator review' })
+  createProduct(@CurrentUser() user: JwtPayload, @Body() dto: CreateProductDto) {
+    return this.offers.createProduct(user.sub, dto);
   }
 
   @Post()

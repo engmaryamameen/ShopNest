@@ -34,14 +34,15 @@ export default async function VendorLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-emerald-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/vendor" className="text-xl font-bold">ShopNest for Vendors</Link>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-4 sm:gap-6">
+            <Link href="/vendor" className="shrink-0 text-xl font-bold">ShopNest for Vendors</Link>
             {isApproved && (
-              <nav className="flex gap-4 text-sm">
+              <nav aria-label="Vendor navigation" className="flex max-w-full gap-4 overflow-x-auto whitespace-nowrap pb-1 text-sm">
                 <Link href="/vendor" className="text-emerald-200 hover:text-white transition-colors">Dashboard</Link>
                 <Link href="/vendor/offers" className="text-emerald-200 hover:text-white transition-colors">Offers</Link>
                 <Link href="/vendor/orders" className="text-emerald-200 hover:text-white transition-colors">Orders</Link>
+                <Link href="/vendor/fulfillment" className="text-emerald-200 hover:text-white transition-colors">Fulfillment</Link>
                 <Link href="/vendor/returns" className="text-emerald-200 hover:text-white transition-colors">Returns</Link>
                 <Link href="/vendor/promotions" className="text-emerald-200 hover:text-white transition-colors">Promotions</Link>
                 <Link href="/vendor/staff" className="text-emerald-200 hover:text-white transition-colors">Staff</Link>

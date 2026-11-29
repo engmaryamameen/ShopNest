@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
+import type { CartItem } from '@/lib/api-types';
 import { useIsMutating } from '@tanstack/react-query';
 import { ArrowRightIcon, CloseIcon } from '@/assets/icons';
 import { ProductCartControl } from '@/components/product/product-cart-control';
@@ -24,9 +25,11 @@ import { CartFeedbackOffer } from './cart-feedback-offer';
 export function CartFeedbackDialog({
   feedback,
   onClose,
+  onOpenCart,
 }: {
   feedback: CartFeedback;
   onClose: () => void;
+  onOpenCart: () => void;
 }) {
   const { dialog, closing, close } = useCartFeedbackDialog(onClose);
   const position = useCartFeedbackPosition();
@@ -36,7 +39,8 @@ export function CartFeedbackDialog({
   const toast = useToast();
   const itemPending = useIsMutating(cartItemMutationFilter(feedback.offerId)) > 0;
   const cartPending = useIsMutating({ mutationKey: CART_ITEMS_MUTATION_KEY }) > 0;
-  const item = cart.data?.items.find((line) => line.vendorOfferId === feedback.offerId);
+  const [removingItem, setRemovingItem] = useState<CartItem | null>(null);
+  const item = cart.data?.items.find((line) => line.vendorOfferId === feedback.offerId) ?? removingItem;
   const updating = cartPending || cart.isFetching;
   const name = item ? getProductDisplayName(item.product.name) : feedback.preview ? getProductDisplayName(feedback.preview.name) : '';
   const imageUrl = item?.product.imageUrl ?? feedback.preview?.imageUrl ?? null;
@@ -67,10 +71,12 @@ export function CartFeedbackDialog({
 
   async function removeItem() {
     if (!item || itemPending || remove.isPending) return;
+    setRemovingItem(item);
     try {
       await remove.mutateAsync(item.vendorOfferId);
       close();
     } catch (error) {
+      setRemovingItem(null);
       toast({
         title: 'Product wasn’t removed',
         message: error instanceof ApiError ? error.message : 'Please try again.',
@@ -81,6 +87,8 @@ export function CartFeedbackDialog({
   return (
     <dialog
       ref={dialog}
+      data-cart-dialog="preview"
+      data-closing={closing || undefined}
       aria-labelledby="cart-feedback-title"
       aria-modal="true"
       style={position}
@@ -121,7 +129,7 @@ export function CartFeedbackDialog({
             <CloseIcon className="size-5" />
           </button>
         </header>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-3 sm:px-5">
+        <div className="h-[220px] min-h-0 shrink overflow-y-auto overscroll-contain px-4 pb-3 sm:px-5">
           {remove.isSuccess && !item ? (
             <p role="status" className="py-6 text-sm text-slate-500">Product removed from your cart.</p>
           ) : item || feedback.preview ? (
@@ -129,7 +137,7 @@ export function CartFeedbackDialog({
               aria-label="Updated product"
               className="rounded-xl border border-slate-200 p-3"
             >
-              <div className="flex items-start gap-3">
+              <div className="flex min-h-[88px] items-start gap-3">
                 <div className="relative size-[72px] shrink-0 rounded-lg bg-white">
                   <ProductPreviewImage src={imageUrl} alt={name} sizes="72px" />
                 </div>
@@ -143,7 +151,7 @@ export function CartFeedbackDialog({
                   )}
                 </div>
               </div>
-              {item && !feedback.pending && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              {item && !feedback.pending ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p aria-label="Product total" className="text-xl font-bold tabular-nums">
                   {updating ? (
                     <span className="text-sm font-normal text-slate-500">—</span>
@@ -156,13 +164,17 @@ export function CartFeedbackDialog({
                     name={name}
                     cartQuantity={item.quantity}
                     maxQuantity={maxQuantity}
-                    cartPending={itemPending}
+                    cartPending={itemPending || remove.isPending || !!removingItem}
                     unavailable={item.offerStatus !== 'ACTIVE' || maxQuantity < 1}
                     addToCart={() => {}}
                     setCartQuantity={(quantity) => void changeQuantity(quantity)}
                     removeFromCart={() => void removeItem()}
                   />
                 </div>
+              </div> : <div aria-label="Updating product in cart" role="status" className="mt-2 flex h-11 items-center justify-between gap-2">
+                <span className="sr-only">Updating product in cart</span>
+                <span aria-hidden="true" className="h-5 w-16 rounded bg-slate-100" />
+                <span aria-hidden="true" className="h-11 w-[188px] max-w-full rounded-lg border border-slate-200 bg-slate-50" />
               </div>}
             </section>
           ) : updating ? (
@@ -179,10 +191,10 @@ export function CartFeedbackDialog({
               </button>
             </div>
           )}
-          {!updating && !feedback.pending && item && (
-            <CartFeedbackOffer
-              line={pricing?.lines?.find((line) => line.id === item.vendorOfferId)}
-            />
+          {!feedback.pending && item && (
+            <div className={updating ? "invisible" : undefined}>
+              <CartFeedbackOffer line={pricing?.lines?.find((line) => line.id === item.vendorOfferId)} />
+            </div>
           )}
         </div>
         <footer className="shrink-0 border-t border-slate-100 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 sm:px-5">
@@ -198,19 +210,18 @@ export function CartFeedbackDialog({
                 {feedback.pending || updating ? '—' : total !== undefined ? formatPrice(total) : 'See cart'}
               </span>
             </div>
-            {!updating && savings > 0 && (
-              <p className="text-right text-xs text-emerald-700">
-                You save {formatPrice(savings)} on this cart
-              </p>
-            )}
+            <div className="min-h-4 text-right text-xs text-emerald-700">
+              {savings > 0 && <p className={updating ? 'invisible' : undefined}>You save {formatPrice(savings)} on this cart</p>}
+            </div>
           </div>
-          {feedback.pending ? <span aria-disabled="true" className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--shopnest-action)] px-4 py-2.5 text-sm font-semibold text-white opacity-60">Review cart and checkout <ArrowRightIcon className="size-4" /></span> : <Link
-            href="/cart"
-            onClick={onClose}
+          <button
+            type="button"
+            disabled={feedback.pending}
+            onClick={onOpenCart}
             className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--shopnest-action)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#006a9b] focus-visible:outline-none focus-visible:shadow-lg"
           >
             Review cart and checkout <ArrowRightIcon className="size-4" />
-          </Link>}
+          </button>
           <button
             type="button"
             onClick={close}

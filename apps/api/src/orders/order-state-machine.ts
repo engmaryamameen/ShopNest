@@ -19,6 +19,7 @@ import { BadRequestException } from '@nestjs/common';
 const ADMIN_ONLY_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [OrderStatus.CONFIRMED],
   [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+  [OrderStatus.READY_FOR_PICKUP]: [],
   [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED],
   [OrderStatus.DELIVERED]: [],
   [OrderStatus.CANCELLED]: [],
@@ -27,6 +28,7 @@ const ADMIN_ONLY_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 const CUSTOMER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [OrderStatus.CANCELLED],
   [OrderStatus.CONFIRMED]: [],
+  [OrderStatus.READY_FOR_PICKUP]: [],
   [OrderStatus.SHIPPED]: [],
   [OrderStatus.DELIVERED]: [],
   [OrderStatus.CANCELLED]: [],
@@ -39,7 +41,8 @@ const CUSTOMER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 // (arguably the customer's/carrier's event, not the seller's).
 const VENDOR_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [OrderStatus.CONFIRMED],
-  [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPED],
+  [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPED, OrderStatus.READY_FOR_PICKUP],
+  [OrderStatus.READY_FOR_PICKUP]: [],
   [OrderStatus.SHIPPED]: [],
   [OrderStatus.DELIVERED]: [],
   [OrderStatus.CANCELLED]: [],

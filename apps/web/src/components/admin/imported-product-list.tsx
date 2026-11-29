@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { useConfirmation } from '@/components/ui/confirmation-provider';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -270,8 +271,8 @@ export function ImportedProductList({
     >
       <AdminSearchFocus active={!!focusedId} clearHref="/admin/products" />
       <div className={styles.listHeading}>
-        <h2>{products.isLoading ? 'Loading catalog…' : `${data?.total ?? 0} products`}</h2>
-        {products.isFetching && !products.isLoading && <span role="status">Updating results…</span>}
+        <h2>{products.isLoading ? <span role="status" aria-label="Loading catalog"><Skeleton className="h-6 w-28" /></span> : `${data?.total ?? 0} products`}</h2>
+        {products.isFetching && !products.isLoading && <span role="status" className="sr-only">Updating results</span>}
       </div>
       <div className={styles.toolbar}>
         <div className={styles.search}>
@@ -512,9 +513,7 @@ export function ImportedProductList({
         view === 'grid' ? (
           <ProductGridSkeleton />
         ) : (
-          <div role="status" className={styles.empty}>
-            Loading products…
-          </div>
+          <ListSkeleton label="Loading products" count={6} />
         )
       ) : !data?.items.length ? (
         <div className={styles.empty}>

@@ -18,7 +18,7 @@ it('shows the deal and removes it at its actual deadline', () => {
   const deal = { id: 'a', name: 'Timed product', endsAt: '2026-11-28T10:00:05Z' } as LimitedTimeDealResponse;
   const { container } = render(<LimitedTimeDeals deals={[deal]} />);
   expect(screen.getByText('Timed product')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/limited-time-deals');
+  expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/shop?collection=limited');
   expect(container.querySelector('time')).toHaveAttribute('datetime', deal.endsAt);
   expect(screen.getByText('00h 00m 05s')).toBeInTheDocument();
   expect(container.querySelector('time')).toHaveClass('text-[#DC2626]');

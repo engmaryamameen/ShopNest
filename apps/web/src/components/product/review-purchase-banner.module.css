@@ -1,0 +1,48 @@
+.root {
+  container-type: inline-size;
+  margin-top: 1.25rem;
+}
+.banner {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #d9edf8;
+  border-radius: 1rem;
+  background: #f5fafd;
+}
+.eligible {
+  border-color: #1d5df666;
+  background: #eff6ff99;
+}
+.message {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.eligibleBadge, .transitBadge {
+  align-self: flex-end;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+.eligibleBadge { background: #e6f4ea; color: #137333; }
+.transitBadge { background: #fef7e0; color: #925000; }
+.action {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+@container (min-width: 520px) {
+  .banner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .actions { width: auto; }
+  .action { flex: none; width: 14rem; }
+}

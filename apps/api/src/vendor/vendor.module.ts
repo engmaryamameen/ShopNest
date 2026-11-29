@@ -16,6 +16,8 @@ import { VendorStaffController } from './vendor-staff.controller';
 import { VendorAnalyticsService } from './vendor-analytics.service';
 import { VendorPromotionsController } from './vendor-promotions.controller';
 import { VendorReturnsController } from './vendor-returns.controller';
+import { VendorFulfillmentService } from './vendor-fulfillment.service';
+import { VendorFulfillmentController } from './vendor-fulfillment.controller';
 
 @Module({
   imports: [MailModule, OrdersModule, CatalogModule, PromotionsModule, ReturnsModule],
@@ -27,6 +29,7 @@ import { VendorReturnsController } from './vendor-returns.controller';
     VendorStaffController,
     VendorPromotionsController,
     VendorReturnsController,
+    VendorFulfillmentController,
   ],
   providers: [
     VendorMembershipService,
@@ -35,6 +38,7 @@ import { VendorReturnsController } from './vendor-returns.controller';
     VendorOrdersService,
     VendorStaffService,
     VendorAnalyticsService,
+    VendorFulfillmentService,
   ],
   exports: [VendorMembershipService],
 })

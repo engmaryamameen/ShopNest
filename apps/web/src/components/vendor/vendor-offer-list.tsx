@@ -312,7 +312,7 @@ export function VendorOfferList({ offers }: { offers: VendorOfferResponse[] }) {
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[offer.status]}`}
                     >
-                      {offer.status}
+                      {offer.product?.publishStatus === 'DRAFT' ? 'Awaiting review' : offer.product?.publishStatus === 'ARCHIVED' ? 'Product unavailable' : offer.status}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -346,7 +346,7 @@ export function VendorOfferList({ offers }: { offers: VendorOfferResponse[] }) {
                     </button>
                     <button
                       onClick={() => toggleStatus(offer)}
-                      disabled={isPending}
+                      disabled={isPending || (offer.product?.publishStatus !== undefined && offer.product.publishStatus !== 'PUBLISHED')}
                       className="text-emerald-700 hover:text-emerald-800 text-sm font-medium disabled:opacity-50"
                     >
                       {offer.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}

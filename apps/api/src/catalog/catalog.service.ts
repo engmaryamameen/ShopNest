@@ -1,3 +1,5 @@
+import { normalizeProductContent } from './product-content.service';
+import { legacySpecificationLabel } from '../catalog-import/structured-content';
 import { CATEGORY_REDIRECTS, categoryRedirect } from './category-redirects';
 import { offerPricingData, validateOfferPricing } from '../pricing/offer-pricing.dto';
 import {
@@ -25,6 +27,8 @@ import { AdminProductQueryDto } from './dto/admin-product-query.dto';
 import { isDiscountedOffer, selectFeaturedOffers } from './select-featured-offers';
 import { rankRecentSubcategories } from './recent-subcategories';
 import { limitedOfferEndsAt } from './limited-time-deals';
+import { DiscoverProductsDto } from './dto/discover-products.dto';
+import { paginateDiscovery } from './discover-products';
 
 const CATEGORY_SELECT = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
 const CARD_VENDOR_SELECT = { id: true, name: true, slug: true, status: true } satisfies Prisma.VendorSelect;
@@ -272,7 +276,7 @@ export class CatalogService {
   // imported). Price/stock live exclusively on VendorOffer.
   // ---------------------------------------------------------------------------
 
-  async createProduct(dto: CreateProductDto) {
+  async createProduct(dto: CreateProductDto, vendorContext?: { vendorId: string; userId: string }) {
     try {
       validateOfferPricing(dto);
     } catch (e) {
@@ -284,7 +288,7 @@ export class CatalogService {
     if (dto.brandId) await this.ensureBrandExists(dto.brandId);
     const slug = dto.slug ?? this.slugify(dto.name);
     const resolved = await this.resolveUniqueSlug(slug, 'product');
-    const systemVendorId = await this.getSystemVendorId();
+    const systemVendorId = vendorContext?.vendorId ?? await this.getSystemVendorId();
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -296,12 +300,15 @@ export class CatalogService {
             categoryId: dto.categoryId,
             brandId: dto.brandId ?? null,
             productType: dto.productType,
+            ...(vendorContext ? { publishStatus: 'DRAFT' } : {}),
           },
         });
 
         const images = dto.imageUrls ?? (dto.imageUrl ? [dto.imageUrl] : []);
         if (dto.specifications)
           await writeProductSpecifications(tx, product.id, dto.specifications);
+        if (dto.contentAttributes?.length)
+          await tx.productContentAttribute.createMany({ data: dto.contentAttributes.map(detail => ({ ...normalizeProductContent(detail), productId: product.id })) });
         if (images.length)
           await tx.productMedia.createMany({
             data: images.map((url, position) => ({ productId: product.id, url, position })),
@@ -316,7 +323,7 @@ export class CatalogService {
             priceCents: dto.priceCents,
             compareAtPriceCents: dto.compareAtPriceCents ?? null,
             stockQuantity: dto.stockQuantity,
-            status: OfferStatus.ACTIVE,
+            status: vendorContext ? OfferStatus.DRAFT : OfferStatus.ACTIVE,
           },
         });
 
@@ -326,7 +333,8 @@ export class CatalogService {
               vendorOfferId: offer.id,
               delta: dto.stockQuantity,
               reason: 'CORRECTION',
-              reference: `admin-create:${product.id}`,
+              reference: `${vendorContext ? 'vendor' : 'admin'}-create:${product.id}`,
+              ...(vendorContext ? { actorUserId: vendorContext.userId } : {}),
             },
           });
         }
@@ -516,6 +524,91 @@ export class CatalogService {
       cursor = products[products.length - 1].id;
     }
     return { maxDiscountPercent: maxDiscountPercent || null };
+  }
+
+  async productFilterOptions() {
+    const vendors = await this.prisma.vendor.findMany({
+      where: { status: 'APPROVED', offers: { some: { status: 'ACTIVE', product: { publishStatus: 'PUBLISHED' } } } },
+      select: { name: true, slug: true },
+      orderBy: { name: 'asc' },
+    });
+    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+    let maxPriceCents = 0;
+    let cursor: string | undefined;
+    for (;;) {
+      const products = await this.prisma.product.findMany({
+        where: { publishStatus: 'PUBLISHED', offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED' } } } },
+        include: { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE },
+        orderBy: { id: 'asc' }, take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const product of await this.priceProducts(products, automatic)) {
+        for (const offer of product.offers) maxPriceCents = Math.max(maxPriceCents, offer.priceCents);
+      }
+      if (products.length < 200) break;
+      cursor = products[products.length - 1].id;
+    }
+    return { vendors, maxPriceCents };
+  }
+
+  async discoverProducts(query: DiscoverProductsDto) {
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice)
+      throw new BadRequestException('Minimum price cannot exceed maximum price');
+    const vendorSlugs = query.vendor?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
+    const categorySlugs = query.category?.split(',').map((slug) => slug.trim()).filter(Boolean) ?? [];
+    const categoryIds = categorySlugs.length ? [...new Set((await Promise.all(categorySlugs.map((slug) => this.resolveCategoryFilterIds(slug)))).flatMap((ids) => ids ?? []))] : null;
+    if (categoryIds && !categoryIds.length) return { items: [], total: 0, nextCursor: null };
+    const where: Prisma.ProductWhereInput = {
+      publishStatus: 'PUBLISHED',
+      offers: { some: { status: 'ACTIVE', vendor: { status: 'APPROVED', ...(vendorSlugs.length ? { slug: { in: vendorSlugs } } : {}) } } },
+      ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
+      ...(query.brand ? { brand: { slug: query.brand } } : {}),
+      ...(query.q?.trim() ? { OR: [
+        { name: { contains: query.q.trim(), mode: 'insensitive' } },
+        { description: { contains: query.q.trim(), mode: 'insensitive' } },
+        { brand: { name: { contains: query.q.trim(), mode: 'insensitive' } } },
+      ] } : {}),
+    };
+    const automatic = (await this.promotions?.activeAutomatic()) ?? [];
+    const sales = query.collection === 'best' || query.sort === 'best' ? await this.prisma.$queryRaw<Array<{ id: string; units: number }>>`
+      SELECT o."productId" AS id, SUM(i.quantity)::integer AS units FROM "OrderItem" i
+      JOIN "VendorOrder" vo ON vo.id = i."vendorOrderId"
+      JOIN "VendorOffer" o ON o.id = i."vendorOfferId"
+      WHERE vo.status = 'DELIVERED' AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" r WHERE r."orderItemId" = i.id AND r.status = 'REFUNDED')
+      GROUP BY o."productId"
+    ` : [];
+    const soldUnits = new Map(sales.map((sale) => [sale.id, sale.units]));
+    const candidates: Array<ReturnType<typeof this.toProductCard> & { soldUnits: number }> = [];
+    const now = new Date();
+    let cursor: string | undefined;
+    for (;;) {
+      const rows = await this.prisma.product.findMany({
+        where, include: { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE },
+        orderBy: { id: 'asc' }, take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      const filtered = vendorSlugs.length ? rows.map((row) => ({ ...row, offers: row.offers.filter((offer) => vendorSlugs.includes(offer.vendor.slug)) })) : rows;
+      const priced = await this.priceProducts(filtered, automatic);
+      for (let index = 0; index < priced.length; index++) {
+        const row = priced[index];
+        const card = this.toProductCard(row);
+        if (!card.offerId || (query.inStock === 'true' && card.stockQuantity < 1) ||
+          ((query.discounted === 'true' || query.collection === 'specials' || query.collection === 'limited') && !isDiscountedOffer(card)) ||
+          (query.collection === 'best' && (!soldUnits.has(card.id) || !card.imageUrl || card.stockQuantity < 1)) ||
+          (query.minPrice !== undefined && card.priceCents < query.minPrice) ||
+          (query.maxPrice !== undefined && card.priceCents > query.maxPrice) ||
+          (query.minRating !== undefined && (!card.ratingCount || card.ratingAverage < query.minRating))) continue;
+        if (query.collection === 'limited') {
+          const offer = filtered[index].offers.find((entry) => entry.id === card.offerId);
+          if (!offer || !card.imageUrl || !limitedOfferEndsAt({ ...offer, productId: row.id, categoryId: row.categoryId, brandId: row.brandId, productType: row.productType, quantity: 1 }, automatic, now)) continue;
+        }
+        candidates.push({ ...card, soldUnits: soldUnits.get(card.id) ?? 0 });
+      }
+      if (rows.length < 200) break;
+      cursor = rows[rows.length - 1].id;
+    }
+    const page = paginateDiscovery(candidates, { ...query, sort: query.sort ?? (query.collection === 'best' ? 'best' : 'newest') });
+    return { ...page, items: await this.withOfferSales(page.items) };
   }
 
   async listProducts(query: ProductQueryDto) {
@@ -724,6 +817,7 @@ export class CatalogService {
         attributeValues: {
           include: { attributeDefinition: { select: { name: true, slug: true } } },
         },
+        contentAttributes: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
         variants: {
           orderBy: { position: 'asc' },
           include: {
@@ -947,8 +1041,23 @@ export class CatalogService {
             });
         }
 
-        if (dto.specifications !== undefined)
+        if (dto.specifications !== undefined) {
+          // The original editor still manages legacy specifications. Reflect its
+          // actual edits in the structured representation so source data cannot
+          // hide an administrator's changes on the product page.
+          const previous = await tx.productAttributeValue.findMany({ where: { productId: id }, include: { attributeDefinition: { select: { name: true } } } });
+          const structured = await tx.productContentAttribute.findMany({ where: { productId: id } });
+          const updated = new Map(Object.entries(dto.specifications).map(([name, value]) => [name.trim().toLowerCase(), value.trim()]));
+          for (const old of previous) {
+            const name = old.attributeDefinition.name.trim().toLowerCase();
+            const next = updated.get(name);
+            if (next === old.value.trim()) continue;
+            for (const attribute of structured.filter(item => legacySpecificationLabel(item).trim().toLowerCase() === name)) {
+              await tx.productContentAttribute.update({ where: { id: attribute.id }, data: next ? { value: next, valueType: 'TEXT', unit: null, manuallyEdited: true, hidden: false } : { manuallyEdited: true, hidden: true } });
+            }
+          }
           await writeProductSpecifications(tx, id, dto.specifications, true);
+        }
 
         if (
           dto.priceCents !== undefined ||
@@ -1233,6 +1342,7 @@ export class CatalogService {
     brand: { id: string; name: string; slug: string } | null;
     media: Array<{ url: string; position: number; altText: string | null }>;
     attributeValues?: Array<{ value: string; attributeDefinition: { name: string; slug: string } }>;
+    contentAttributes?: Array<{ id: string; groupName: string; label: string; sourceLabel: string | null; source: string | null; sourceKey: string | null; value: Prisma.JsonValue; valueType: string; unit: string | null; position: number; hidden: boolean }>;
     sources?: Array<{ attribution: Prisma.JsonValue }>;
     variants?: Array<{
       id: string;
@@ -1268,11 +1378,12 @@ export class CatalogService {
       imageUrl: product.media[0]?.url ?? null,
       ratingAverage: product.ratingAverage,
       ratingCount: product.ratingCount,
-      attributes: (product.attributeValues ?? []).map((v) => ({
+      attributes: (product.attributeValues ?? []).filter(v => !(product.contentAttributes ?? []).some(a => legacySpecificationLabel(a).toLowerCase() === v.attributeDefinition.name.toLowerCase())).map((v) => ({
         name: v.attributeDefinition.name,
         slug: v.attributeDefinition.slug,
         value: v.value,
       })),
+      contentAttributes: (product.contentAttributes ?? []).filter(attribute => !attribute.hidden).map(({ id, groupName, label, value, valueType, unit, position }) => ({ id, groupName, label, value, valueType, unit, position })),
       sourceAttributions: (product.sources ?? []).flatMap((source) =>
         source.attribution ? [source.attribution] : [],
       ),
@@ -1318,6 +1429,8 @@ export class CatalogService {
         category: { select: CATEGORY_SELECT },
         brand: { select: BRAND_SELECT },
         media: { orderBy: { position: 'asc' } },
+        contentAttributes: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
+        attributeValues: { include: { attributeDefinition: { select: { name: true, slug: true } } } },
         offers: {
           where: { status: OfferStatus.ACTIVE },
           include: { vendor: { select: CARD_VENDOR_SELECT } },

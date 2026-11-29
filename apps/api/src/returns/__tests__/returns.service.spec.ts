@@ -36,6 +36,7 @@ function makeReturnRequest(overrides: Partial<Record<string, unknown>> = {}) {
 
 function makeTxMock() {
   return {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: RETURN_ID }]),
     returnRequest: { findUnique: jest.fn(), update: jest.fn().mockResolvedValue(makeReturnRequest()) },
     vendorOffer: { update: jest.fn() },
     inventoryAdjustment: { create: jest.fn() },

@@ -16,6 +16,10 @@ export function useCartFeedbackDialog(onClose: () => void) {
 
   function close() {
     if (timer.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onClose();
+      return;
+    }
     setClosing(true);
     timer.current = setTimeout(onClose, 180);
   }

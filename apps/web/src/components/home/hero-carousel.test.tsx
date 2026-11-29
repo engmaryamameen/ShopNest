@@ -109,7 +109,7 @@ it('navigates collections with their own links and keeps category promotions sep
 it('shows the current category saving and removes the claim when the discount ends', async () => {
   const client = renderHero(37);
   expect(screen.getByRole('heading', { name: 'Up to 37% off!' })).toBeInTheDocument();
-  expect(screen.getByText('Discover the latest deals –')).toBeInTheDocument();
+  expect(screen.getByText('On selected items. Explore current offers.')).toBeInTheDocument();
   jest.mocked(api.categoryPromotion).mockResolvedValue({ maxDiscountPercent: null });
   await act(async () => {
     await client.invalidateQueries({ queryKey: heroQueryKeys.promotion('fashion') });

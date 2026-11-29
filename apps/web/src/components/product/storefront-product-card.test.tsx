@@ -87,7 +87,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   jest.mocked(api.getCart).mockResolvedValue({
     id: 'cart',
-    userId: 'customer',
+    userId: null,
     updatedAt: '',
     items: [],
     appliedPromotion: null,
@@ -114,12 +114,23 @@ it('keeps cart actions visible and submits the existing offer ID without navigat
   expect(within(purchaseButton).queryByText('$15.99')).not.toBeInTheDocument();
   expect(purchaseButton).toHaveAccessibleDescription('$15.99');
   expect(screen.getAllByText('$15.99')).toHaveLength(1);
+  await waitFor(() => expect(purchaseButton).toBeEnabled());
   fireEvent.click(purchaseButton);
   await waitFor(() =>
     expect(api.upsertCartItem).toHaveBeenCalledWith({ vendorOfferId: 'offer-id', quantity: 1 }),
   );
-  expect(await screen.findByText('Added to cart')).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: /Your cart|Added to cart/ })).toBeInTheDocument();
   expect(mockPush).not.toHaveBeenCalled();
+});
+it('shows quantities for other offers without changing the wrong selection', async () => {
+  const alternative = { id: 'line', vendorOfferId: 'other-offer', quantity: 2, addedAt: '', updatedAt: '', priceCents: 1599, stockQuantity: 3, offerStatus: 'ACTIVE' as const, vendor: { id: 'seller', name: 'Seller', slug: 'seller' }, product: { id: product.id, name: product.name, slug: product.slug, imageUrl: null }, variantLabel: 'Large' };
+  const cart = { id: 'cart', userId: null, updatedAt: '', items: [alternative], appliedPromotion: null, maxQuantityPerProduct: 10 };
+  jest.mocked(api.getCart).mockResolvedValue(cart);
+  client.setQueryData(CART_QUERY_KEY, cart);
+  setup(<CartFeedbackProvider><StorefrontProductCard product={product} /></CartFeedbackProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: '2 in cart · View cart' }));
+  expect(await screen.findByRole('dialog', { name: 'Your cart' })).toBeInTheDocument();
+  expect(api.upsertCartItem).not.toHaveBeenCalled();
 });
 it.each([{ stockQuantity: 0 }, { offerId: null }])(
   'prevents purchases for unavailable products: %j',
@@ -132,6 +143,7 @@ it.each([{ stockQuantity: 0 }, { offerId: null }])(
 it('redirects an unauthenticated cart action to login with the existing return route', async () => {
   jest.mocked(api.upsertCartItem).mockRejectedValue(new ApiError(401, 'Sign in'));
   setup();
+  await waitFor(() => expect(screen.getByRole('button', { name: /to cart/ })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: /to cart/ }));
   await waitFor(() =>
     expect(mockPush).toHaveBeenCalledWith('/login?returnTo=%2Fproducts%2Fpearl', { scroll: false }),
@@ -140,6 +152,7 @@ it('redirects an unauthenticated cart action to login with the existing return r
 it('announces a failed cart operation without altering the card height or route', async () => {
   jest.mocked(api.upsertCartItem).mockRejectedValue(new ApiError(409, 'Stock changed'));
   setup();
+  await waitFor(() => expect(screen.getByRole('button', { name: /to cart/ })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: /to cart/ }));
   expect(await screen.findByText('Stock changed')).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole('button', { name: /to cart/ })).toBeEnabled());
@@ -164,6 +177,7 @@ it('disables repeat cart submissions while the original request is pending', asy
     }),
   );
   setup();
+  await waitFor(() => expect(screen.getByRole('button', { name: /to cart/ })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: /to cart/ }));
   expect(screen.getByRole('button', { name: /to cart/ })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: /to cart/ }));

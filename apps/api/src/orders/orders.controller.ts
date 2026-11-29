@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Post,
@@ -32,6 +33,8 @@ export class OrdersController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Checkout — atomically create order from cart (idempotent)' })
   checkout(@CurrentUser() user: JwtPayload, @Body() dto: CheckoutDto) {
+    if (!dto.contact || !dto.fulfillment || dto.expectedTotalCents == null)
+      throw new BadRequestException('Contact, fulfillment and reviewed total are required');
     return this.orders.checkout(user.sub, dto);
   }
 

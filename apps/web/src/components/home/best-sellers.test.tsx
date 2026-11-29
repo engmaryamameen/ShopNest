@@ -17,7 +17,7 @@ it('shows the ranked products in shared product cards with the all-best-sellers 
   const products = Array.from({ length: 6 }, (_, index) => ({ id: `p${index}`, name: `Product ${index}`, slug: `product-${index}`, priceCents: 1000 + index, stockQuantity: 1 }));
   render(<BestSellers products={products} />);
   expect(screen.getAllByRole('link', { name: /^Product/ }).map((link) => link.getAttribute('href'))).toEqual(products.map((product) => `/products/${product.slug}`));
-  expect(screen.getByRole('link', { name: 'View all best selling products' })).toHaveAttribute('href', '/best-sellers');
+  expect(screen.getByRole('link', { name: 'View all best selling products' })).toHaveAttribute('href', '/shop?collection=best');
   expect(screen.getByRole('button', { name: 'Next products' })).toBeInTheDocument();
 });
 

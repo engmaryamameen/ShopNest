@@ -45,8 +45,11 @@ const mockCartItem = (vendorOfferId: string, quantity = 2) => ({
 
 function makePrismaMock() {
   return {
+    user: { findUnique: jest.fn() },
     order: {
+      updateMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -83,7 +86,9 @@ function makePaymentProviderMock() {
  * touches — individual tests override just the calls they care about. */
 function makeCheckoutTxMock() {
   return {
+    user: { findUnique: jest.fn() },
     order: {
+      updateMany: jest.fn(),
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: ORDER_ID }),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ id: ORDER_ID, items: [], statusHistory: [], vendorOrders: [] }),
@@ -111,6 +116,12 @@ describe('aggregateOrderStatus', () => {
 
   it('is not CANCELLED when only some vendor orders are cancelled — a partial cancellation is not a full one', () => {
     expect(aggregateOrderStatus([OrderStatus.CANCELLED, OrderStatus.SHIPPED])).toBe(OrderStatus.SHIPPED);
+  });
+
+  it('does not label mixed pickup and delivery as wholly shipped or ready', () => {
+    expect(aggregateOrderStatus([OrderStatus.READY_FOR_PICKUP, OrderStatus.SHIPPED])).toBe(OrderStatus.CONFIRMED);
+    expect(aggregateOrderStatus([OrderStatus.READY_FOR_PICKUP, OrderStatus.SHIPPED, OrderStatus.PENDING])).toBe(OrderStatus.PENDING);
+    expect(aggregateOrderStatus([OrderStatus.READY_FOR_PICKUP, OrderStatus.DELIVERED])).toBe(OrderStatus.READY_FOR_PICKUP);
   });
 
   it('is the least-progressed status among the still-active vendor orders', () => {
@@ -146,7 +157,73 @@ describe('OrdersService', () => {
     service = module.get<OrdersService>(OrdersService);
   });
 
+  describe('guest order access', () => {
+    it('looks up the order using both its id and the guest token digest, without returning the digest', async () => {
+      prisma.order.findFirst.mockResolvedValue({ id: ORDER_ID, guestTokenHash: 'digest', idempotencyKey: IDEMPOTENCY_KEY, checkoutEmail: 'guest@example.test' });
+      const result = await service.getGuestOrder(ORDER_ID, 'digest');
+      expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: ORDER_ID, guestTokenHash: 'digest' } }));
+      expect(result).toEqual({ id: ORDER_ID, checkoutEmail: 'guest@example.test' });
+    });
+
+    it('does not query for a missing token and returns the same not-found response for a mismatch', async () => {
+      await expect(service.getGuestOrder(ORDER_ID, undefined)).rejects.toThrow(NotFoundException);
+      expect(prisma.order.findFirst).not.toHaveBeenCalled();
+      prisma.order.findFirst.mockResolvedValue(null);
+      await expect(service.getGuestOrder(ORDER_ID, 'other-digest')).rejects.toThrow(NotFoundException);
+    });
+  });
+
   describe('checkout idempotency', () => {
+    it('does not charge when the authoritative total differs from the amount reviewed', async () => {
+      const tx = makeCheckoutTxMock();
+      tx.cartItem.findMany.mockResolvedValue([mockCartItem(OFFER_ID_A, 1)]);
+      tx.$queryRaw.mockResolvedValueOnce([mockOffer(OFFER_ID_A)]).mockResolvedValueOnce([{ feeCents: 350 }]);
+      prisma.order.findUnique.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      await expect(service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, expectedTotalCents: 1200, contact: { name: 'A', email: 'a@example.test', phone: '123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } })).rejects.toThrow('Your order total changed');
+      expect(paymentProvider.charge).not.toHaveBeenCalled();
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+    it('charges the configured delivery fee and stores it with the seller fulfillment', async () => {
+      const tx = makeCheckoutTxMock();
+      tx.cartItem.findMany.mockResolvedValue([mockCartItem(OFFER_ID_A, 1)]);
+      tx.$queryRaw.mockResolvedValueOnce([mockOffer(OFFER_ID_A)]).mockResolvedValueOnce([{ feeCents: 350 }]);
+      prisma.order.findUnique.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      await service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, contact: { name: 'A', email: 'a@example.test', phone: '123', address: 'Street' }, fulfillment: { postalCode: '12345', selections: [{ vendorId: VENDOR_ID_1, method: 'DELIVERY' }] } });
+      expect(paymentProvider.charge).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 1350 }));
+      expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ shippingCents: 350, totalCents: 1350 }) }));
+      expect(tx.vendorOrder.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ deliveryFeeCents: 350, fulfillmentSnapshot: { method: 'DELIVERY', postalCode: '12345', feeCents: 350 } }) }));
+    });
+
+    it('creates a guest-owned order with the checkout snapshot and locks the guest cart', async () => {
+      const owner = { guestTokenHash: 'guest-digest' };
+      const details = { email: 'guest@example.test', snapshot: { name: 'Guest', address: 'Test address' } };
+      const tx = makeCheckoutTxMock();
+      tx.cartItem.findMany.mockResolvedValue([mockCartItem(OFFER_ID_A, 1)]);
+      tx.$queryRaw.mockResolvedValue([mockOffer(OFFER_ID_A)]);
+      prisma.order.findUnique.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      await service.checkout(owner, { idempotencyKey: IDEMPOTENCY_KEY }, details);
+      expect(cartService.lockCart).toHaveBeenCalledWith(tx, owner);
+      expect(prisma.order.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { Order_guestTokenHash_idempotencyKey_key: { guestTokenHash: 'guest-digest', idempotencyKey: IDEMPOTENCY_KEY } } }));
+      expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ userId: null, guestTokenHash: 'guest-digest', checkoutEmail: details.email, checkoutDetails: details.snapshot }) }));
+      expect(tx.cartItem.deleteMany).toHaveBeenCalled();
+    });
+
+    it('requires a guest snapshot and does not accept an account-bound coupon on a guest cart', async () => {
+      const owner = { guestTokenHash: 'guest-digest' };
+      await expect(service.checkout(owner, { idempotencyKey: IDEMPOTENCY_KEY })).rejects.toThrow(BadRequestException);
+      const tx = makeCheckoutTxMock();
+      tx.cartItem.findMany.mockResolvedValue([mockCartItem(OFFER_ID_A, 1)]);
+      tx.$queryRaw.mockResolvedValue([mockOffer(OFFER_ID_A)]);
+      cartService.lockCart.mockResolvedValue({ id: 'cart-id', appliedPromotionId: 'promo-1' });
+      prisma.order.findUnique.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      await expect(service.checkout(owner, { idempotencyKey: IDEMPOTENCY_KEY }, { email: 'guest@example.test', snapshot: {} })).rejects.toThrow('Discount codes are not available for guest checkout yet');
+      expect(paymentProvider.charge).not.toHaveBeenCalled();
+    });
+
     it('returns existing order if idempotency key already used (pre-check)', async () => {
       const existingOrder = { id: ORDER_ID, status: OrderStatus.PENDING };
       prisma.order.findUnique.mockResolvedValue(existingOrder);
@@ -439,10 +516,26 @@ describe('OrdersService', () => {
   });
 
   describe('order state transitions', () => {
+    it('restores pickup and global inventory on a successful cancellation', async () => {
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: ORDER_ID, userId: USER_ID, totalCents: 1500, currency: 'USD', paymentRef: 'mock-charge' }]),
+        vendorOrder: { findMany: jest.fn().mockResolvedValueOnce([{ id: 'vo-1', status: OrderStatus.PENDING, fulfillmentSnapshot: { method: 'PICKUP', pickupLocationId: 'location' } }]).mockResolvedValueOnce([{ status: OrderStatus.CANCELLED }]), update: jest.fn() },
+        orderStatusHistory: { create: jest.fn() },
+        orderItem: { findMany: jest.fn().mockResolvedValue([{ vendorOfferId: OFFER_ID_A, quantity: 3 }]) },
+        pickupStock: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        vendorOffer: { update: jest.fn() }, inventoryAdjustment: { create: jest.fn() },
+        order: { update: jest.fn().mockResolvedValue({ id: ORDER_ID, status: OrderStatus.CANCELLED }) },
+      };
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      await service.cancelMyOrder(USER_ID, ORDER_ID);
+      expect(tx.pickupStock.updateMany).toHaveBeenCalledWith({ where: { locationId: 'location', vendorOfferId: OFFER_ID_A }, data: { quantity: { increment: 3 } } });
+      expect(tx.vendorOffer.update).toHaveBeenCalledWith({ where: { id: OFFER_ID_A }, data: { stockQuantity: { increment: 3 } } });
+    });
+
     it('customer can cancel a PENDING order', async () => {
       prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
         const tx = {
-          $queryRaw: jest.fn().mockResolvedValue([{ id: ORDER_ID, userId: USER_ID }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: ORDER_ID, userId: USER_ID, totalCents: 1500, currency: 'USD', paymentRef: 'mock-charge' }]),
           vendorOrder: {
             findMany: jest
               .fn()
@@ -461,6 +554,19 @@ describe('OrdersService', () => {
 
       const result = await service.cancelMyOrder(USER_ID, ORDER_ID);
       expect((result as { status: OrderStatus }).status).toBe(OrderStatus.CANCELLED);
+      expect(paymentProvider.refund).toHaveBeenCalledWith({ operationKey: `cancel:${ORDER_ID}`, orderId: ORDER_ID, amountCents: 1500, currency: 'USD', chargeRef: 'mock-charge' });
+    });
+
+    it('does not change fulfilment or inventory if the cancellation refund fails', async () => {
+      const update = jest.fn();
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: ORDER_ID, userId: USER_ID, totalCents: 1500, currency: 'USD', paymentRef: 'mock-charge' }]),
+        vendorOrder: { findMany: jest.fn().mockResolvedValue([{ id: 'vo-1', status: OrderStatus.PENDING }]), update },
+      };
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(tx));
+      paymentProvider.refund.mockRejectedValueOnce(new Error('Refund failed'));
+      await expect(service.cancelMyOrder(USER_ID, ORDER_ID)).rejects.toThrow('Refund failed');
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('customer cannot cancel a CONFIRMED order', async () => {
@@ -520,6 +626,25 @@ describe('OrdersService', () => {
       await service.cancelMyOrder(USER_ID, ORDER_ID);
       expect(offerUpdated).toBe(true);
       expect(adjustmentCreated).toBe(true);
+    });
+  });
+
+  describe('verified guest order association', () => {
+    it('claims matching guest orders only for a verified account', async () => {
+      prisma.user.findUnique.mockResolvedValue({ email: 'Shopper@example.test', emailVerifiedAt: new Date() });
+      prisma.order.updateMany.mockResolvedValue({ count: 1 });
+      prisma.order.findMany.mockResolvedValue([]);
+      await service.listMyOrders(USER_ID);
+      expect(prisma.order.updateMany).toHaveBeenCalledWith({
+        where: { userId: null, guestTokenHash: { not: null }, checkoutEmail: { equals: 'Shopper@example.test', mode: 'insensitive' } },
+        data: { userId: USER_ID },
+      });
+    });
+    it('never claims an order for an unverified email', async () => {
+      prisma.user.findUnique.mockResolvedValue({ email: 'Shopper@example.test', emailVerifiedAt: null });
+      prisma.order.findMany.mockResolvedValue([]);
+      await service.listMyOrders(USER_ID);
+      expect(prisma.order.updateMany).not.toHaveBeenCalled();
     });
   });
 

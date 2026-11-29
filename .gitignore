@@ -5,6 +5,7 @@ node_modules/
 # Build outputs
 dist/
 .next/
+.next-*/
 out/
 
 # Environment files

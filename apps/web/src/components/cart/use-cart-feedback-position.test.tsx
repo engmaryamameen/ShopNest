@@ -3,7 +3,7 @@ import { useCartFeedbackPosition } from './use-cart-feedback-position';
 import { CartLink } from '@/components/shop/nav/cart-link';
 
 it('anchors below the cart and recalculates the available height when the header moves', () => {
-  render(<CartLink count={0} />);
+  render(<CartLink count={0} onOpen={() => {}} />);
   const anchor = document.querySelector('[data-cart-preview-anchor]')!;
   const bounds = jest.spyOn(anchor, 'getBoundingClientRect');
   bounds.mockReturnValue({ bottom: 100, right: window.innerWidth - 24 } as DOMRect);

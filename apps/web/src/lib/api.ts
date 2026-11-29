@@ -20,7 +20,11 @@ import type {
   OrderResponse,
   ProductCardResponse,
   ProductDetailResponse,
+  ManagedProductContent,
+  ManagedProductContentAttribute,
   ProductListResponse,
+  DiscoveryProductsResponse,
+  ProductFilterOptionsResponse,
   LimitedTimeDealsResponse,
   PromotionResponse,
   PublicReviewListResponse,
@@ -33,6 +37,11 @@ import type {
   VendorAnalyticsResponse,
   VendorFulfilmentResponse,
   VendorOfferResponse,
+  VendorFulfillmentSettings,
+  PickupLocationInput,
+  CartFulfillmentGroup,
+  CheckoutFulfillment,
+  CheckoutContact,
   VendorResponse,
   VendorStaffListResponse,
   WishlistItemResponse,
@@ -262,6 +271,13 @@ export const api = {
     return request<ProductListResponse>(`/products?${qs}`, { cookies });
   },
 
+  discoverProducts: (params: Record<string, string | number>) => {
+    const qs = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])).toString();
+    return request<DiscoveryProductsResponse>(`/products/discover?${qs}`);
+  },
+
+  productFilterOptions: () => request<ProductFilterOptionsResponse>('/products/filter-options'),
+
   getProduct: (slug: string, cookies?: string) =>
     request<ProductDetailResponse>(`/products/${slug}`, { cookies }),
 
@@ -280,6 +296,12 @@ export const api = {
 
   //  Cart
   getCart: (cookies?: string) => request<CartResponse>('/cart', { cookies }),
+  getCartFulfillment: (params: { postalCode?: string; latitude?: number; longitude?: number }) => {
+    const search = new URLSearchParams();
+    if (params.postalCode) search.set('postalCode', params.postalCode);
+    if (params.latitude !== undefined && params.longitude !== undefined) { search.set('latitude', String(params.latitude)); search.set('longitude', String(params.longitude)); }
+    return request<CartFulfillmentGroup[]>(`/cart/fulfillment?${search.toString()}`);
+  },
 
   upsertCartItem: (body: Schemas['UpsertCartItemDto'], cookies?: string) =>
     request<CartItemFromUpsert>('/cart/items', { method: 'PUT', body, cookies }),
@@ -297,8 +319,11 @@ export const api = {
 
   // Orders
 
-  checkout: (body: Schemas['CheckoutDto'], cookies?: string) =>
+  checkout: (body: Schemas['CheckoutDto'] & { fulfillment?: CheckoutFulfillment; contact?: CheckoutContact; expectedTotalCents?: number }, cookies?: string) =>
     request<OrderResponse>('/orders/checkout', { method: 'POST', body, cookies }),
+  guestCheckout: (body: Schemas['CheckoutDto'] & { fulfillment: CheckoutFulfillment; contact: CheckoutContact; expectedTotalCents: number }) =>
+    request<OrderResponse>('/guest/orders/checkout', { method: 'POST', body }),
+  getGuestOrder: (id: string, cookies?: string) => request<OrderResponse>(`/guest/orders/${id}`, { cookies }),
 
   listOrders: (cookies?: string) => request<OrderResponse[]>('/orders', { cookies }),
 
@@ -334,6 +359,13 @@ export const api = {
   adminProductImages: (id: string) => request<string[]>(`/admin/products/${id}/images`),
   adminProductDetails: (id: string) =>
     request<ProductDetailResponse>(`/admin/products/${id}/details`),
+  adminProductContent: (id: string) => request<ManagedProductContent>(`/admin/products/${id}/content`),
+  backfillProductContent: (id: string) => request<{ processed: number }>(`/admin/products/${id}/content/backfill`, { method: 'POST' }),
+  remapProductContent: (id: string) => request<{ added: number; conflicts: number; conflictDetails: Array<{ id: string; label: string; source: string }> }>(`/admin/products/${id}/content/remap`, { method: 'POST' }),
+  saveProductContent: (id: string, attributeId: string | null, body: Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>) =>
+    request<ManagedProductContentAttribute>(`/admin/products/${id}/content${attributeId ? `/${attributeId}` : ''}`, { method: attributeId ? 'PATCH' : 'POST', body }),
+  removeProductContent: (id: string, attributeId: string) => request<{ removed: boolean }>(`/admin/products/${id}/content/${attributeId}`, { method: 'DELETE' }),
+  restoreProductContent: (id: string, attributeId: string) => request<{ restored: boolean }>(`/admin/products/${id}/content/${attributeId}/restore`, { method: 'POST' }),
   saveProductVariant: (
     productId: string,
     variantId: string | null,
@@ -360,6 +392,7 @@ export const api = {
         brandId?: string | null;
         productType?: string;
         specifications?: Record<string, string>;
+        contentAttributes?: Array<Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>>;
       },
     cookies?: string,
   ) => request<ProductDetailResponse>('/products', { method: 'POST', body, cookies }),
@@ -451,6 +484,13 @@ export const api = {
   vendorListOffers: (cookies?: string) =>
     request<VendorOfferResponse[]>('/vendor/offers', { cookies }),
 
+  vendorFulfillment: (cookies?: string) => request<VendorFulfillmentSettings>('/vendor/fulfillment', { cookies }),
+  vendorSaveArea: (body: { postalCode: string; feeCents: number; active: boolean }) => request<unknown>('/vendor/fulfillment/delivery-area', { method: 'PUT', body }),
+  vendorSavePickup: (body: PickupLocationInput, id?: string) => request<unknown>(id ? `/vendor/fulfillment/pickup-locations/${id}` : '/vendor/fulfillment/pickup-locations', { method: id ? 'PUT' : 'POST', body }),
+  vendorSavePickupStock: (id: string, body: { vendorOfferId: string; quantity: number }) => request<unknown>(`/vendor/fulfillment/pickup-locations/${id}/stock`, { method: 'PUT', body }),
+
+  vendorCreateProduct: (body: Omit<Schemas['CreateProductDto'], 'brandId'> & { contentAttributes?: Array<Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>> }) => request<ProductDetailResponse>('/vendor/offers/products', { method: 'POST', body }),
+
   vendorCreateOffer: (
     body: PricingSettings & {
       productId: string;
@@ -498,7 +538,7 @@ export const api = {
   vendorGetOrder: (id: string, cookies?: string) =>
     request<VendorFulfilmentResponse>(`/vendor/orders/${id}`, { cookies }),
 
-  vendorUpdateOrderStatus: (id: string, status: 'CONFIRMED' | 'SHIPPED', cookies?: string) =>
+  vendorUpdateOrderStatus: (id: string, status: 'CONFIRMED' | 'SHIPPED' | 'READY_FOR_PICKUP', cookies?: string) =>
     request<VendorFulfilmentResponse>(`/vendor/orders/${id}/status`, {
       method: 'PATCH',
       body: { status },

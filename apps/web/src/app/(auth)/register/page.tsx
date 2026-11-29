@@ -1,5 +1,7 @@
 'use client';
 
+import { AuthFormSkeleton } from '@/components/ui/skeleton';
+
 import { Suspense, useEffect, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
@@ -79,5 +81,5 @@ function RegisterForm() {
 }
 
 export default function RegisterPage() {
-  return <Suspense fallback={<p role="status">Loading…</p>}><RegisterForm /></Suspense>;
+  return <Suspense fallback={<AuthFormSkeleton />}><RegisterForm /></Suspense>;
 }

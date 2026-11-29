@@ -1,4 +1,5 @@
 'use client';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { AdminInput } from '@/components/ui/admin-form';
@@ -75,9 +76,7 @@ export function ProductPicker({
       {query.trim().length >= 2 && (
         <div className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
           {loading ? (
-            <p role="status" className="p-3 text-sm text-gray-500">
-              Searching…
-            </p>
+            <ListSkeleton label="Searching products" />
           ) : error ? (
             <p role="alert" className="p-3 text-sm text-red-700">
               {error}

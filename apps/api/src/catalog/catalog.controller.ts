@@ -14,6 +14,8 @@ import {
 import { ApiTags, ApiOperation, ApiCookieAuth, ApiParam } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { CatalogService } from './catalog.service';
+import { ProductContentService } from './product-content.service';
+import { ProductContentDto } from './dto/product-content.dto';
 import { ProductVariantDto } from './dto/product-variant.dto';
 import { AdminProductQueryDto } from './dto/admin-product-query.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -22,6 +24,7 @@ import { ReorderCategoriesDto } from './dto/reorder-categories.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
+import { DiscoverProductsDto } from './dto/discover-products.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Audit } from '../audit/audit.decorator';
@@ -30,7 +33,19 @@ import { PublicPageQueryDto } from '../common/dto/public-page-query.dto';
 @ApiTags('catalog')
 @Controller()
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(private readonly catalog: CatalogService, private readonly content: ProductContentService) {}
+
+  @Get('products/discover')
+  @ApiOperation({ summary: 'Browse products with filters and cursor pagination' })
+  discoverProducts(@Query() query: DiscoverProductsDto) {
+    return this.catalog.discoverProducts(query);
+  }
+
+  @Get('products/filter-options')
+  @ApiOperation({ summary: 'List sellers available in the storefront' })
+  productFilterOptions() {
+    return this.catalog.productFilterOptions();
+  }
 
   @Get('products/featured-offers')
   @ApiOperation({ summary: 'Preview available discounted products across catalog categories' })
@@ -171,6 +186,47 @@ export class CatalogController {
   getProductDetails(@Param('id') id: string) {
     return this.catalog.getAdminProductDetails(id);
   }
+
+  @Get('admin/products/:id/content')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  adminContent(@Param('id') id: string) { return this.content.adminContent(id); }
+
+  @Post('admin/products/:id/content/backfill')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  backfillContent(@Param('id') id: string) { return this.content.backfill(id); }
+
+  @Post('admin/products/:id/content/remap')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  remapContent(@Param('id') id: string) { return this.content.remapSources(id); }
+
+  @Post('admin/products/:id/content')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  createContent(@Param('id') id: string, @Body() dto: ProductContentDto) { return this.content.save(id, dto); }
+
+  @Patch('admin/products/:id/content/:attributeId')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  updateContent(@Param('id') id: string, @Param('attributeId') attributeId: string, @Body() dto: ProductContentDto) { return this.content.save(id, dto, attributeId); }
+
+  @Delete('admin/products/:id/content/:attributeId')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  deleteContent(@Param('id') id: string, @Param('attributeId') attributeId: string) { return this.content.remove(id, attributeId); }
+
+  @Post('admin/products/:id/content/:attributeId/restore')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.ADMIN)
+  @Audit({ action: 'ADMIN_PRODUCT_UPDATE', targetType: 'Product' })
+  restoreContent(@Param('id') id: string, @Param('attributeId') attributeId: string) { return this.content.restore(id, attributeId); }
 
   @Post('admin/products/:id/variants')
   @UseGuards(JwtAuthGuard)

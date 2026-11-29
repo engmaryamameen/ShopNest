@@ -13,11 +13,15 @@ import {
   IsArray,
   ArrayMaxSize,
   ArrayUnique,
+  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ProductContentDto } from './product-content.dto';
 import { IsAllowedImageUrl } from '../../common/validators/allowed-image-url';
 
 export class CreateProductDto extends OfferPricingDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => ProductContentDto) contentAttributes?: ProductContentDto[];
   @IsOptional() @IsObject() specifications?: Record<string, string>;
   @IsOptional() @IsString() @MaxLength(120) productType?: string;
   @ApiProperty({ example: 'Wireless Headphones' })

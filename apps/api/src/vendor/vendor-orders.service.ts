@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
@@ -7,7 +7,7 @@ import { VendorMembershipService } from './vendor-membership.service';
 
 const VENDOR_ORDER_INCLUDE = {
   items: true,
-  order: { select: { id: true, createdAt: true, currency: true, user: { select: { id: true, email: true } } } },
+  order: { select: { id: true, createdAt: true, currency: true, checkoutEmail: true, checkoutDetails: true, user: { select: { id: true, email: true } } } },
 } as const;
 
 @Injectable()
@@ -45,13 +45,19 @@ export class VendorOrdersService {
     const { vendorId } = await this.membership.requireMembership(userId);
 
     return this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; orderId: string; vendorId: string; status: OrderStatus }>>`
-        SELECT id, "orderId", "vendorId", status FROM "VendorOrder" WHERE id = ${vendorOrderId}::uuid FOR UPDATE
+      const rows = await tx.$queryRaw<Array<{ id: string; orderId: string; vendorId: string; status: OrderStatus; fulfillmentSnapshot: { method?: string } | null }>>`
+        SELECT id, "orderId", "vendorId", status, "fulfillmentSnapshot" FROM "VendorOrder" WHERE id = ${vendorOrderId}::uuid FOR UPDATE
       `;
       if (rows.length === 0 || rows[0].vendorId !== vendorId) {
         throw new NotFoundException('Order not found');
       }
       const vendorOrder = rows[0];
+
+      if (vendorOrder.fulfillmentSnapshot?.method === 'PICKUP' && toStatus === OrderStatus.SHIPPED)
+        throw new BadRequestException('Pickup orders cannot be marked shipped');
+
+      if (toStatus === OrderStatus.READY_FOR_PICKUP && vendorOrder.fulfillmentSnapshot?.method !== 'PICKUP')
+        throw new BadRequestException('Only pickup orders can be marked ready for pickup');
 
       assertValidTransition(vendorOrder.status, toStatus, Role.VENDOR);
 

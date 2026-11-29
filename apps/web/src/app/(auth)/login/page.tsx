@@ -1,7 +1,11 @@
 'use client';
 
+import { AuthFormSkeleton } from '@/components/ui/skeleton';
+
 import { Suspense, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { CART_QUERY_KEY } from '@/lib/use-cart';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { GoogleSignIn } from '@/components/auth/google-sign-in';
 import { useAuthModal } from '@/components/auth/auth-modal';
@@ -17,6 +21,7 @@ import { authDestination } from '@/lib/auth-destination';
 /** Inner form — isolated so useSearchParams() gets its own Suspense boundary. */
 function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useSearchParams();
   const modal = useAuthModal();
   const setUser = useUserStore((s) => s.setUser);
@@ -48,6 +53,7 @@ function LoginForm() {
           role: result.user.role,
           emailVerifiedAt: result.user.emailVerifiedAt,
         });
+        void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
         const returnTo = params.get('google') === 'link'
           ? validateReturnTo((await api.linkGoogle()).returnTo)
           : validateReturnTo(params.get('returnTo') ?? modal?.returnTo);
@@ -105,5 +111,5 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  return <Suspense fallback={<p role="status">Loading…</p>}><LoginForm /></Suspense>;
+  return <Suspense fallback={<AuthFormSkeleton />}><LoginForm /></Suspense>;
 }

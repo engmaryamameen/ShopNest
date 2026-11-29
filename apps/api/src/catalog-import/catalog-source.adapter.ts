@@ -1,3 +1,4 @@
+import type { ImportedContentAttribute } from './structured-content';
 export type SupplierProduct = {
   externalId: string;
   sourceCategoryIds?: string[];
@@ -5,6 +6,8 @@ export type SupplierProduct = {
   gtin?: string;
   productType?: string;
   specifications?: Record<string, string>;
+  sourceRecord?: Record<string, unknown>;
+  contentAttributes?: ImportedContentAttribute[];
   attribution?: { name: string; url: string; license: string };
   targetCategoryId?: string;
   proposedOffer?: {

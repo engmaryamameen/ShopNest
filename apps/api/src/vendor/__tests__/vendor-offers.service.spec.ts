@@ -139,6 +139,13 @@ describe('VendorOffersService', () => {
     });
   });
 
+  it('prevents activating an offer for a product still awaiting approval', async () => {
+    prisma.vendorOffer.findUnique.mockResolvedValue({ id: OFFER_ID, vendorId: VENDOR_A, productId: PRODUCT_ID });
+    prisma.product.findUnique.mockResolvedValue({ publishStatus: 'DRAFT' });
+    await expect(service.update(USER_ID, OFFER_ID, { status: 'ACTIVE' } as never)).rejects.toThrow('before its offer can be activated');
+    expect(prisma.vendorOffer.update).not.toHaveBeenCalled();
+  });
+
   describe('adjustInventory', () => {
     it('rejects an adjustment that would bring stock below zero (conditional UPDATE affects 0 rows)', async () => {
       prisma.vendorOffer.findUnique.mockResolvedValue({ id: OFFER_ID, vendorId: VENDOR_A });
@@ -162,5 +169,24 @@ describe('VendorOffersService', () => {
         }),
       );
     });
+  });
+});
+
+describe('new catalog product submission', () => {
+  it('derives the vendor from an approved owner and submits a separate draft', async () => {
+    const membership = { requireOwner: jest.fn().mockResolvedValue({ vendorId: VENDOR_A }) };
+    const catalog = { createProduct: jest.fn().mockResolvedValue({ id: PRODUCT_ID }) };
+    const service = new VendorOffersService({} as never, membership as never, catalog as never);
+    const dto = { name: 'Lamp', contentAttributes: [{ groupName: 'Material', label: 'Finish', value: 'Steel', valueType: 'TEXT', position: 0 }] };
+    await service.createProduct(USER_ID, dto as never);
+    expect(membership.requireOwner).toHaveBeenCalledWith(USER_ID);
+    expect(catalog.createProduct).toHaveBeenCalledWith(dto, { vendorId: VENDOR_A, userId: USER_ID });
+  });
+  it('does not create a product when owner authorization fails', async () => {
+    const membership = { requireOwner: jest.fn().mockRejectedValue(new Error('owner required')) };
+    const catalog = { createProduct: jest.fn() };
+    const service = new VendorOffersService({} as never, membership as never, catalog as never);
+    await expect(service.createProduct(USER_ID, {} as never)).rejects.toThrow('owner required');
+    expect(catalog.createProduct).not.toHaveBeenCalled();
   });
 });

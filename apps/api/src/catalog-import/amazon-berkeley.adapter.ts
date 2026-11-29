@@ -1,3 +1,4 @@
+import { mapStructuredContent } from './structured-content';
 import { BadGatewayException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createReadStream } from 'node:fs';
@@ -240,8 +241,16 @@ export class AmazonBerkeleyAdapter implements CatalogSourceAdapter {
       | undefined;
     if (dimensions)
       for (const [key, value] of Object.entries(dimensions))
-        if (Number.isFinite(value.value) && value.unit)
-          specifications[key[0].toUpperCase() + key.slice(1)] = `${value.value} ${value.unit}`;
+        if (value && Number.isFinite(value.value) && typeof value.unit === 'string' && value.unit.trim())
+          specifications[`Item dimensions — ${key.replace(/_/g, ' ')}`] = `${value.value} ${value.unit}`;
+    const weights = Array.isArray(listing.item_weight) ? listing.item_weight : [];
+    const originalWeights = weights.flatMap((entry: unknown) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const { value, unit } = entry as { value?: unknown; unit?: unknown };
+      return typeof value === 'number' && Number.isFinite(value) && typeof unit === 'string' && unit.trim()
+        ? [`${value} ${unit}`] : [];
+    });
+    if (originalWeights.length) specifications['Item weight'] = originalWeights.join(', ');
     return {
       externalId: `${listing.domain_name}:${listing.item_id}`,
       sourceCategoryIds: [type],
@@ -254,11 +263,10 @@ export class AmazonBerkeleyAdapter implements CatalogSourceAdapter {
       categoryName: this.categoryName(type),
       productType: type,
       brand: this.english(listing.brand, true)[0],
-      description:
-        [...this.english(listing.product_description), ...this.english(listing.bullet_point)].join(
-          '\n\n',
-        ) || name,
+      description: this.english(listing.product_description).join('\n\n') || name,
       specifications,
+      sourceRecord: listing,
+      contentAttributes: mapStructuredContent('abo', listing),
       imageUrl: photos[0]?.url,
       imageUrls: photos.map((image) => image.url),
       imageCount: photos.length,

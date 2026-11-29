@@ -1,25 +1,26 @@
-function Star({ filled }: { filled: boolean }) {
+function Star({ fillPercent }: { fillPercent: number }) {
+  const path = 'm10 1.7 2.55 5.17 5.7.83-4.12 4.02.97 5.68L10 14.72 4.9 17.4l.97-5.68L1.75 7.7l5.7-.83L10 1.7Z';
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4">
-      <path strokeLinecap="round" strokeLinejoin="round" d="m10 1.7 2.55 5.17 5.7.83-4.12 4.02.97 5.68L10 14.72 4.9 17.4l.97-5.68L1.75 7.7l5.7-.83L10 1.7Z" />
-    </svg>
+    <span className="relative block size-4" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="size-4 text-amber-500" fill="none" stroke="currentColor" strokeWidth="1.4"><path strokeLinecap="round" strokeLinejoin="round" d={path} /></svg>
+      <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fillPercent}%` }}>
+        <svg viewBox="0 0 20 20" className="size-4 max-w-none text-amber-500" fill="currentColor" stroke="currentColor" strokeWidth="1.4"><path strokeLinecap="round" strokeLinejoin="round" d={path} /></svg>
+      </span>
+    </span>
   );
 }
 
 export function StarRating({ average, count }: { average: number; count: number }) {
-  if (count === 0) {
-    return <p className="text-sm text-gray-400">No reviews yet</p>;
-  }
+  const reviewCount = Number.isFinite(count) ? Math.max(0, count) : 0;
+  const rating = reviewCount && Number.isFinite(average) ? Math.max(0, Math.min(5, average)) : 0;
+  const label = reviewCount ? `${rating.toFixed(1)} out of 5 stars, ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : 'No reviews yet';
   return (
-    <div className="flex items-center gap-2" aria-label={`${average.toFixed(1)} out of 5 stars, ${count} reviews`}>
-      <div className="flex text-[#ffad33]" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Star key={i} filled={i < Math.round(average)} />
-        ))}
-      </div>
-      <span className="text-sm text-gray-600">
-        {average.toFixed(1)} ({count} review{count === 1 ? '' : 's'})
+    <a href="#reviews" aria-label={label} className="inline-flex items-center gap-1.5 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">
+      {reviewCount > 0 && <span className="font-semibold text-slate-800" aria-hidden="true">{rating.toFixed(1)}</span>}
+      <span className="flex gap-0.5" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => <Star key={i} fillPercent={Math.max(0, Math.min(100, (rating - i) * 100))} />)}
       </span>
-    </div>
+      <span className="text-[var(--shopnest-action)]" aria-hidden="true">{reviewCount ? `(${reviewCount.toLocaleString('en-US')})` : 'No reviews yet'}</span>
+    </a>
   );
 }

@@ -11,6 +11,6 @@ export interface RefundResult {
 export interface PaymentProvider {
   /** Throws PaymentDeclinedException on decline — never returns a
    * "declined" result object, so a caller can't forget to check it. */
-  charge(params: { orderId: string; amountCents: number; currency: string }): Promise<ChargeResult>;
-  refund(params: { orderId: string; amountCents: number; currency: string; chargeRef: string | null }): Promise<RefundResult>;
+  charge(params: { operationKey: string; orderId: string; amountCents: number; currency: string; requestFingerprint: string }): Promise<ChargeResult>;
+  refund(params: { operationKey: string; orderId: string; amountCents: number; currency: string; chargeRef: string | null }): Promise<RefundResult>;
 }

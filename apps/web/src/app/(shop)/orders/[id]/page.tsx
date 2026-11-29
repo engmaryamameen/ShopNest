@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { CancelOrderButton } from '@/components/shop/cancel-order-button';
@@ -29,16 +29,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const cookieHeader = cookieStore.toString();
 
   let order: OrderResponse;
+  let guestAccess = false;
   try {
     order = await api.getOrder(id, cookieHeader);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      redirect('/login?returnTo=/orders');
-    }
-    if (err instanceof ApiError && err.status === 404) {
-      notFound();
-    }
-    throw err;
+    if (!(err instanceof ApiError) || (err.status !== 401 && err.status !== 404)) throw err;
+    try { order = await api.getGuestOrder(id, cookieHeader); guestAccess = true; }
+    catch (guestError) { if (guestError instanceof ApiError && guestError.status === 404) notFound(); throw guestError; }
   }
 
   const subtotalCents =
@@ -49,15 +46,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Order Details</h1>
-          <p>Current checkout payments are simulated; no money is charged.</p>
+          <p className="mt-2 text-sm text-gray-600">{order.paymentRef ? 'Test payment completed; no money was charged.' : 'Payment status is not available.'}</p>
+          <p className="mt-1 text-sm text-gray-600">{order.status === 'PENDING' ? 'Your order has been received and is waiting for the seller to confirm it.' : 'Your order status reflects the latest seller or administrator update.'}</p>
           <p className="text-gray-500 mt-1">#{order.id.slice(0, 8).toUpperCase()}</p>
         </div>
         <span
           className={`px-4 py-1.5 rounded-full text-sm font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100'}`}
         >
-          {order.status}
+          {order.status.replaceAll('_', ' ')}
         </span>
       </div>
+
+      {order.vendorOrders.some(group => group.fulfillmentSnapshot) && <section aria-labelledby="fulfillment-heading" className="mb-6 rounded-xl border border-gray-200 bg-white p-6"><h2 id="fulfillment-heading" className="font-semibold text-gray-900">Delivery and pickup</h2><ul className="mt-3 divide-y divide-gray-100">{order.vendorOrders.map(group => group.fulfillmentSnapshot && <li key={group.id} className="py-3 text-sm text-gray-600"><p className="font-semibold text-gray-900">{group.vendor.name} · {group.status.replaceAll('_', ' ')}</p>{group.fulfillmentSnapshot.method === 'PICKUP' ? <><p className="mt-1">Pickup: {group.fulfillmentSnapshot.name}</p><p>{group.fulfillmentSnapshot.address}</p><p>{group.fulfillmentSnapshot.openingHours}</p></> : <p className="mt-1">Delivery to postal code {group.fulfillmentSnapshot.postalCode} · {formatPrice(group.deliveryFeeCents ?? 0)}</p>}</li>)}</ul></section>}
 
       {/* Items */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
@@ -67,7 +67,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <div className="divide-y">
           {order.items.map((item) => {
             const vendorOrder = order.vendorOrders.find((vo) => vo.id === item.vendorOrderId);
-            const canRequestReturn = vendorOrder?.status === 'DELIVERED' && !item.returnRequest;
+            const canRequestReturn = !guestAccess && vendorOrder?.status === 'DELIVERED' && !item.returnRequest;
 
             return (
               <div key={item.id} className="px-6 py-4 flex justify-between">
@@ -148,7 +148,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           {order.statusHistory.map((h) => (
             <div key={h.id} className="px-6 py-3 flex justify-between text-sm">
               <span className="text-gray-600">
-                {h.fromStatus} → {h.toStatus}
+                {h.fromStatus.replaceAll('_', ' ')} → {h.toStatus.replaceAll('_', ' ')}
               </span>
               <span className="text-gray-400">{new Date(h.createdAt).toLocaleString()}</span>
             </div>
@@ -159,12 +159,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       {/* Actions */}
       <div className="flex gap-3">
         <Link
-          href="/orders"
+          href={guestAccess ? '/shop' : '/orders'}
           className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50"
         >
-          Back to orders
+          {guestAccess ? 'Continue shopping' : 'Back to orders'}
         </Link>
-        {order.status === 'PENDING' && <CancelOrderButton orderId={order.id} />}
+        {!guestAccess && order.status === 'PENDING' && <CancelOrderButton orderId={order.id} />}
       </div>
     </div>
   );

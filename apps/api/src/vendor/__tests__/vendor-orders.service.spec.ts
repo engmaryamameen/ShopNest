@@ -86,6 +86,21 @@ describe('VendorOrdersService', () => {
       expect(ordersService.recomputeOrderStatus).toHaveBeenCalledWith(tx, ORDER_ID);
     });
 
+    it('allows only the owning seller to mark a confirmed pickup ready', async () => {
+      tx.$queryRaw.mockResolvedValue([{ id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'CONFIRMED', fulfillmentSnapshot: { method: 'PICKUP' } }]);
+      await service.updateStatus(USER_ID, VENDOR_ORDER_ID, 'READY_FOR_PICKUP' as never);
+      expect(tx.vendorOrder.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'READY_FOR_PICKUP' } }));
+      expect(tx.orderStatusHistory.create).toHaveBeenCalled();
+      expect(ordersService.recomputeOrderStatus).toHaveBeenCalledWith(tx, ORDER_ID);
+    });
+
+    it('rejects marking a delivery ready for pickup or a pickup shipped', async () => {
+      tx.$queryRaw.mockResolvedValueOnce([{ id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'CONFIRMED', fulfillmentSnapshot: { method: 'DELIVERY' } }]).mockResolvedValueOnce([{ id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'CONFIRMED', fulfillmentSnapshot: { method: 'PICKUP' } }]);
+      await expect(service.updateStatus(USER_ID, VENDOR_ORDER_ID, 'READY_FOR_PICKUP' as never)).rejects.toThrow(BadRequestException);
+      await expect(service.updateStatus(USER_ID, VENDOR_ORDER_ID, 'SHIPPED' as never)).rejects.toThrow(BadRequestException);
+      expect(tx.vendorOrder.update).not.toHaveBeenCalled();
+    });
+
     it('rejects PENDING -> SHIPPED (must confirm first) — vendors cannot skip steps', async () => {
       tx.$queryRaw.mockResolvedValue([
         { id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'PENDING' },

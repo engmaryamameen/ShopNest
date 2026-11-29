@@ -11,6 +11,8 @@ import { UpsertCartItemDto } from './dto/upsert-cart-item.dto';
 import { PromotionsService } from '../promotions/promotions.service';
 import { ApplyPromotionDto } from '../promotions/dto/apply-promotion.dto';
 
+export type CartOwner = string | { guestTokenHash: string };
+
 const CART_INCLUDE = {
   items: {
     include: {
@@ -50,13 +52,40 @@ export class CartService {
     private readonly promotions: PromotionsService,
   ) {}
 
-  async getCart(userId: string) {
-    const cart = await this.prisma.cart.findUnique({ where: { userId }, include: CART_INCLUDE });
+  async ensureGuestCart(guestTokenHash: string) {
+    await this.prisma.cart.upsert({
+      where: { guestTokenHash },
+      create: { guestTokenHash },
+      update: {},
+    });
+  }
+
+  /** Keep the higher quantity for duplicate offers; repeated merges are harmless. */
+  async mergeGuestCart(userId: string, guestTokenHash: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const accountCart = await this.lockCart(tx, userId);
+      const guestRows = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "Cart" WHERE "guestTokenHash" = ${guestTokenHash} FOR UPDATE`;
+      if (!guestRows.length) return;
+      const guestCartId = guestRows[0].id;
+      const items = await tx.cartItem.findMany({ where: { cartId: guestCartId } });
+      for (const item of items) {
+        const where = { cartId_vendorOfferId: { cartId: accountCart.id, vendorOfferId: item.vendorOfferId } };
+        const current = await tx.cartItem.findUnique({ where });
+        if (!current) await tx.cartItem.create({ data: { cartId: accountCart.id, vendorOfferId: item.vendorOfferId, quantity: item.quantity } });
+        else if (item.quantity > current.quantity) await tx.cartItem.update({ where: { id: current.id }, data: { quantity: item.quantity } });
+      }
+      await tx.cart.delete({ where: { id: guestCartId } });
+    });
+  }
+
+  async getCart(userId: CartOwner) {
+    const where = typeof userId === 'string' ? { userId } : { guestTokenHash: userId.guestTokenHash };
+    const cart = await this.prisma.cart.findUnique({ where, include: CART_INCLUDE });
     if (!cart) throw new NotFoundException('Cart not found');
     return this.toCartResponse(cart);
   }
 
-  async upsertItem(userId: string, dto: UpsertCartItemDto) {
+  async upsertItem(userId: CartOwner, dto: UpsertCartItemDto) {
     const maxQty = this.config.get<number>('app.cartMaxQuantityPerProduct', 10);
 
     if (dto.quantity > maxQty) {
@@ -95,7 +124,7 @@ export class CartService {
     });
   }
 
-  async removeItem(userId: string, vendorOfferId: string): Promise<void> {
+  async removeItem(userId: CartOwner, vendorOfferId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
       const item = await tx.cartItem.findUnique({
@@ -106,14 +135,17 @@ export class CartService {
     });
   }
 
-  async clearCart(userId: string): Promise<void> {
+  async clearCart(userId: CartOwner): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
     });
   }
 
-  async applyPromotion(userId: string, dto: ApplyPromotionDto) {
+  async applyPromotion(userId: CartOwner, dto: ApplyPromotionDto) {
+    // Guest promotion eligibility cannot be enforced until guest redemption
+    // accounting is wired into checkout. Never bypass per-customer limits.
+    if (typeof userId !== 'string') throw new BadRequestException('Discount codes are not available for guest carts yet');
     const promotion = await this.promotions.resolveForApply(dto.code);
     return this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
@@ -150,7 +182,7 @@ export class CartService {
     });
   }
 
-  async removePromotion(userId: string) {
+  async removePromotion(userId: CartOwner) {
     await this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
       await tx.cart.update({ where: { id: cart.id }, data: { appliedPromotionId: null } });
@@ -160,11 +192,11 @@ export class CartService {
 
   async lockCart(
     tx: Prisma.TransactionClient,
-    userId: string,
+    userId: CartOwner,
   ): Promise<{ id: string; appliedPromotionId: string | null }> {
-    const rows = await tx.$queryRaw<Array<{ id: string; appliedPromotionId: string | null }>>`
-      SELECT id, "appliedPromotionId" FROM "Cart" WHERE "userId" = ${userId}::uuid FOR UPDATE
-    `;
+    const rows = typeof userId === 'string'
+      ? await tx.$queryRaw<Array<{ id: string; appliedPromotionId: string | null }>>`SELECT id, "appliedPromotionId" FROM "Cart" WHERE "userId" = ${userId}::uuid FOR UPDATE`
+      : await tx.$queryRaw<Array<{ id: string; appliedPromotionId: string | null }>>`SELECT id, "appliedPromotionId" FROM "Cart" WHERE "guestTokenHash" = ${userId.guestTokenHash} FOR UPDATE`;
     if (rows.length === 0) throw new NotFoundException('Cart not found');
     return rows[0];
   }

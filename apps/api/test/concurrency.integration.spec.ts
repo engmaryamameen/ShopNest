@@ -24,6 +24,7 @@ const run = `${Date.now()}`;
 
 let app: INestApplication;
 let API: string;
+let systemVendorId: string;
 const prisma = new PrismaClient();
 
 beforeAll(async () => {
@@ -37,11 +38,14 @@ beforeAll(async () => {
   process.env.CATALOG_SCHEDULE_ENABLED = 'false';
 
   // Admin-authored products need a platform vendor even on a fresh test database.
-  await prisma.vendor.upsert({
+  const systemVendor = await prisma.vendor.upsert({
     where: { slug: SYSTEM_VENDOR_SLUG },
     update: {},
     create: { slug: SYSTEM_VENDOR_SLUG, name: SYSTEM_VENDOR_NAME, status: 'APPROVED', contactEmail: 'platform@example.test' },
   });
+
+  systemVendorId = systemVendor.id;
+  await enableTestDelivery(systemVendorId);
 
   app = await createApp();
   await app.listen(0); // ephemeral port — never collides across parallel runs
@@ -144,6 +148,14 @@ async function createAdminSession(suffix: string): Promise<Cookies> {
   return login(email);
 }
 
+async function enableTestDelivery(vendorId: string): Promise<void> {
+  await prisma.vendorDeliveryArea.upsert({ where: { vendorId_postalCode: { vendorId, postalCode: '12345' } }, create: { vendorId, postalCode: '12345', feeCents: 0 }, update: { active: true, feeCents: 0 } });
+}
+
+function checkoutBody(idempotencyKey: string, vendorIds: string[], expectedTotalCents: number) {
+  return { idempotencyKey, expectedTotalCents, contact: { name: 'Test buyer', email: 'buyer@example.test', phone: '5550100', address: '1 Test Street' }, fulfillment: { postalCode: '12345', selections: vendorIds.map(vendorId => ({ vendorId, method: 'DELIVERY' })) } };
+}
+
 async function createCategory(adminCookies: Cookies, name: string, slug: string): Promise<string> {
   const data = (await assertOk(
     await api('/categories', {
@@ -219,7 +231,7 @@ describe('Concurrent checkout — inventory race protection', () => {
       if (kind === 'product') await prisma.product.update({ where: { id: productId }, data: { publishStatus: 'ARCHIVED' } });
       if (kind === 'vendor') await prisma.vendor.update({ where: { id: offer.vendorId }, data: { status: 'SUSPENDED' } });
       if (kind === 'offer') await prisma.vendorOffer.update({ where: { id: offerId }, data: { status: 'INACTIVE' } });
-      const response = await api('/orders/checkout', { method: 'POST', body: { idempotencyKey: randomUUID() }, cookies: user1Cookies });
+      const response = await api('/orders/checkout', { method: 'POST', body: checkoutBody(randomUUID(), [systemVendorId], 1000), cookies: user1Cookies });
       expect(response.status).toBe(400);
       expect((await response.json() as { message: string }).message).toContain('no longer available');
       expect((await prisma.vendorOffer.findUniqueOrThrow({ where: { id: offerId } })).stockQuantity).toBe(1);
@@ -234,12 +246,12 @@ describe('Concurrent checkout — inventory race protection', () => {
     const [res1, res2] = await Promise.all([
       api('/orders/checkout', {
         method: 'POST',
-        body: { idempotencyKey: randomUUID() },
+        body: checkoutBody(randomUUID(), [systemVendorId], 1000),
         cookies: user1Cookies,
       }),
       api('/orders/checkout', {
         method: 'POST',
-        body: { idempotencyKey: randomUUID() },
+        body: checkoutBody(randomUUID(), [systemVendorId], 1000),
         cookies: user2Cookies,
       }),
     ]);
@@ -278,7 +290,7 @@ describe('Concurrent checkout — inventory race protection', () => {
 
     const first = await api('/orders/checkout', {
       method: 'POST',
-      body: { idempotencyKey: key },
+      body: checkoutBody(key, [systemVendorId], 500),
       cookies: buyerCookies,
     });
     expect(first.status).toBe(201);
@@ -287,7 +299,7 @@ describe('Concurrent checkout — inventory race protection', () => {
     // Retry with the same key — must return 201 with the same order ID
     const retry = await api('/orders/checkout', {
       method: 'POST',
-      body: { idempotencyKey: key },
+      body: checkoutBody(key, [systemVendorId], 500),
       cookies: buyerCookies,
     });
     expect(retry.status).toBe(201);
@@ -322,6 +334,7 @@ async function createApprovedVendor(
     await api(`/admin/vendors/${me.id}/approve`, { method: 'PATCH', cookies: adminCookies }),
     `approve(${suffix})`,
   );
+  await enableTestDelivery(me.id);
   return { vendorId: me.id, ownerCookies };
 }
 
@@ -392,6 +405,11 @@ describe('Multi-vendor checkout', () => {
       expect((await api(`/vendor/offers/${otherOffer}/inventory`, { cookies: actor })).status).toBe(404);
     }
 
+    // Seller A delivers with a fee; seller B has location-specific pickup stock.
+    await prisma.vendorDeliveryArea.update({ where: { vendorId_postalCode: { vendorId: vendorA.vendorId, postalCode: '12345' } }, data: { feeCents: 350 } });
+    const pickup = await prisma.vendorPickupLocation.create({ data: { vendorId: vendorB.vendorId, name: 'Test pickup', address: '2 Test Street', openingHours: 'Weekdays', latitude: 40, longitude: -75 } });
+    await prisma.pickupStock.create({ data: { vendorId: vendorB.vendorId, locationId: pickup.id, vendorOfferId: offerB, quantity: 1 } });
+
     // One buyer, both vendors' offers in the same cart.
     const buyerCookies = await register(`mv-buyer-${run}@test.local`);
     await assertOk(
@@ -403,22 +421,37 @@ describe('Multi-vendor checkout', () => {
       'add offerB to cart',
     );
 
-    const checkoutRes = await api('/orders/checkout', {
-      method: 'POST',
-      body: { idempotencyKey: randomUUID() },
-      cookies: buyerCookies,
-    });
+    const key = randomUUID();
+    const mixedBody = { ...checkoutBody(key, [vendorA.vendorId], 4350), fulfillment: { postalCode: '12345', selections: [{ vendorId: vendorA.vendorId, method: 'DELIVERY' }, { vendorId: vendorB.vendorId, method: 'PICKUP', pickupLocationId: pickup.id }] } };
+    const invalid = { ...mixedBody, idempotencyKey: randomUUID(), fulfillment: { postalCode: '12345', selections: [{ vendorId: vendorA.vendorId, method: 'PICKUP', pickupLocationId: pickup.id }, { vendorId: vendorB.vendorId, method: 'DELIVERY' }] } };
+    expect((await api('/orders/checkout', { method: 'POST', body: invalid, cookies: buyerCookies })).status).toBe(409);
+    expect((await prisma.pickupStock.findUniqueOrThrow({ where: { locationId_vendorOfferId: { locationId: pickup.id, vendorOfferId: offerB } } })).quantity).toBe(1);
+    const checkoutRes = await api('/orders/checkout', { method: 'POST', body: mixedBody, cookies: buyerCookies });
     expect(checkoutRes.status).toBe(201);
     const order = (await checkoutRes.json()) as {
-      data: { vendorOrders: Array<{ id: string; vendor: { id: string } }> };
+      data: { id: string; totalCents: number; shippingCents: number; vendorOrders: Array<{ id: string; vendor: { id: string }; fulfillmentSnapshot: { method: string; pickupLocationId?: string } }> };
     };
     const vendorIds = order.data.vendorOrders.map((vo) => vo.vendor.id).sort();
     expect(vendorIds).toEqual([vendorA.vendorId, vendorB.vendorId].sort());
+    expect(order.data).toMatchObject({ totalCents: 4350, shippingCents: 350 });
+    expect(order.data.vendorOrders.find(vo => vo.vendor.id === vendorA.vendorId)?.fulfillmentSnapshot.method).toBe('DELIVERY');
+    expect(order.data.vendorOrders.find(vo => vo.vendor.id === vendorB.vendorId)?.fulfillmentSnapshot).toMatchObject({ method: 'PICKUP', pickupLocationId: pickup.id });
+    expect((await prisma.pickupStock.findUniqueOrThrow({ where: { locationId_vendorOfferId: { locationId: pickup.id, vendorOfferId: offerB } } })).quantity).toBe(0);
+    const retry = await api('/orders/checkout', { method: 'POST', body: mixedBody, cookies: buyerCookies });
+    expect((await retry.json() as { data: { id: string } }).data.id).toBe(order.data.id);
     for (const [actor, otherVendorId] of [[vendorA.ownerCookies, vendorB.vendorId], [vendorB.ownerCookies, vendorA.vendorId]] as const) {
       const otherOrder = order.data.vendorOrders.find((entry) => entry.vendor.id === otherVendorId)!;
       expect((await api(`/vendor/orders/${otherOrder.id}`, { cookies: actor })).status).toBe(404);
       expect((await api(`/vendor/orders/${otherOrder.id}/status`, { method: 'PATCH', body: { status: 'CONFIRMED' }, cookies: actor })).status).toBe(404);
     }
+
+    expect((await api(`/orders/${order.data.id}/cancel`, { method: 'PATCH', cookies: buyerCookies })).status).toBe(200);
+    expect((await prisma.pickupStock.findUniqueOrThrow({ where: { locationId_vendorOfferId: { locationId: pickup.id, vendorOfferId: offerB } } })).quantity).toBe(1);
+    expect((await prisma.vendorOffer.findUniqueOrThrow({ where: { id: offerA } })).stockQuantity).toBe(1);
+    expect((await prisma.vendorOffer.findUniqueOrThrow({ where: { id: offerB } })).stockQuantity).toBe(1);
+    expect((await api(`/orders/${order.data.id}/cancel`, { method: 'PATCH', cookies: buyerCookies })).status).toBe(400);
+    expect((await prisma.pickupStock.findUniqueOrThrow({ where: { locationId_vendorOfferId: { locationId: pickup.id, vendorOfferId: offerB } } })).quantity).toBe(1);
+    await enableTestDelivery(vendorA.vendorId);
 
     // Separately: two more buyers race for a single unit of a fresh
     // vendor-A offer — deterministic lock ordering across vendors (used
@@ -449,8 +482,8 @@ describe('Multi-vendor checkout', () => {
     );
 
     const [r1, r2] = await Promise.all([
-      api('/orders/checkout', { method: 'POST', body: { idempotencyKey: randomUUID() }, cookies: raceBuyer1 }),
-      api('/orders/checkout', { method: 'POST', body: { idempotencyKey: randomUUID() }, cookies: raceBuyer2 }),
+      api('/orders/checkout', { method: 'POST', body: checkoutBody(randomUUID(), [vendorA.vendorId], 900), cookies: raceBuyer1 }),
+      api('/orders/checkout', { method: 'POST', body: checkoutBody(randomUUID(), [vendorA.vendorId], 900), cookies: raceBuyer2 }),
     ]);
     expect([r1.status, r2.status].sort()).toEqual([201, 409]);
   });
@@ -600,7 +633,7 @@ describe('Order state machine — transition enforcement', () => {
       'add to cart',
     );
     const data = (await assertOk(
-      await api('/orders/checkout', { method: 'POST', body: { idempotencyKey: key }, cookies: userCookies }),
+      await api('/orders/checkout', { method: 'POST', body: checkoutBody(key, [systemVendorId], 2000), cookies: userCookies }),
       'checkout',
     )) as { id: string };
     return data.id;
@@ -646,7 +679,7 @@ describe('Order state machine — transition enforcement', () => {
     const qty = 5;
     await api('/cart/items', { method: 'PUT', body: { vendorOfferId: offerId, quantity: qty }, cookies: userCookies });
     const data = (await assertOk(
-      await api('/orders/checkout', { method: 'POST', body: { idempotencyKey: randomUUID() }, cookies: userCookies }),
+      await api('/orders/checkout', { method: 'POST', body: checkoutBody(randomUUID(), [systemVendorId], 10000), cookies: userCookies }),
       'checkout for cancel test',
     )) as { id: string };
     const orderId = data.id;

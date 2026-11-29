@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { CloseIcon, MapPinIcon, SearchIcon } from '@/assets/icons';
 import { api } from '@/lib/api';
@@ -307,7 +308,7 @@ export function LocationDialog({
               />
             </div>
             {status === 'searching' && (
-              <p className="mt-2 text-xs text-neutral-500">Searching Punjab addresses…</p>
+              <ListSkeleton label="Searching addresses" count={2} />
             )}
             {query.trim().length > 0 && query.trim().length < 3 && (
               <p className="mt-2 text-xs text-neutral-500">Enter at least 3 characters.</p>

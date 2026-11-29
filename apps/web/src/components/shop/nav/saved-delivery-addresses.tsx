@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { CheckIcon } from '@/assets/icons';
 import type { AddressResponse } from '@/lib/api-types';
 import { addressToDeliveryLocation, type DeliveryLocation } from './delivery-location';
@@ -36,9 +37,7 @@ export function SavedDeliveryAddresses({
         </Link>
       </div>
       {loading ? (
-        <p role="status" className="text-sm text-slate-500">
-          Loading your addresses…
-        </p>
+        <ListSkeleton label="Loading saved addresses" count={2} />
       ) : failed ? (
         <p className="text-sm text-slate-500">
           We couldn’t load your addresses.{' '}

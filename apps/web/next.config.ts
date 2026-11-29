@@ -10,6 +10,7 @@ const APPROVED_ORIGINS = resolveApprovedOrigins(process.env.MEDIA_PUBLIC_BASE_UR
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  ...(process.env.SHOPNEST_NEXT_DIST_DIR ? { distDir: process.env.SHOPNEST_NEXT_DIST_DIR } : {}),
   images: {
     remotePatterns: APPROVED_ORIGINS.map((origin) => ({
       protocol: origin.protocol,
