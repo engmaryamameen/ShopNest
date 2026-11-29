@@ -260,6 +260,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.35.0
         version: 3.35.0
+      libphonenumber-js:
+        specifier: 1.13.9
+        version: 1.13.9
       next:
         specifier: 15.5.29
         version: 15.5.29(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@22.15.30)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)

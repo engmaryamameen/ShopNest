@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsPhoneNumber, IsString, IsUUID, Matches, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class FulfillmentSelectionDto {
@@ -17,7 +17,7 @@ export class CheckoutFulfillmentDto {
 export class CheckoutContactDto {
   @IsString() @MaxLength(120) @Matches(/\S/) name!: string;
   @IsEmail() @MaxLength(254) email!: string;
-  @IsString() @MaxLength(40) @Matches(/\S/) phone!: string;
+  @IsString() @MaxLength(40) @IsPhoneNumber(undefined, { message: 'phone must be a valid international phone number' }) phone!: string;
   @IsOptional() @IsString() @MaxLength(500) address?: string;
 }
 
