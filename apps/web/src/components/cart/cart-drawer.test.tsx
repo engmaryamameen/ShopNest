@@ -31,7 +31,7 @@ it('shows cart data and lets shoppers change or remove the offer', async () => {
   expect(screen.getByText('Test product')).toBeInTheDocument();
   expect(screen.getByText('Sold by Example store')).toBeInTheDocument();
   expect(screen.getByText('Acme')).toBeInTheDocument();
-  expect(screen.getByText('Home')).toBeInTheDocument();
+  expect(screen.queryByText('Home')).not.toBeInTheDocument();
   expect(screen.getAllByText('$10.00')).toHaveLength(2);
   expect(screen.getByText('$12.00')).toBeInTheDocument();
   expect(screen.getByText('17% off')).toBeInTheDocument();
