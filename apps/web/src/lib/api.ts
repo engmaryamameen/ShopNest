@@ -281,6 +281,9 @@ export const api = {
   getProduct: (slug: string, cookies?: string) =>
     request<ProductDetailResponse>(`/products/${slug}`, { cookies }),
 
+  getProductRecommendations: (slug: string) =>
+    request<{ related: ProductCardResponse[]; sameVendor: ProductCardResponse[] }>(`/products/${slug}/recommendations`),
+
   reverseGeocode: (latitude: number, longitude: number) => {
     const params = new URLSearchParams({
       latitude: String(latitude),

@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { UpsertCartItemDto } from './dto/upsert-cart-item.dto';
 import { PromotionsService } from '../promotions/promotions.service';
 import { ApplyPromotionDto } from '../promotions/dto/apply-promotion.dto';
+import { loadActiveCartCounts } from '../catalog/product-signals';
 
 export type CartOwner = string | { guestTokenHash: string };
 
@@ -120,6 +121,8 @@ export class CartService {
             data: { cartId: cart.id, vendorOfferId: dto.vendorOfferId, quantity: dto.quantity },
           });
 
+      await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+
       return item;
     });
   }
@@ -132,6 +135,7 @@ export class CartService {
       });
       if (!item) throw new NotFoundException('Cart item not found');
       await tx.cartItem.delete({ where: { id: item.id } });
+      await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
     });
   }
 
@@ -139,6 +143,7 @@ export class CartService {
     await this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
     });
   }
 
@@ -268,12 +273,13 @@ export class CartService {
       item.lineTotalCents = line.totalCents;
       item.priceCents = Math.round(line.totalCents / item.quantity);
     }
+    const otherCartCounts = await loadActiveCartCounts(this.prisma, items.map(item => item.product.id), cart.id);
     return {
       id: cart.id,
       userId: cart.userId,
       maxQuantityPerProduct: this.config.get<number>('app.cartMaxQuantityPerProduct', 10),
       updatedAt: cart.updatedAt,
-      items,
+      items: items.map(item => ({ ...item, otherCartCount: otherCartCounts.get(item.product.id) ?? 0 })),
       pricing: quote,
       appliedPromotion: cart.appliedPromotion
         ? { code: cart.appliedPromotion.code, discountPreviewCents: quote.couponDiscountCents }

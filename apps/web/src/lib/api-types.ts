@@ -69,6 +69,7 @@ export interface ProductBrandRef {
  * the id of that specific offer so the storefront can actually add it to
  * a cart. */
 export interface ProductCardResponse {
+  signals?: import('@/components/product/product-status-badge').ProductSignalData;
   images?: Array<{ url: string; altText?: string | null }>;
   vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
   soldCount?: number;
@@ -111,6 +112,7 @@ export interface ProductVendorOfferResponse {
 /** `GET /products/:slug` (and the admin create/update responses) — every
  * active offer, not just the buy-box winner, plus specs/images. */
 export interface ProductDetailResponse {
+  signals?: import('@/components/product/product-status-badge').ProductSignalData;
   variants?: Array<{
     id: string;
     sku: string | null;
@@ -186,6 +188,7 @@ export interface CartItemProductRef {
 }
 
 export interface CartItemResponse {
+  otherCartCount?: number;
   variantLabel?: string | null;
   lineTotalCents?: number;
   id: string;

@@ -4,9 +4,10 @@ import { useRef, useState, type MouseEvent } from 'react';
 import Image from 'next/image';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 
-export function ProductGallery({ images, name }: {
+export function ProductGallery({ images, name, compact = false }: {
   images: Array<{ url: string; altText: string | null }>;
   name: string;
+  compact?: boolean;
 }) {
   const [selected, setSelected] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
@@ -39,7 +40,7 @@ export function ProductGallery({ images, name }: {
         </button>)}
       </div>}
       <div className="order-1 flex min-w-0 flex-1 items-stretch gap-3 md:order-2 md:w-full">
-        <div onMouseMove={image ? updateZoom : undefined} onMouseLeave={() => setZoomVisible(false)} className="relative aspect-[3/4] min-w-0 flex-1 overflow-hidden rounded-lg border border-slate-100 bg-white sm:aspect-[4/5]">
+        <div onMouseMove={image && !compact ? updateZoom : undefined} onMouseLeave={() => setZoomVisible(false)} className={`relative min-w-0 flex-1 overflow-hidden rounded-lg border border-slate-100 bg-white ${compact ? 'aspect-[4/5] max-h-[min(68dvh,580px)]' : 'aspect-[3/4] sm:aspect-[4/5]'}`}>
           {image ? <Image src={image.url} alt={image.altText ?? name} fill sizes="(max-width: 768px) 80vw, 42vw" priority className="object-contain p-4" unoptimized={!isFirstPartyImageUrl(image.url)} onError={() => setFailed(current => [...current, image.url])} /> : <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">Image unavailable</div>}
           {image && zoom && <div aria-hidden="true" className={`pointer-events-none absolute hidden h-1/2 w-1/2 border border-sky-500/40 bg-sky-100/30 transition-opacity duration-200 motion-reduce:transition-none md:block ${zoomVisible ? 'opacity-100' : 'opacity-0'}`} style={{ left: `${zoom.x * 100}%`, top: `${zoom.y * 100}%`, transform: 'translate(-50%, -50%)' }} />}
         </div>

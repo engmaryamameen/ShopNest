@@ -4,6 +4,8 @@ export interface ProductCategory {
 }
 
 export interface ProductCardData {
+  createdAt?: string;
+  signals?: import('./product-status-badge').ProductSignalData;
   vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
   soldCount?: number;
   hasVariants?: boolean;
