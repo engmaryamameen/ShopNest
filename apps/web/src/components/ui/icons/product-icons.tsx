@@ -84,7 +84,7 @@ export function ProductMoreIcon() {
   );
 }
 
-export function ProductVerifiedIcon({ className = 'size-5' }: { className?: string }) {
+export function ProductVerifiedIcon({ className = 'size-4' }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
