@@ -6,6 +6,7 @@ export class FulfillmentSelectionDto {
   @IsUUID() vendorId!: string;
   @IsIn(['DELIVERY', 'PICKUP']) method!: 'DELIVERY' | 'PICKUP';
   @ValidateIf(o => o.method === 'PICKUP') @IsUUID() pickupLocationId?: string;
+  @ValidateIf(o => o.method === 'PICKUP' && o.pickupTime !== undefined) @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'pickupTime must use HH:mm' }) pickupTime?: string;
 }
 
 export class CheckoutFulfillmentDto {

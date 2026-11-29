@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { CheckoutFulfillmentDto } from './dto/checkout.dto';
 
 type VendorItems = Map<string, { items: Array<{ vendorOfferId: string | null; quantity: number }> }>;
-type Snapshot = { method: 'DELIVERY' | 'PICKUP'; postalCode?: string; pickupLocationId?: string; name?: string; address?: string; openingHours?: string; feeCents: number };
+type Snapshot = { method: 'DELIVERY' | 'PICKUP'; postalCode?: string; pickupLocationId?: string; pickupTime?: string; name?: string; address?: string; openingHours?: string; feeCents: number };
 
 /** Invoked inside the checkout transaction after locking global offers. */
 export async function reserveFulfillment(tx: Prisma.TransactionClient, choices: CheckoutFulfillmentDto, vendors: VendorItems) {
@@ -28,7 +28,7 @@ export async function reserveFulfillment(tx: Prisma.TransactionClient, choices: 
         const updated = await tx.$executeRaw`UPDATE "PickupStock" SET quantity = quantity - ${item.quantity} WHERE "locationId" = ${location.id}::uuid AND "vendorId" = ${vendorId}::uuid AND "vendorOfferId" = ${item.vendorOfferId}::uuid AND quantity >= ${item.quantity}`;
         if (!updated) throw new ConflictException('Pickup stock changed. Choose another location or update your cart');
       }
-      snapshots.set(vendorId, { method: 'PICKUP', pickupLocationId: location.id, name: location.name, address: location.address, openingHours: location.openingHours, feeCents: 0 });
+      snapshots.set(vendorId, { method: 'PICKUP', pickupLocationId: location.id, pickupTime: choice.pickupTime, name: location.name, address: location.address, openingHours: location.openingHours, feeCents: 0 });
     }
   }
   return snapshots;

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { Cart } from '@/lib/use-cart';
 import { CartView } from '@/components/shop/cart-view';
-import type { CheckoutContact } from '@/lib/api-types';
+import type { AddressResponse, CheckoutContact } from '@/lib/api-types';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,21 +22,25 @@ export default async function CheckoutPage() {
   }
 
   let initialContact: CheckoutContact | undefined;
+  let initialAddresses: AddressResponse[] = [];
   let initialPostalCode = '';
-  if (cart.userId) {
+  let authenticatedUserId: string | undefined;
+  try {
+    const identity = await api.me(cookieHeader);
+    authenticatedUserId = identity.user.id;
     try {
-      const [identity, addresses] = await Promise.all([api.me(cookieHeader), api.listAddresses(cookieHeader)]);
-      if (identity.user.id === cart.userId) {
-        const address = addresses.find(item => item.isDefault);
-        initialContact = {
-          name: address?.fullName ?? '', email: identity.user.email, phone: address?.phone ?? '',
-          address: address ? [address.line1, address.line2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(', ') : '',
-        };
-        initialPostalCode = address?.postalCode ?? '';
-      }
+      initialAddresses = await api.listAddresses(cookieHeader);
     } catch {
-      // Checkout stays usable when saved details cannot be loaded.
+      // Email prefill should still work when the address book is temporarily unavailable.
     }
+    const address = initialAddresses.find(item => item.isDefault) ?? initialAddresses[0];
+    initialContact = {
+      name: address?.fullName ?? identity.user.fullName ?? '', email: identity.user.email, phone: address?.phone ?? '',
+      address: address ? [address.line1, address.line2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(', ') : '',
+    };
+    initialPostalCode = address?.postalCode ?? '';
+  } catch {
+    // Guest checkout stays usable when there is no authenticated profile.
   }
-  return <CartView initialCart={cart} initialContact={initialContact} initialPostalCode={initialPostalCode} />;
+  return <CartView initialCart={cart} authenticatedUserId={authenticatedUserId} initialContact={initialContact} initialPostalCode={initialPostalCode} initialAddresses={initialAddresses} />;
 }

@@ -288,7 +288,7 @@ export interface VendorOrderResponse {
   subtotalCents: number;
   discountCents: number;
   deliveryFeeCents?: number;
-  fulfillmentSnapshot?: { method: 'DELIVERY' | 'PICKUP'; postalCode?: string; pickupLocationId?: string; name?: string; address?: string; openingHours?: string; feeCents: number } | null;
+  fulfillmentSnapshot?: { method: 'DELIVERY' | 'PICKUP'; postalCode?: string; pickupLocationId?: string; pickupTime?: string; name?: string; address?: string; openingHours?: string; feeCents: number } | null;
   vendor: { id: string; name: string; slug: string; verified?: boolean };
 }
 
@@ -368,8 +368,8 @@ export interface FulfillmentArea { id: string; postalCode: string; feeCents: num
 export interface PickupLocation { id: string; name: string; address: string; openingHours: string; latitude: number; longitude: number; active: boolean; stock: Array<{ vendorOfferId: string; quantity: number }> }
 export interface VendorFulfillmentSettings { deliveryAreas: FulfillmentArea[]; pickupLocations: PickupLocation[] }
 export type PickupLocationInput = Pick<PickupLocation, 'name' | 'address' | 'openingHours' | 'latitude' | 'longitude' | 'active'>;
-export interface CartFulfillmentGroup { vendorId: string; vendorName: string; unavailableOfferIds: string[]; delivery: { feeCents: number } | null; pickupLocations: Array<{ id: string; name: string; address: string; openingHours: string; distanceKm: number | null }> }
-export interface CheckoutFulfillment { postalCode?: string; selections: Array<{ vendorId: string; method: 'DELIVERY' | 'PICKUP'; pickupLocationId?: string }> }
+export interface CartFulfillmentGroup { vendorId: string; vendorName: string; unavailableOfferIds: string[]; delivery: { feeCents: number } | null; pickupLocations: Array<{ id: string; name: string; address: string; openingHours: string; latitude: number; longitude: number; distanceKm: number | null }> }
+export interface CheckoutFulfillment { postalCode?: string; selections: Array<{ vendorId: string; method: 'DELIVERY' | 'PICKUP'; pickupLocationId?: string; pickupTime?: string }> }
 export interface CheckoutContact { name: string; email: string; phone: string; address?: string }
 
 export interface InventoryAdjustmentResponse {

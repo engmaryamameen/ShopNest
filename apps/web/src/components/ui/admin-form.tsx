@@ -41,6 +41,7 @@ export function AdminSelect({
   variant = 'default',
   searchable = false,
   className = '',
+  menuClassName = '',
 }: {
   id: string;
   value: string;
@@ -49,6 +50,7 @@ export function AdminSelect({
   variant?: 'default' | 'product';
   searchable?: boolean;
   className?: string;
+  menuClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -149,10 +151,10 @@ export function AdminSelect({
         <div
           ref={list}
           style={position}
-          className="absolute z-20 w-full overflow-auto rounded-xl border border-[#e3e7eb] bg-white p-1 shadow-[0_8px_24px_rgb(15_23_42_/_12%)]"
+          className={`absolute z-20 overflow-auto rounded-xl border border-[#e3e7eb] bg-white p-1 shadow-[0_8px_24px_rgb(15_23_42_/_12%)] [scrollbar-color:#b7c3ce_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent ${menuClassName || 'w-full'}`}
         >
           {searchable && (
-            <div className="sticky top-0 z-10 bg-white p-1 pb-2">
+            <div className="sticky -top-1 z-30 -mx-1 -mt-1 border-b border-slate-100 bg-white px-2 pb-2 pt-2 shadow-[0_4px_8px_rgb(15_23_42_/_5%)]">
               <AdminInput
                 ref={searchInput}
                 aria-label="Search options"
@@ -174,7 +176,7 @@ export function AdminSelect({
               />
             </div>
           )}
-          <div id={listId} role="listbox" aria-labelledby={id}>
+          <div id={listId} role="listbox" aria-labelledby={id} className="relative z-0 bg-white pt-1">
             {matchingOptions.map((option) => (
               <button
                 key={option.value}

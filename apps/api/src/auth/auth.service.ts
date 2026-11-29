@@ -196,10 +196,10 @@ export class AuthService {
 
   async getUserById(
     userId: string,
-  ): Promise<{ id: string; email: string; role: Role; emailVerifiedAt: Date | null } | null> {
+  ): Promise<{ id: string; email: string; fullName: string | null; role: Role; emailVerifiedAt: Date | null } | null> {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, role: true, emailVerifiedAt: true },
+      select: { id: true, email: true, fullName: true, role: true, emailVerifiedAt: true },
     });
   }
 

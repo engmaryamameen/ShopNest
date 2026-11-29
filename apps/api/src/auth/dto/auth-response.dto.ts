@@ -8,6 +8,9 @@ export class AuthUserDto {
   @ApiProperty()
   email!: string;
 
+  @ApiProperty({ nullable: true })
+  fullName!: string | null;
+
   @ApiProperty({ enum: Role })
   role!: Role;
 
