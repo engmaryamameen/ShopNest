@@ -9,6 +9,7 @@ import {
   parsePhoneNumberFromString,
   type CountryCode,
 } from 'libphonenumber-js';
+import { AdminSelect } from '@/components/ui/admin-form';
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const countries = getCountries()
@@ -27,7 +28,7 @@ function partsFromValue(value: string) {
   };
 }
 
-export function PhoneNumberField({ value, onChange, inputClassName }: { value: string; onChange: (value: string) => void; inputClassName: string }) {
+export function PhoneNumberField({ value, onChange, inputClassName, className = '' }: { value: string; onChange: (value: string) => void; inputClassName: string; className?: string }) {
   const initial = useRef(partsFromValue(value)).current;
   const [country, setCountry] = useState<CountryCode>(initial.country);
   const [national, setNational] = useState(initial.national);
@@ -70,17 +71,22 @@ export function PhoneNumberField({ value, onChange, inputClassName }: { value: s
     emit(formatted, nextCountry);
   }
 
-  return <label className="block min-w-0 text-sm font-semibold text-slate-800">
-    Phone number
-    <span className="mt-2 flex min-w-0 rounded-lg bg-white shadow-[0_0_0_1px_#cbd5e1] transition-[box-shadow] focus-within:shadow-[0_0_0_2px_rgb(102_112_133_/_20%),0_0_0_1px_#667085] hover:shadow-[0_0_0_1px_#94a3b8]">
-      <span className="relative shrink-0 border-r border-slate-200">
-        <select aria-label="Phone country or region" value={country} onChange={event => updateCountry(event.target.value as CountryCode)} className="h-12 w-[7.25rem] appearance-none rounded-l-lg bg-transparent py-0 pl-3 pr-7 text-sm font-medium text-slate-800 outline-none">
-          {countries.map(option => <option key={option.code} value={option.code}>{flag(option.code)} {option.name} (+{option.dialCode})</option>)}
-        </select>
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-slate-500"><path d="m6 8 4 4 4-4" /></svg>
-      </span>
-      <input ref={input} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={30} value={national} onChange={event => updateNumber(event.target.value)} onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)} aria-invalid={(touched && !valid) || undefined} aria-describedby={touched && !valid ? 'checkout-phone-error' : undefined} placeholder="Enter phone number" className={`${inputClassName} mt-0 min-w-0 flex-1 rounded-l-none border-0 shadow-none hover:border-0 focus-visible:border-0 focus-visible:ring-0`} />
-    </span>
+  return <div className={`block min-w-0 text-sm font-semibold text-slate-800 ${className}`}>
+    <label htmlFor="checkout-phone">Phone number</label>
+    <div className="mt-2 flex min-w-0 rounded-lg bg-white shadow-[0_0_0_1px_#cbd5e1] transition-[box-shadow] focus-within:shadow-[0_0_0_2px_rgb(0_119_182_/_12%),0_0_0_1px_var(--shopnest-action)] hover:shadow-[0_0_0_1px_#94a3b8]">
+      <div className="w-48 shrink-0 border-r border-slate-200">
+        <label htmlFor="checkout-phone-country" className="sr-only">Phone country or region</label>
+        <AdminSelect
+          id="checkout-phone-country"
+          value={country}
+          options={countries.map(option => ({ value: option.code, label: `${flag(option.code)} ${option.name} (+${option.dialCode})` }))}
+          onChange={value => updateCountry(value as CountryCode)}
+          searchable
+          className="h-12 rounded-r-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+        />
+      </div>
+      <input id="checkout-phone" ref={input} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={30} value={national} onChange={event => updateNumber(event.target.value)} onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)} aria-invalid={(touched && !valid) || undefined} aria-describedby={touched && !valid ? 'checkout-phone-error' : undefined} placeholder="Enter phone number" className={`${inputClassName} mt-0 min-w-0 flex-1 rounded-l-none border-0 shadow-none hover:border-0 focus-visible:border-0 focus-visible:ring-0`} />
+    </div>
     {touched && !valid && <span id="checkout-phone-error" role="alert" className="mt-2 block text-xs font-medium text-red-700">Enter a valid number for {countryNames.of(country) ?? country}.</span>}
-  </label>;
+  </div>;
 }
