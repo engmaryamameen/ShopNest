@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HeartIcon } from '@/assets/icons';
 import { api, ApiError } from '@/lib/api';
+import { useToast } from '@/components/ui/toast';
 
 export function ProductWishlistHeart({ productId, slug }: { productId: string; slug: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -32,6 +34,12 @@ export function ProductWishlistHeart({ productId, slug }: { productId: string; s
       if (saved) await api.removeFromWishlist(productId);
       else await api.addToWishlist(productId);
       setSaved(!saved);
+      toast({
+        title: saved ? 'Removed from favorites' : 'Added to favorites',
+        message: saved ? 'This product is no longer in your wishlist.' : 'You can find this product in your wishlist.',
+        tone: 'success',
+        duration: 4000,
+      });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) router.push(`/login?returnTo=${encodeURIComponent(`/products/${slug}`)}`, { scroll: false });
       else setError(err instanceof Error ? err.message : 'Could not update your wishlist.');
