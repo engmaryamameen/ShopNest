@@ -4,6 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ArrowRightIcon, SearchIcon } from '@/assets/icons';
+import { EmptyResults } from '@/components/shop/empty-results';
+import { AdminSelect } from '@/components/ui/admin-form';
 import type { StorefrontBrandResponse } from '@/lib/api-types';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 
@@ -27,13 +29,16 @@ export function BrandDirectory({ brands, initialSearch = '' }: { brands: Storefr
       : sort === 'name-desc'
         ? b.name.localeCompare(a.name, 'en-US', { numeric: true })
         : a.name.localeCompare(b.name, 'en-US', { numeric: true })), [brands, search, sort]);
-  return <section aria-label="Shop by brand" className="-mt-3 space-y-5">
-    <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-      <div className="flex h-12 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 transition-[border-color,box-shadow] focus-within:border-[var(--shopnest-action)] focus-within:ring-2 focus-within:ring-[var(--shopnest-action)]/15 sm:max-w-sm"><SearchIcon className="size-5 shrink-0 text-slate-500" /><label htmlFor="brand-search" className="sr-only">Search brands</label><input id="brand-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search brands" className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" /></div>
-      <div className="relative w-full sm:w-56"><label htmlFor="brand-sort" className="sr-only">Sort brands</label><select id="brand-sort" value={sort} onChange={(event) => setSort(event.target.value as BrandSort)} className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition-[border-color,box-shadow] focus-visible:border-[var(--shopnest-action)] focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)]/15"><option value="name-asc">Alphabetical: A–Z</option><option value="name-desc">Alphabetical: Z–A</option><option value="products-desc">Most products</option></select><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-slate-500"><path d="m5 7 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
-    </div>
+  return <section aria-label="Shop by brand" className="space-y-6">
+    <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between xl:gap-6">
+      <div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Brands</h1><p className="mt-2 text-[13px] leading-5 text-slate-600 xl:whitespace-nowrap">Find a familiar name or discover something new. Explore products available from each brand.</p></div>
+      <div className="flex w-full flex-col gap-3 sm:flex-row xl:w-auto xl:shrink-0">
+        <div className="flex h-10 w-full items-center gap-2.5 rounded-md border border-[#cbd2e0] bg-white px-3 transition-[border-color,box-shadow] hover:border-[#91b4c7] focus-within:border-[#0077b6] focus-within:ring-2 focus-within:ring-[#0077b6]/10 sm:max-w-80 xl:w-[280px]"><SearchIcon className="size-4 shrink-0 text-slate-500" /><label htmlFor="brand-search" className="sr-only">Search brands</label><input id="brand-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search brands" className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" /></div>
+        <div className="w-full sm:w-52 xl:w-48"><label htmlFor="brand-sort" className="sr-only">Sort brands</label><AdminSelect id="brand-sort" value={sort} onChange={(value) => setSort(value as BrandSort)} options={[{ value: 'name-asc', label: 'Alphabetical: A–Z' }, { value: 'name-desc', label: 'Alphabetical: Z–A' }, { value: 'products-desc', label: 'Most products' }]} /></div>
+      </div>
+    </header>
     {filtered.length ? <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {filtered.map((brand) => <li key={brand.id}><Link href={`/shop?brand=${encodeURIComponent(brand.slug)}&inStock=true`} className="group flex min-h-[116px] items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_10px_24px_rgba(15,23,42,0.07)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] motion-reduce:transform-none motion-reduce:transition-none"><BrandMark brand={brand} /><span className="min-w-0 flex-1"><span className="block line-clamp-2 text-[15px] font-bold leading-5 text-slate-900 transition-colors group-hover:text-[var(--shopnest-action)]">{brand.name}</span><span className="mt-2 block text-xs font-medium text-slate-500 tabular-nums">{brand.productCount.toLocaleString('en-US')} {brand.productCount === 1 ? 'product' : 'products'}</span></span><ArrowRightIcon className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-[var(--shopnest-action)] motion-reduce:transition-none" /></Link></li>)}
-    </ul> : <div role="status" className="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-12 text-center"><p className="text-lg font-bold text-slate-900">No brands found</p><p className="mt-2 text-sm text-slate-600">Try another name or clear your search.</p><button type="button" onClick={() => setSearch('')} className="mt-5 min-h-10 rounded-lg px-4 text-sm font-bold text-[var(--shopnest-action)] hover:bg-sky-100">Show all brands</button></div>}
+    </ul> : <EmptyResults description={search.trim() ? 'Try another brand name or clear your search to see all available brands.' : 'There are no available brands to browse right now.'} actionLabel={search.trim() ? 'Show all brands' : undefined} onAction={() => setSearch('')} />}
   </section>;
 }

@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Image from 'next/image';
-import emptyFilterRobot from '@/assets/svg/empty-filter-robot.svg';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -11,6 +9,7 @@ import { ProductGridLayout, ProductGridSkeleton, ProductCardSkeleton } from '@/c
 import { StorefrontProductCard } from '@/components/product/storefront-product-card';
 import { usePreviewDialog } from '@/components/product/use-preview-dialog';
 import { AdminSelect } from '@/components/ui/admin-form';
+import { EmptyResults } from '@/components/shop/empty-results';
 import { CategoryChips } from './category-chips';
 import { FilterPanel } from './filter-panel';
 import { discoveryParams, filterCount, parseDiscoveryQuery, type DiscoveryQuery } from './discovery-query';
@@ -35,12 +34,7 @@ function MobileFilters({ close, query, categories, brands, vendors, maxPriceCent
 }
 
 function EmptyProducts({ canClear, hasSearch, clear }: { canClear: boolean; hasSearch: boolean; clear: () => void }) {
-  return <div className="flex min-h-[320px] flex-col items-center justify-center px-6 py-12 text-center sm:min-h-[380px]">
-    <Image src={emptyFilterRobot} alt="" unoptimized className="h-auto w-48 sm:w-56" />
-    <h2 className="mt-5 text-xl font-bold text-slate-800 sm:text-2xl">We couldn’t find a match</h2>
-    <p className="mt-2 max-w-md text-sm leading-6 text-slate-500 sm:text-base">Try adjusting your search or filters to discover more products.</p>
-    {canClear && <button type="button" onClick={clear} className="mt-6 min-h-11 rounded-lg bg-[var(--shopnest-action)] px-6 text-sm font-bold text-white transition-colors hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">{hasSearch ? 'Clear search and filters' : 'Clear filters'}</button>}
-  </div>;
+  return <EmptyResults description="Try adjusting your search or filters to discover more products." actionLabel={canClear ? hasSearch ? 'Clear search and filters' : 'Clear filters' : undefined} onAction={clear} />;
 }
 
 export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, initialQuery, initialProducts, specials = false }: Props) {
