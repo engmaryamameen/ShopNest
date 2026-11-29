@@ -68,6 +68,7 @@ function setup() {
     brand: { upsert: jest.fn(async () => ({ id: 'brand' })) },
     attributeDefinition: { upsert: jest.fn(async () => ({ id: 'attribute' })) },
     productAttributeValue: { upsert: jest.fn() },
+    productContentAttribute: { createMany: jest.fn() },
     productMedia: { createMany: jest.fn() },
     vendorOffer: { create: jest.fn(async () => ({ id: 'offer' })) },
     inventoryAdjustment: { create: jest.fn() },
@@ -252,6 +253,13 @@ describe('saved catalog imports and incremental discovery', () => {
     expect(db.catalogSourceCheckpoint.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ update: { position: 2, exhausted: false } }),
     );
+  });
+  it('persists source metadata and mapped structured details in the import transaction', async () => {
+    const { db, run, service } = setup();
+    run.candidateSnapshot = { products: [{ ...candidate('a'), sourceRecord: { details: { Length: { value: 25, unit: 'cm' } } }, contentAttributes: [{ groupName: 'Measurements', label: 'Length', sourceKey: 'details.Length', value: 25, valueType: 'NUMBER', unit: 'cm', original: { value: 25, unit: 'cm' }, position: 0 }] }], checkpoints: [] };
+    await service.executeRun('run');
+    expect(db.productSource.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ record: { create: { payload: { details: { Length: { value: 25, unit: 'cm' } } } } } }) }));
+    expect(db.productContentAttribute.createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({ productId: 'product', groupName: 'Measurements', value: 25, unit: 'cm', sourceKey: 'details.Length' })] });
   });
   it('uses insert-only writes and leaves existing descriptions, images, offers and stock untouched', async () => {
     const { db, run, service } = setup();

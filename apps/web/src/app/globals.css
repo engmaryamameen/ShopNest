@@ -175,4 +175,47 @@ dialog[data-range-dialog]::backdrop { animation: range-backdrop-in 200ms ease-ou
 dialog[data-range-dialog][data-closing]::backdrop { animation: range-backdrop-out 200ms ease-in both; }
 @keyframes range-backdrop-in { from { background-color: transparent; } to { background-color: rgb(15 23 42 / .45); } }
 @keyframes range-backdrop-out { from { background-color: rgb(15 23 42 / .45); } to { background-color: transparent; } }
+dialog[data-cart-dialog="preview"]::backdrop { animation: cart-preview-backdrop-in 200ms ease-out both; }
+dialog[data-cart-dialog="preview"][data-closing]::backdrop { animation: cart-preview-backdrop-out 180ms ease-in both; }
+dialog[data-cart-dialog="drawer"]::backdrop { animation: cart-drawer-backdrop-in 240ms ease-out both; }
+dialog[data-cart-dialog="drawer"][data-closing]::backdrop { animation: cart-drawer-backdrop-out 200ms ease-in both; }
+@keyframes cart-preview-backdrop-in { from { background-color: transparent; } to { background-color: rgb(15 23 42 / .35); } }
+@keyframes cart-preview-backdrop-out { from { background-color: rgb(15 23 42 / .35); } to { background-color: transparent; } }
+@keyframes cart-drawer-backdrop-in { from { background-color: transparent; } to { background-color: rgb(15 23 42 / .4); } }
+@keyframes cart-drawer-backdrop-out { from { background-color: rgb(15 23 42 / .4); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { dialog[data-cart-dialog]::backdrop, dialog[data-cart-dialog][data-closing]::backdrop { animation: none; } }
 @media (prefers-reduced-motion: reduce) { dialog[data-range-dialog]::backdrop, dialog[data-range-dialog][data-closing]::backdrop { animation: none; } }
+
+/* Both price handles share one track while remaining keyboard accessible. */
+.discovery-range {
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+.discovery-range::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 8px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: #0077b6;
+  cursor: grab;
+}
+.discovery-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 8px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: #0077b6;
+  cursor: grab;
+}
+.discovery-range:focus-visible { outline: 2px solid #0077b6; outline-offset: 3px; border-radius: 4px; }
+@keyframes discovery-sheet-out {
+  to { transform: translateY(100%); opacity: 0; }
+}
+@keyframes cart-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes cart-drawer-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes cart-hover-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes cart-hover-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-6px); } }

@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CartFeedbackProvider } from './cart-feedback-provider';
 import { ProductCartControl } from '../product/product-cart-control';
 import { AddToCartButton } from '../shop/add-to-cart-button';
-import { OffersList } from '../product/offers-list';
 import { ToastProvider } from '../ui/toast';
 import { useCartOfferActions } from '@/lib/use-cart-offer-actions';
 import { api, ApiError } from '@/lib/api';
 import { CART_QUERY_KEY } from '@/lib/use-cart';
 import { useUserStore } from '@/store/user.store';
-import type { CartResponse, ProductVendorOfferResponse } from '@/lib/api-types';
+import type { CartResponse } from '@/lib/api-types';
 
+jest.mock('./cart-drawer-recommendations', () => ({ CartDrawerRecommendations: () => null }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => '/products/headset',
@@ -54,6 +54,7 @@ const showModal = jest.fn(function (this: HTMLDialogElement) {
   this.open = true;
 });
 beforeAll(() => {
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
   HTMLDialogElement.prototype.showModal = showModal;
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
@@ -112,138 +113,71 @@ function Controls({ withPreview = false }: { withPreview?: boolean }) {
   return <ProductCartControl name="Wireless Headset" unavailable={false} {...cart} />;
 }
 
-it('opens the product preview immediately without claiming success before the cart is confirmed', async () => {
+function setup(children = <Controls />) {
+  return render(<QueryClientProvider client={client}><ToastProvider><CartFeedbackProvider><h1>Shop page stays here</h1>{children}</CartFeedbackProvider></ToastProvider></QueryClientProvider>);
+}
+
+it('shows a stable add preview, then opens the drawer without leaving the page', async () => {
   const save = jest.mocked(api.upsertCartItem).getMockImplementation()!;
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
-  jest.mocked(api.upsertCartItem).mockImplementation(async (body) => { await gate; return save(body); });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  jest.mocked(api.upsertCartItem).mockImplementation(async body => { await gate; return save(body); });
   setup(<Controls withPreview />);
   fireEvent.click(screen.getByRole('button', { name: 'Add Wireless Headset to cart' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Your cart' });
-  expect(within(dialog).getByText('Wireless Headset')).toBeVisible();
-  expect(within(dialog).getByText('ShopNest seller')).toBeVisible();
-  expect(screen.queryByText('Adding…')).not.toBeInTheDocument();
-  expect(screen.queryByText('Updating your cart…')).not.toBeInTheDocument();
+  const preview = await screen.findByRole('dialog', { name: 'Your cart' });
+  expect(within(preview).getByText('Wireless Headset')).toBeVisible();
+  expect(within(preview).getByRole('button', { name: /Review cart and checkout/ })).toBeDisabled();
   release();
-  await screen.findByRole('dialog', { name: 'Added to cart' });
-  await waitFor(() => expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$19.00'));
+  await waitFor(() => expect(within(preview).getByRole('heading', { name: 'Added to cart' })).toBeInTheDocument());
+  fireEvent.click(within(preview).getByRole('button', { name: /Review cart and checkout/ }));
+  const drawer = await screen.findByRole('dialog', { name: 'Your cart' });
+  expect(within(drawer).getByRole('link', { name: 'Proceed to checkout' })).toHaveAttribute('href', '/checkout');
+  expect(screen.getByRole('heading', { name: 'Shop page stays here' })).toBeInTheDocument();
 });
 
-it('dismisses a pending preview and reports a failed add without claiming success', async () => {
+it('dismisses a failed add preview and reports the error', async () => {
   jest.mocked(api.upsertCartItem).mockRejectedValue(new ApiError(409, 'Stock changed'));
   setup(<Controls withPreview />);
   fireEvent.click(screen.getByRole('button', { name: 'Add Wireless Headset to cart' }));
   expect(await screen.findByText('Stock changed')).toBeInTheDocument();
-  expect(screen.queryByRole('dialog', { name: 'Added to cart' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('dialog', { name: 'Your cart' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
-function setup(children = <Controls />) {
-  return render(
-    <QueryClientProvider client={client}>
-      <ToastProvider>
-        <CartFeedbackProvider>
-          <h1>Shop page stays here</h1>
-          {children}
-        </CartFeedbackProvider>
-      </ToastProvider>
-    </QueryClientProvider>,
-  );
-}
-async function add() {
+
+it('keeps a removing item visible until the preview closes and updates every control', async () => {
+  setup(<><Controls withPreview /><Controls withPreview /></>);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add Wireless Headset to cart' })[0]);
+  const preview = await screen.findByRole('dialog', { name: 'Your cart' });
+  await waitFor(() => expect(within(preview).getByLabelText('Quantity of Wireless Headset in cart')).toHaveTextContent('1'));
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  jest.mocked(api.removeCartItem).mockImplementation(async () => { await gate; current = { ...current, items: [] }; });
+  fireEvent.click(within(preview).getByRole('button', { name: 'Remove Wireless Headset from cart' }));
+  expect(within(preview).getByText('Wireless Headset')).toBeInTheDocument();
+  release();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getAllByRole('button', { name: 'Add Wireless Headset to cart' })).toHaveLength(2);
+});
+
+it('shares quantity with product details after adding from another product control', async () => {
+  setup(<><Controls withPreview /><AddToCartButton name="Wireless Headset" offerId="offer" stockQuantity={3} /></>);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add Wireless Headset to cart' })[0]);
+  const preview = await screen.findByRole('dialog', { name: 'Your cart' });
+  await waitFor(() => expect(within(preview).getByLabelText('Quantity of Wireless Headset in cart')).toHaveTextContent('1'));
+  fireEvent.click(within(preview).getByRole('button', { name: 'Continue shopping' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getAllByLabelText('Quantity of Wireless Headset in cart')).toHaveLength(2);
+});
+
+it('animates outside-click dismissal before removing the preview', async () => {
+  const original = window.matchMedia;
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: jest.fn().mockReturnValue({ matches: false }) });
+  setup(<Controls withPreview />);
   fireEvent.click(screen.getByRole('button', { name: 'Add Wireless Headset to cart' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Added to cart' });
-  await waitFor(() =>
-    expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$19.00'),
-  );
-  return dialog;
-}
-async function continueShopping(dialog: HTMLElement) {
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Continue shopping' }));
+  const preview = await screen.findByRole('dialog', { name: /Your cart|Added to cart/ });
+  await waitFor(() => expect(within(preview).getByRole('heading', { name: 'Added to cart' })).toBeInTheDocument());
+  fireEvent.click(preview);
+  expect(preview).toHaveAttribute('data-closing', 'true');
+  expect(preview).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-}
-
-it('opens a product preview with actual variant, quantity, quoted totals and cart link, preserving the page', async () => {
-  setup();
-  const dialog = await add();
-  expect(within(dialog).getByText('Black')).toBeVisible();
-  expect(within(dialog).getByText('ShopNest seller')).toBeVisible();
-  expect(within(dialog).getByText('You save $1.00 on this cart')).toBeVisible();
-  expect(within(dialog).getByRole('link', { name: 'Review cart and checkout' })).toHaveAttribute(
-    'href',
-    '/cart',
-  );
-  expect(within(dialog).getByRole('button', { name: /Decrease quantity/ })).toBeDisabled();
-  expect(screen.getByRole('heading', { name: 'Shop page stays here' })).toBeInTheDocument();
-  await continueShopping(dialog);
-  expect(document.documentElement.style.overflow).not.toBe('hidden');
-  expect(showModal).toHaveBeenCalledTimes(1);
-});
-
-it('opens on increases, stays in one dialog for in-dialog edits, and does not open on decreases', async () => {
-  setup();
-  await continueShopping(await add());
-  fireEvent.click(screen.getByRole('button', { name: /Increase quantity/ }));
-  const dialog = await screen.findByRole('dialog', { name: 'Added to cart' });
-  await waitFor(() =>
-    expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$38.00'),
-  );
-  expect(within(dialog).getByRole('button', { name: /Increase quantity/ })).toBeDisabled();
-  fireEvent.click(within(dialog).getByRole('button', { name: /Decrease quantity/ }));
-  await waitFor(() =>
-    expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$19.00'),
-  );
-  fireEvent.click(within(dialog).getByRole('button', { name: /Increase quantity/ }));
-  await waitFor(() =>
-    expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$38.00'),
-  );
-  expect(showModal).toHaveBeenCalledTimes(2);
-  await continueShopping(dialog);
-  fireEvent.click(screen.getByRole('button', { name: /Decrease quantity/ }));
-  await waitFor(() =>
-    expect(screen.getByLabelText('Quantity of Wireless Headset in cart')).toHaveTextContent('1'),
-  );
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: /Increase quantity/ })).toBeEnabled(),
-  );
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(showModal).toHaveBeenCalledTimes(2);
-});
-
-it('keeps failed additions in the existing error toast and never shows a success preview', async () => {
-  jest.mocked(api.upsertCartItem).mockRejectedValue(new ApiError(409, 'Stock changed'));
-  setup();
-  fireEvent.click(screen.getByRole('button', { name: /to cart/ }));
-  expect(await screen.findByText('Stock changed')).toBeInTheDocument();
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-});
-
-it('supports removal from the preview and closes only after the removal succeeds', async () => {
-  setup();
-  const dialog = await add();
-  fireEvent.click(within(dialog).getByRole('button', { name: /Remove .* from cart/ }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(api.removeCartItem).toHaveBeenCalledWith('offer');
-  expect(screen.getByRole('button', { name: /to cart/ })).toBeEnabled();
-});
-
-it('uses the same preview and synced controls on the full product page', async () => {
-  setup(<AddToCartButton name="Wireless Headset" offerId="offer" stockQuantity={3} />);
-  await add();
-  expect(api.upsertCartItem).toHaveBeenCalledTimes(1);
-});
-
-it('uses the same preview from the seller offer list', async () => {
-  const offer = {
-    id: 'offer',
-    priceCents: 2000,
-    stockQuantity: 3,
-    condition: 'NEW',
-    vendor: line.vendor,
-  } as ProductVendorOfferResponse;
-  setup(<OffersList offers={[offer]} productUrl="/products/headset" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Add offer from ShopNest seller to cart' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Added to cart' });
-  await waitFor(() =>
-    expect(within(dialog).getByLabelText('Product total')).toHaveTextContent('$19.00'),
-  );
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: original });
 });

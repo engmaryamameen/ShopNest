@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient, type MutationFilters } from '@tanstack/react-query';
-import { api } from './api';
+import { api, ApiError } from './api';
 import type { Cart, CartItem } from './api-types';
 import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 
@@ -35,9 +35,10 @@ export function useCart(enabled = true) {
     queryFn: async () => {
       try {
         return await api.getCart();
-      } catch {
-        // 401 = not logged in; treat as empty cart rather than an error.
-        return null;
+      } catch (error) {
+        // A failed request must not be mistaken for an empty cart.
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
       }
     },
     staleTime: 30_000,
@@ -56,7 +57,7 @@ export function useUpsertCartItem() {
 
   return useMutation({
     mutationKey: CART_ITEMS_MUTATION_KEY,
-    mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number; feedbackRequestId?: number }) =>
+    mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number; feedbackRequestId?: number; suppressFeedback?: boolean }) =>
       api.upsertCartItem({ vendorOfferId, quantity }),
 
     onMutate: async ({ vendorOfferId, quantity }) => {
@@ -85,9 +86,9 @@ export function useUpsertCartItem() {
       return { previousItem: previous?.items.find((item) => item.vendorOfferId === vendorOfferId) };
     },
 
-    onSuccess: (_result, { vendorOfferId, quantity, feedbackRequestId }, context) => {
+    onSuccess: (_result, { vendorOfferId, quantity, feedbackRequestId, suppressFeedback }, context) => {
       const previousQuantity = context?.previousItem?.quantity ?? 0;
-      if (feedbackRequestId === undefined && quantity > previousQuantity) {
+      if (!suppressFeedback && feedbackRequestId === undefined && quantity > previousQuantity) {
         feedback.show({ offerId: vendorOfferId, operation: previousQuantity ? 'increase' : 'add' });
       }
     },

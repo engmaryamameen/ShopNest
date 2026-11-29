@@ -11,11 +11,13 @@ export interface CartFeedback {
 }
 
 export const CartFeedbackContext = createContext<{
+  openCart: () => void;
+  closeCart: () => void;
   show: (feedback: CartFeedback) => void;
   begin: (feedback: CartFeedback) => number;
   confirm: (requestId: number) => void;
   dismiss: (requestId: number) => void;
-}>({ show: () => {}, begin: () => 0, confirm: () => {}, dismiss: () => {} });
+}>({ openCart: () => {}, closeCart: () => {}, show: () => {}, begin: () => 0, confirm: () => {}, dismiss: () => {} });
 
 export function useCartFeedback() {
   return useContext(CartFeedbackContext);

@@ -82,6 +82,9 @@ importers:
       cookie-parser:
         specifier: 1.4.7
         version: 1.4.7
+      entities:
+        specifier: 6.0.1
+        version: 6.0.1
       file-type:
         specifier: 16.5.4
         version: 16.5.4
@@ -127,6 +130,9 @@ importers:
       sanitize-html:
         specifier: ^2.18.2
         version: 2.18.2
+      stripe:
+        specifier: ^23.2.0
+        version: 23.2.0(@types/node@22.15.30)
       swagger-ui-express:
         specifier: 5.0.1
         version: 5.0.1(express@5.2.1)
@@ -5024,6 +5030,15 @@ packages:
   strip-json-comments@3.1.1:
     resolution: {integrity: sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==}
     engines: {node: '>=8'}
+
+  stripe@23.2.0:
+    resolution: {integrity: sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
 
   strtok3@10.3.5:
     resolution: {integrity: sha512-ki4hZQfh5rX0QDLLkOCj+h+CVNkqmp/CMf8v8kZpkNVK6jGQooMytqzLZYUVYIZcFZ6yDB70EfD8POcFXiF5oA==}
@@ -11238,6 +11253,10 @@ snapshots:
       min-indent: 1.0.1
 
   strip-json-comments@3.1.1: {}
+
+  stripe@23.2.0(@types/node@22.15.30):
+    optionalDependencies:
+      '@types/node': 22.15.30
 
   strtok3@10.3.5:
     dependencies:

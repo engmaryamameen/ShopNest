@@ -7,6 +7,8 @@ const row = {
   description: ['Wireless keyboard for work.'],
   features: ['Backlit keys'],
   details: { Brand: 'Acme', Battery: 'Rechargeable', UPC: '012345678905' },
+  average_rating: 4.6,
+  rating_number: 134,
   images: [
     { hi_res: 'https://m.media-amazon.com/images/I/a.jpg' },
     { hi_res: 'https://m.media-amazon.com/images/I/a._SL300_.jpg' },
@@ -49,7 +51,7 @@ describe('Amazon metadata bounded range retrieval', () => {
       gtin: '00012345678905',
     });
     expect(result.products[0].priceCents).toBeUndefined();
-    expect(result.products[0].description).toContain('Backlit keys');
+    expect(result.products[0].contentAttributes).toEqual(expect.arrayContaining([expect.objectContaining({ groupName: 'Highlights', value: ['Backlit keys'] })]));
   });
   it('returns the exact consumed byte boundary and resumes using HTTP Range', async () => {
     const { adapter, fetch } = setup();

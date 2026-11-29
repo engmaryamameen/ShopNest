@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { ADMIN_SEARCH_GROUPS, type useAdminSearch } from './use-admin-search';
 
 type SearchState = ReturnType<typeof useAdminSearch>;
@@ -58,9 +59,7 @@ export function AdminSearchResults({ search }: { search: SearchState }) {
         })}
       </div>
       {search.loading && (
-        <p role="status" className="px-3 py-3 text-xs text-slate-500">
-          Searching records…
-        </p>
+        <ListSkeleton label="Searching records" />
       )}
       {search.error && (
         <div className="flex items-center justify-between gap-3 px-3 py-3 text-xs text-slate-500">

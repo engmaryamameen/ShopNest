@@ -8,6 +8,8 @@ import { ProductCard } from './product-card';
 import { ProductCartControl } from './product-cart-control';
 import { decodeProductText } from './product-text';
 import { useProductCardActions } from './use-product-card-actions';
+import { useCart } from '@/lib/use-cart';
+import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 import type { ProductCardData } from './product.types';
 
 export function StorefrontProductCard({
@@ -22,6 +24,11 @@ export function StorefrontProductCard({
   beforeActions?: ReactNode;
 }) {
   const cart = useProductCardActions(product, initiallySaved);
+  const cartData = useCart();
+  const { openCart } = useCartFeedback();
+  const otherQuantity = cart.cartLoading ? 0 : (cartData.data?.items ?? [])
+    .filter((item) => item.vendorOfferId !== product.offerId && item.product?.id === product.id)
+    .reduce((sum, item) => sum + item.quantity, 0);
   const priceId = useId();
   const [previewOpen, setPreviewOpen] = useState(false);
   const name = decodeProductText(product.name);
@@ -34,7 +41,7 @@ export function StorefrontProductCard({
         onOpen={() => setPreviewOpen(true)}
         priceId={priceId}
         compactActions={cart.cartQuantity > 0}
-        beforeActions={beforeActions}
+        beforeActions={beforeActions || otherQuantity > 0 ? <>{beforeActions}{otherQuantity > 0 && <button type="button" onClick={openCart} className="block text-xs font-semibold text-[var(--shopnest-action)] hover:underline">{otherQuantity} {cart.cartQuantity ? 'other ' : ''}in cart · View cart</button>}</> : undefined}
         availability={
           initiallySaved ? (
             <button

@@ -104,6 +104,10 @@ export class ReturnsService {
     vendorId?: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      // Serialize vendor and administrator decisions on the same request.
+      // A plain read permits two concurrent approvals to refund and restock twice.
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "ReturnRequest" WHERE id = ${id}::uuid FOR UPDATE`;
+      if (!locked.length) throw new NotFoundException('Return request not found');
       const request = await tx.returnRequest.findUnique({
         where: { id },
         include: { orderItem: { include: { vendorOrder: true } } },
@@ -139,6 +143,7 @@ export class ReturnsService {
           ? item.totalCents
           : item.unitPriceCents * item.quantity;
         await this.payment.refund({
+          operationKey: `return:${request.id}`,
           orderId: order.id,
           amountCents: refundAmountCents,
           currency: order.currency,

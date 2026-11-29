@@ -1175,8 +1175,26 @@ export class CatalogImportService {
         attribution: incoming.attribution
           ? JSON.parse(JSON.stringify(incoming.attribution))
           : undefined,
+        ...(incoming.sourceRecord ? { record: { create: { payload: JSON.parse(JSON.stringify(incoming.sourceRecord)) } } } : {}),
       },
     });
+    if (incoming.contentAttributes?.length) {
+      await tx.productContentAttribute.createMany({
+        data: incoming.contentAttributes.map(attribute => ({
+          productId: product.id,
+          groupName: attribute.groupName,
+          label: attribute.label,
+          value: attribute.value,
+          valueType: attribute.valueType,
+          unit: attribute.unit,
+          position: attribute.position,
+          source,
+          sourceKey: attribute.sourceKey,
+          sourceLabel: attribute.label,
+          original: attribute.original === null ? Prisma.JsonNull : JSON.parse(JSON.stringify(attribute.original)),
+        })),
+      });
+    }
     const images = [
       ...new Set(incoming.imageUrls ?? (incoming.imageUrl ? [incoming.imageUrl] : [])),
     ];

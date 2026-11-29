@@ -16,6 +16,7 @@ interface PrimaryHeaderProps {
   cartCount: number;
   onSignOut: () => void;
   onOpenMenu: () => void;
+  onOpenCart: () => void;
   menuOpen: boolean;
   menuId: string;
   location: DeliveryLocation | null;
@@ -28,6 +29,7 @@ export function PrimaryHeader({
   cartCount,
   onSignOut,
   onOpenMenu,
+  onOpenCart,
   menuOpen,
   menuId,
   location,
@@ -66,7 +68,7 @@ export function PrimaryHeader({
 
           <AccountMenu currentUser={currentUser} onSignOut={onSignOut} />
 
-          <CartLink count={cartCount} />
+          <CartLink count={cartCount} onOpen={onOpenCart} signedIn={Boolean(currentUser)} />
         </div>
 
         <div

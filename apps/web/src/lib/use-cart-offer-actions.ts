@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/toast';
@@ -26,20 +26,23 @@ export function useCartOfferActions({
   const toast = useToast();
   const feedback = useCartFeedback();
   const userId = useUserStore((state) => state.user?.id);
-  const cart = useCart(!!userId);
+  const cart = useCart();
   const upsert = useUpsertCartItem();
   const remove = useRemoveCartItem();
   const mutationFilter = cartItemMutationFilter(offerId);
   const cartMutations = useIsMutating(mutationFilter);
   const [cartActionPending, setCartActionPending] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const cartBusy = useRef(false);
   const cartPending = cartActionPending || cartMutations > 0;
   const cartItem =
-    userId && cart.data?.userId === userId
+    mounted && cart.data && (userId ? cart.data.userId === userId : !cart.data.userId)
       ? cart.data?.items.find((item) => item.vendorOfferId === offerId)
       : undefined;
   const cartQuantity = cartItem?.quantity ?? 0;
-  const cartLoading = !!userId && cart.isPending;
+  const cartOwnerMismatch = !!cart.data && (userId ? cart.data.userId !== userId : !!cart.data.userId);
+  const cartLoading = !mounted || cart.isPending || cartOwnerMismatch;
   const maxQuantity = Math.max(
     0,
     Math.min(cart.data?.maxQuantityPerProduct ?? 10, cartItem?.stockQuantity ?? stockQuantity),
@@ -72,7 +75,7 @@ export function useCartOfferActions({
       return;
     cartBusy.current = true;
     setCartActionPending(true);
-    const feedbackRequestId = userId && !cartQuantity && preview
+    const feedbackRequestId = !cartQuantity && preview
       ? feedback.begin({ offerId, operation: 'add', preview })
       : undefined;
     try {

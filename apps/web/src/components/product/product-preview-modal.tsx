@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton, SkeletonStatus } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { CloseIcon } from '@/assets/icons';
 import { ToastMessage } from '@/components/ui/toast';
@@ -102,9 +103,7 @@ export function ProductPreviewModal({
               showEmpty
             />
             {preview.isPending ? (
-              <p role="status" className="py-4 text-sm text-slate-500">
-                Loading specifications and offers…
-              </p>
+              <SkeletonStatus label="Loading specifications and offers" className="space-y-4 py-4"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-4 w-5/6" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-12 w-full rounded-lg" /><Skeleton className="h-11 w-full rounded-lg" /></SkeletonStatus>
             ) : preview.isError ? (
               <div role="alert" className="space-y-2 text-sm text-slate-600">
                 <p>Product details couldn’t be loaded.</p>

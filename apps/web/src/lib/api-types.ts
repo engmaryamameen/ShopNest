@@ -13,7 +13,7 @@
  * not `unknown`, even though the source isn't (yet) the generated client.
  */
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
 export interface CategoryResponse {
   id: string;
@@ -132,11 +132,23 @@ export interface ProductDetailResponse {
   ratingAverage: number;
   ratingCount: number;
   attributes: Array<{ name: string; slug: string; value: string }>;
+  contentAttributes?: Array<{ id: string; groupName: string; label: string; value: string | number | boolean | string[]; valueType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'LIST'; unit: string | null; position: number }>;
   offerId: string | null;
   priceCents: number;
   compareAtPriceCents: number | null;
   stockQuantity: number;
   offers: ProductVendorOfferResponse[];
+}
+
+export type ProductContentValue = string | number | boolean | string[];
+export interface ManagedProductContentAttribute {
+  id: string; groupName: string; label: string; value: ProductContentValue;
+  valueType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'LIST'; unit: string | null; position: number;
+  source: string | null; sourceKey: string | null; manuallyEdited: boolean; hidden: boolean;
+}
+export interface ManagedProductContent {
+  attributes: ManagedProductContentAttribute[];
+  sources: Array<{ source: string; externalId: string; record: { payload: unknown } | null }>;
 }
 
 export type LimitedTimeDealResponse = ProductCardResponse & { endsAt: string };
@@ -147,6 +159,17 @@ export interface ProductListResponse {
   total: number;
   page: number;
   limit: number;
+}
+
+export interface DiscoveryProductsResponse {
+  items: ProductCardResponse[];
+  total: number;
+  nextCursor: string | null;
+}
+
+export interface ProductFilterOptionsResponse {
+  vendors: Array<{ name: string; slug: string }>;
+  maxPriceCents: number;
 }
 
 export interface CartItemVendorRef {
@@ -186,7 +209,7 @@ export interface CartResponse {
   maxQuantityPerProduct?: number;
   pricing?: PriceQuote;
   id: string;
-  userId: string;
+  userId: string | null;
   updatedAt: string;
   items: CartItemResponse[];
   appliedPromotion: CartAppliedPromotion | null;
@@ -255,6 +278,8 @@ export interface VendorOrderResponse {
   status: OrderStatus;
   subtotalCents: number;
   discountCents: number;
+  deliveryFeeCents?: number;
+  fulfillmentSnapshot?: { method: 'DELIVERY' | 'PICKUP'; postalCode?: string; pickupLocationId?: string; name?: string; address?: string; openingHours?: string; feeCents: number } | null;
   vendor: { id: string; name: string; slug: string; verified?: boolean };
 }
 
@@ -271,6 +296,8 @@ export interface UserSummary {
 }
 
 export interface OrderResponse {
+  checkoutEmail?: string | null;
+  checkoutDetails?: CheckoutContact | null;
   subtotalCents?: number;
   taxCents?: number;
   shippingCents?: number;
@@ -324,9 +351,17 @@ export interface VendorOfferResponse extends PricingSettings {
   status: 'DRAFT' | 'ACTIVE' | 'INACTIVE';
   createdAt: string;
   updatedAt: string;
-  product?: { id: string; name: string; slug: string };
+  product?: { id: string; name: string; slug: string; publishStatus?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' };
   variant?: { id: string; sku: string | null } | null;
 }
+
+export interface FulfillmentArea { id: string; postalCode: string; feeCents: number; active: boolean }
+export interface PickupLocation { id: string; name: string; address: string; openingHours: string; latitude: number; longitude: number; active: boolean; stock: Array<{ vendorOfferId: string; quantity: number }> }
+export interface VendorFulfillmentSettings { deliveryAreas: FulfillmentArea[]; pickupLocations: PickupLocation[] }
+export type PickupLocationInput = Pick<PickupLocation, 'name' | 'address' | 'openingHours' | 'latitude' | 'longitude' | 'active'>;
+export interface CartFulfillmentGroup { vendorId: string; vendorName: string; unavailableOfferIds: string[]; delivery: { feeCents: number } | null; pickupLocations: Array<{ id: string; name: string; address: string; openingHours: string; distanceKm: number | null }> }
+export interface CheckoutFulfillment { postalCode?: string; selections: Array<{ vendorId: string; method: 'DELIVERY' | 'PICKUP'; pickupLocationId?: string }> }
+export interface CheckoutContact { name: string; email: string; phone: string; address?: string }
 
 export interface InventoryAdjustmentResponse {
   id: string;
@@ -344,10 +379,11 @@ export interface VendorFulfilmentResponse {
   vendorId: string;
   status: OrderStatus;
   subtotalCents: number;
+  fulfillmentSnapshot?: VendorOrderResponse['fulfillmentSnapshot'];
   createdAt: string;
   updatedAt: string;
   items: OrderItemResponse[];
-  order: { id: string; createdAt: string; currency: string; user: { id: string; email: string } };
+  order: { id: string; createdAt: string; currency: string; checkoutEmail?: string | null; checkoutDetails?: CheckoutContact | null; user: { id: string; email: string } | null };
   statusHistory?: OrderStatusHistoryResponse[];
 }
 
@@ -547,7 +583,7 @@ export interface ReviewResponse {
   createdAt: string;
   updatedAt: string;
   user?: { id: string; email: string };
-  product?: { id: string; name: string; slug: string };
+  product?: { id: string; name: string; slug: string; publishStatus?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' };
 }
 
 export interface ReviewListResponse {
@@ -583,6 +619,10 @@ export interface StorefrontReviewPageResponse {
 export interface ReviewEligibilityResponse {
   eligible: boolean;
   orderItemId: string | null;
+  status: 'reviewed' | 'eligible' | 'awaiting_delivery' | 'not_purchased';
+  orderId?: string;
+  fulfillmentStatus?: 'PENDING' | 'CONFIRMED' | 'READY_FOR_PICKUP' | 'SHIPPED';
+  reviewStatus?: 'PUBLISHED' | 'HIDDEN';
 }
 
 // ── Wishlist ─────────────────────────────────────────────────────────────
@@ -683,6 +723,8 @@ export interface PriceQuote {
     directDiscountCents: number;
     automaticDiscountCents: number;
     couponDiscountCents: number;
+    taxRateBps?: number;
+    priceIncludesTax?: boolean;
   }>;
   includedTaxCents?: number;
   addedTaxCents?: number;

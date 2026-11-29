@@ -89,7 +89,7 @@ export class ReviewsService {
     const alreadyReviewed = await this.prisma.review.findUnique({
       where: { userId_productId: { userId, productId: product.id } },
     });
-    if (alreadyReviewed) return { eligible: false as const, orderItemId: null };
+    if (alreadyReviewed) return { eligible: false as const, orderItemId: null, status: 'reviewed' as const, reviewStatus: alreadyReviewed.status };
 
     const orderItem = await this.prisma.orderItem.findFirst({
       where: {
@@ -101,9 +101,15 @@ export class ReviewsService {
       select: { id: true },
     });
 
-    return orderItem
-      ? { eligible: true as const, orderItemId: orderItem.id }
-      : { eligible: false as const, orderItemId: null };
+    if (orderItem) return { eligible: true as const, orderItemId: orderItem.id, status: 'eligible' as const };
+    const awaitingDelivery = await this.prisma.orderItem.findFirst({
+      where: { order: { userId }, vendorOffer: { productId: product.id }, vendorOrder: { status: { notIn: ['CANCELLED', 'DELIVERED'] } } },
+      select: { id: true, orderId: true, vendorOrder: { select: { status: true } } },
+      orderBy: { order: { createdAt: 'desc' } },
+    });
+    return awaitingDelivery
+      ? { eligible: false as const, orderItemId: null, status: 'awaiting_delivery' as const, orderId: awaitingDelivery.orderId, fulfillmentStatus: awaitingDelivery.vendorOrder.status }
+      : { eligible: false as const, orderItemId: null, status: 'not_purchased' as const };
   }
 
   async create(userId: string, slug: string, dto: CreateReviewDto) {

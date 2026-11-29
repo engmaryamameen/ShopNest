@@ -6,13 +6,15 @@ import { api, ApiError } from '@/lib/api';
 import type { OrderStatus } from '@/lib/api-types';
 import { AdminSelect } from '@/components/ui/admin-form';
 
+type AdminTransition = Exclude<OrderStatus, 'READY_FOR_PICKUP'>;
+
 interface AdminOrderStatusFormProps {
   orderId: string;
-  availableStatuses: OrderStatus[];
+  availableStatuses: AdminTransition[];
 }
 
 export function AdminOrderStatusForm({ orderId, availableStatuses }: AdminOrderStatusFormProps) {
-  const [status, setStatus] = useState<OrderStatus | ''>(availableStatuses[0] ?? '');
+  const [status, setStatus] = useState<AdminTransition | ''>(availableStatuses[0] ?? '');
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -51,7 +53,7 @@ export function AdminOrderStatusForm({ orderId, availableStatuses }: AdminOrderS
           <AdminSelect
             id="order-next-status"
             value={status}
-            onChange={(next) => setStatus(next as OrderStatus)}
+            onChange={(next) => setStatus(next as AdminTransition)}
             options={availableStatuses.map((next) => ({ value: next, label: next }))}
           />
         </div>

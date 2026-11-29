@@ -6,7 +6,7 @@ export function HomeDeals({ products }: { products: HeroDiscountedProduct[] }) {
     <HomeProductRail
       title={<>Today’s <span className="text-[var(--shopnest-action)]">deals</span></>}
       products={products}
-      href="/specials"
+      href="/shop?collection=specials"
       linkLabel="View all deals"
       desktopNavigation
     />

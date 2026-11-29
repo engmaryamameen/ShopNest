@@ -9,6 +9,7 @@ import { OfferStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { VendorMembershipService } from './vendor-membership.service';
+import { CreateProductDto } from '../catalog/dto/create-product.dto';
 import { CreateVendorOfferDto } from './dto/create-vendor-offer.dto';
 import { UpdateVendorOfferDto } from './dto/update-vendor-offer.dto';
 import { AdjustInventoryDto } from './dto/adjust-inventory.dto';
@@ -37,10 +38,16 @@ export class VendorOffersService {
       where: { vendorId },
       orderBy: { createdAt: 'desc' },
       include: {
-        product: { select: { id: true, name: true, slug: true } },
+        product: { select: { id: true, name: true, slug: true, publishStatus: true } },
         variant: { select: { id: true, sku: true } },
       },
     });
+  }
+
+  /** New catalog products are separate drafts until an administrator reviews them. */
+  async createProduct(userId: string, dto: CreateProductDto) {
+    const { vendorId } = await this.membership.requireOwner(userId);
+    return this.catalog.createProduct(dto, { vendorId, userId });
   }
 
   async create(userId: string, dto: CreateVendorOfferDto) {
@@ -109,6 +116,10 @@ export class VendorOffersService {
   async update(userId: string, offerId: string, dto: UpdateVendorOfferDto) {
     const { vendorId } = await this.membership.requireMembership(userId);
     const offer = await this.ownedOffer(vendorId, offerId);
+    if (dto.status === OfferStatus.ACTIVE) {
+      const product = await this.prisma.product.findUnique({ where: { id: offer.productId }, select: { publishStatus: true } });
+      if (!product || product.publishStatus !== 'PUBLISHED') throw new BadRequestException('The product must be published by an administrator before its offer can be activated.');
+    }
 
     try {
       validateOfferPricing({ ...offer, ...dto });

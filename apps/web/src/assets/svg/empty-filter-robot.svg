@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="320" viewBox="0 0 400 320" fill="none" role="img" aria-labelledby="rfs-title rfs-desc">
+  <title id="rfs-title">No matching results</title>
+  <desc id="rfs-desc">A friendly robot looks through a magnifying glass, blinks, and gives a small shrug. Decorative filter and result cards float nearby.</desc>
+  <defs><clipPath id="rfs-lens-clip"><circle cx="280" cy="166" r="18.5"/></clipPath></defs>
+  <style>
+    .rfs-bot,.rfs-head,.rfs-antenna,.rfs-search-arm,.rfs-free-arm,
+    .rfs-pupils,.rfs-blink,.rfs-shadow,.rfs-card-a,.rfs-card-b,.rfs-dot,
+    .rfs-spark,.rfs-shine,.rfs-knob {
+      animation-duration: 6.4s;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      transform-box: view-box;
+    }
+    .rfs-bot { animation-name: rfs-bob; }
+    .rfs-head { animation-name: rfs-look; transform-origin: 198px 191px; }
+    .rfs-antenna { animation-name: rfs-antenna-sway; transform-origin: 199px 98px; }
+    .rfs-search-arm { animation-name: rfs-search; transform-origin: 247px 213px; }
+    .rfs-free-arm { animation-name: rfs-shrug; transform-origin: 149px 213px; }
+    .rfs-pupils { animation-name: rfs-eyes; }
+    .rfs-blink { animation-name: rfs-blink; transform-origin: 195px 149px; }
+    .rfs-shadow { animation-name: rfs-shadow; transform-origin: 198px 280px; }
+    .rfs-card-a { animation-name: rfs-card-a; transform-origin: 92px 179px; }
+    .rfs-card-b { animation-name: rfs-card-b; transform-origin: 300px 96px; }
+    .rfs-dot { animation-name: rfs-dot; }
+    .rfs-spark { animation-name: rfs-spark; transform-origin: 325px 132px; }
+    .rfs-shine { animation-name: rfs-shine; }
+    .rfs-knob { animation-name: rfs-knob; }
+
+    @keyframes rfs-bob {
+      0%,100% { transform: translateY(0); }
+      19% { transform: translateY(-3px); }
+      40% { transform: translateY(-1px); }
+      65% { transform: translateY(-4px); }
+      83% { transform: translateY(0); }
+    }
+    @keyframes rfs-look {
+      0%,9%,88%,100% { transform: rotate(0deg); }
+      23% { transform: rotate(-5deg); }
+      42% { transform: rotate(5deg); }
+      59%,70% { transform: rotate(-3deg); }
+    }
+    @keyframes rfs-antenna-sway {
+      0%,100% { transform: rotate(0deg); }
+      24% { transform: rotate(9deg); }
+      44% { transform: rotate(-8deg); }
+      62% { transform: rotate(6deg); }
+      78% { transform: rotate(-2deg); }
+    }
+    @keyframes rfs-search {
+      0%,10%,89%,100% { transform: rotate(-4deg); }
+      24%,29% { transform: rotate(-24deg); }
+      43%,48% { transform: rotate(10deg); }
+      62%,70% { transform: rotate(-10deg); }
+    }
+    @keyframes rfs-shrug {
+      0%,42%,91%,100% { transform: rotate(0deg); }
+      59%,70% { transform: rotate(34deg); }
+      78% { transform: rotate(25deg); }
+    }
+    @keyframes rfs-eyes {
+      0%,9%,87%,100% { transform: translate(0,0); }
+      23%,29% { transform: translate(5px,-2px); }
+      43%,48% { transform: translate(5px,1px); }
+      61%,72% { transform: translate(-3px,-1px); }
+    }
+    @keyframes rfs-blink {
+      0%,11%,15%,50%,54%,81%,85%,100% { transform: scaleY(1); }
+      13%,52%,83% { transform: scaleY(.12); }
+    }
+    @keyframes rfs-shadow {
+      0%,83%,100% { transform: scaleX(1); opacity:.55; }
+      19% { transform: scaleX(.94); opacity:.42; }
+      40% { transform: scaleX(.98); opacity:.51; }
+      65% { transform: scaleX(.91); opacity:.38; }
+    }
+    @keyframes rfs-card-a {
+      0%,100% { transform: translateY(0) rotate(-7deg); opacity:.82; }
+      38% { transform: translateY(-5px) rotate(-3deg); opacity:.65; }
+      68% { transform: translateY(-2px) rotate(-5deg); opacity:.82; }
+    }
+    @keyframes rfs-card-b {
+      0%,100% { transform: translateY(0) rotate(7deg); opacity:.82; }
+      48% { transform: translateY(4px) rotate(3deg); opacity:.65; }
+    }
+    @keyframes rfs-dot {
+      0%,100% { transform: translateY(0); opacity:.7; }
+      50% { transform: translateY(-4px); opacity:.4; }
+    }
+    @keyframes rfs-spark {
+      0%,100% { transform: rotate(0deg) scale(1); opacity:.75; }
+      50% { transform: rotate(12deg) scale(.8); opacity:.4; }
+    }
+    @keyframes rfs-shine {
+      0%,16%,39%,100% { transform: translateX(0); opacity:.8; }
+      27% { transform: translateX(5px); opacity:1; }
+      50%,68% { transform: translateX(-2px); opacity:.7; }
+    }
+    @keyframes rfs-knob {
+      0%,13%,86%,100% { transform: translateX(0); }
+      27%,40% { transform: translateX(5px); }
+      62%,70% { transform: translateX(-3px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rfs-bot,.rfs-head,.rfs-antenna,.rfs-search-arm,.rfs-free-arm,
+      .rfs-pupils,.rfs-blink,.rfs-shadow,.rfs-card-a,.rfs-card-b,.rfs-dot,
+      .rfs-spark,.rfs-shine,.rfs-knob { animation: none !important; }
+    }
+  </style>
+
+  <!-- Ambient result/filter shapes: quiet, not a loading sequence. -->
+  <g stroke="#E2E6EB" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <g class="rfs-card-a">
+      <rect x="69" y="160" width="44" height="34" rx="8" fill="#FFFFFF"/>
+      <path d="M79 172H103M79 182H103"/>
+      <circle cx="87" cy="172" r="3" fill="#FFFFFF"/>
+      <circle cx="97" cy="182" r="3" fill="#FFFFFF"/>
+    </g>
+    <g class="rfs-card-b">
+      <rect x="282" y="80" width="37" height="32" rx="8" fill="#FFFFFF"/>
+      <rect x="291" y="89" width="7" height="7" rx="2" fill="#F6F8FA" stroke-width="2"/>
+      <path d="M304 91H309M291 103H309" stroke-width="2.2"/>
+    </g>
+    <circle class="rfs-dot" cx="102" cy="116" r="4.5"/>
+    <path class="rfs-spark" d="M325 127V137M320 132H330"/>
+    <path d="M74 225H81" stroke-width="2.4"/>
+    <circle cx="309" cy="239" r="2.1" fill="#E2E6EB" stroke="none"/>
+  </g>
+
+  <ellipse class="rfs-shadow" cx="198" cy="280" rx="57" ry="4" fill="#E0E5EB" opacity=".55"/>
+
+  <g class="rfs-bot" stroke="#8792A2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Legs and softly rounded feet. -->
+    <path d="M169 248V264M222 248V264" stroke-width="10"/>
+    <path d="M169 248V264M222 248V264" stroke="#F3F6F9" stroke-width="4.4"/>
+    <path d="M166 262H177Q181 262 181 266V270Q181 273 177 273H158Q154 273 154 269Q154 262 166 262Z" fill="#EFF3F6"/>
+    <path d="M218 262H229Q241 262 241 269Q241 273 237 273H218Q214 273 214 270V266Q214 262 218 262Z" fill="#EFF3F6"/>
+
+    <!-- Free arm pivots at the shoulder for the brief shrug. -->
+    <g class="rfs-free-arm">
+      <path d="M151 210C132 210 120 221 120 239" fill="none" stroke-width="11"/>
+      <path d="M151 210C132 210 120 221 120 239" fill="none" stroke="#FFFFFF" stroke-width="5.4"/>
+      <path d="M120 237C109 237 101 245 101 255C101 261 104 267 109 270C112 272 115 270 115 267C115 264 110 261 110 256C110 250 114 246 120 246C126 246 130 250 130 256C130 261 125 264 125 267C125 270 128 272 131 270C136 267 139 261 139 255C139 245 131 237 120 237Z" fill="#FFFFFF"/>
+    </g>
+
+    <rect x="178" y="185" width="38" height="20" rx="5" fill="#F1F4F7"/>
+
+    <!-- Rounded body with a small filter-control badge. -->
+    <path d="M155 200H239Q248 200 248 209V231Q248 255 225 255H170Q147 255 147 232V209Q147 200 155 200Z" fill="#FFFFFF"/>
+    <path d="M238 207V230Q238 247 222 247H169Q157 247 153 237Q156 255 170 255H225Q248 255 248 231V209Q248 200 239 200H229Q238 200 238 207Z" fill="#F1F4F7" stroke="none"/>
+    <path d="M155 200H239Q248 200 248 209V231Q248 255 225 255H170Q147 255 147 232V209Q147 200 155 200Z" fill="none"/>
+    <circle cx="163" cy="218" r="3.5" fill="#E4F3FA" stroke-width="2.4"/>
+    <circle cx="163" cy="231" r="3.5" fill="#FFFFFF" stroke-width="2.4"/>
+    <rect x="182" y="213" width="43" height="27" rx="7" fill="#F5F9FC" stroke="#DDE5EC" stroke-width="1.5"/>
+    <path d="M190 222H217M190 231H217" stroke="#B6C2CE" stroke-width="2"/>
+    <g class="rfs-knob">
+      <circle cx="199" cy="222" r="2.8" fill="#FFFFFF" stroke="#93A7B8" stroke-width="1.8"/>
+      <circle cx="209" cy="231" r="2.8" fill="#FFFFFF" stroke="#93A7B8" stroke-width="1.8"/>
+    </g>
+
+    <!-- Head and expression move independently of the torso. -->
+    <g class="rfs-head">
+      <g class="rfs-antenna">
+        <path d="M199 99V83Q199 77 205 77H208" fill="none"/>
+        <circle cx="212" cy="77" r="5" fill="#DEEFF7"/>
+      </g>
+      <rect x="127" y="138" width="19" height="26" rx="9.5" fill="#F5F7F9"/>
+      <rect x="249" y="138" width="19" height="26" rx="9.5" fill="#F5F7F9"/>
+      <path d="M170 99H224Q258 99 258 133V176Q258 190 244 190H151Q137 190 137 176V133Q137 99 170 99Z" fill="#FFFFFF"/>
+      <path d="M222 99Q249 104 249 135V174Q249 182 241 182H151Q143 182 137 176Q137 190 151 190H244Q258 190 258 176V133Q258 99 224 99Z" fill="#F2F5F8" stroke="none"/>
+      <path d="M170 99H224Q258 99 258 133V176Q258 190 244 190H151Q137 190 137 176V133Q137 99 170 99Z" fill="none"/>
+      <path d="M151 129Q153 113 170 113H179" fill="none" stroke="#EEF2F6" stroke-width="3.2"/>
+      <g class="rfs-pupils">
+        <g class="rfs-blink" fill="#8792A2" stroke="none">
+          <rect x="169" y="143" width="6" height="11" rx="3"/>
+          <rect x="216" y="143" width="6" height="11" rx="3"/>
+        </g>
+      </g>
+      <path d="M185 165Q196 176 207 165" fill="none" stroke-width="2.7"/>
+      <path d="M160 162H167M225 162H232" stroke="#E2EEF6" stroke-width="3.2"/>
+    </g>
+
+    <!-- One articulated assembly: arm, gripping hand, and magnifier. -->
+    <g class="rfs-search-arm">
+      <path d="M248 218C270 220 287 208 296 193" fill="none" stroke-width="11"/>
+      <path d="M248 218C270 220 287 208 296 193" fill="none" stroke="#FFFFFF" stroke-width="5.4"/>
+      <path d="M292 184L311 203" stroke-width="10"/>
+      <path d="M292 184L311 203" stroke="#EAF0F5" stroke-width="4.4"/>
+      <circle cx="280" cy="166" r="26" fill="#FFFFFF"/>
+      <circle cx="280" cy="166" r="19.7" fill="#E1F3FB" stroke-width="2.4"/>
+      <g clip-path="url(#rfs-lens-clip)">
+        <path class="rfs-shine" d="M269 142L246 182H257L280 142ZM286 142L263 182H268L291 142Z" fill="#FFFFFF" stroke="none" opacity=".8"/>
+      </g>
+      <path d="M269 153A16 16 0 0 1 280 150" stroke="#FFFFFF" stroke-width="2.4" fill="none"/>
+      <path d="M298 183C301 180 306 181 309 184C312 187 312 191 309 194L301 202C298 205 294 205 291 202C288 199 288 195 291 192Z" fill="#FFFFFF"/>
+    </g>
+  </g>
+</svg>
