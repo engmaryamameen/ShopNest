@@ -252,6 +252,12 @@ export class CatalogController {
     return this.catalog.listProducts(query);
   }
 
+  @Get('products/:slug/recommendations')
+  @ApiOperation({ summary: 'Related products and other products from the same seller' })
+  productRecommendations(@Param('slug') slug: string) {
+    return this.catalog.getProductRecommendations(slug);
+  }
+
   @Get('products/:slug')
   @ApiOperation({ summary: 'Get product by slug' })
   @ApiParam({ name: 'slug', example: 'wireless-headphones' })

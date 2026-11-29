@@ -22,6 +22,7 @@ function makeTxMock() {
 function makePrismaMock(tx: ReturnType<typeof makeTxMock>) {
   return {
     cart: { findUnique: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(tx)),
   };
 }

@@ -10,11 +10,12 @@ import { formatPrice } from '@/lib/format-price';
 import type { ProductDetailResponse, ReviewEligibilityResponse } from '@/lib/api-types';
 import { WriteReviewForm } from './write-review-form';
 import styles from './review-purchase-banner.module.css';
+import { ProductBasketIcon } from './product-basket-icon';
 
 export type ReviewPurchaseProduct = Pick<ProductDetailResponse, 'id' | 'name' | 'slug' | 'imageUrl' | 'offers' | 'variants'>;
 
 function StatusIcon({ status, inCart }: { status?: ReviewEligibilityResponse['status']; inCart: boolean }) {
-  if (!status || (status === 'not_purchased' && !inCart)) return <svg aria-hidden="true" viewBox="0 0 256 256" fill="none" className="size-7"><path d="M40 100H216L197.5 212C195.6 223.5 185.7 232 174 232H82C70.3 232 60.4 223.5 58.5 212L40 100Z" fill="#1D5DF6" /><rect x="26" y="74" width="204" height="28" rx="14" fill="#45A2FF" /><path d="M100 26L68 88M156 26L188 88" stroke="#1D5DF6" strokeWidth="18" strokeLinecap="round" /><path d="M84 134L91 196M128 134V196M172 134L165 196" stroke="#45A2FF" strokeWidth="14" strokeLinecap="round" /></svg>;
+  if (!status || (status === 'not_purchased' && !inCart)) return <ProductBasketIcon />;
   if (status === 'not_purchased' && inCart) return <svg aria-hidden="true" viewBox="0 0 256 256" fill="none" className="size-7"><path d="M44 84H188L198 208C199 220.5 189 231 176.5 231H55.5C43 231 33 220.5 34 208L44 84Z" fill="#1D5DF6" /><path d="M84 84V62C84 43.2 99.2 28 118 28H114C132.8 28 148 43.2 148 62V84" stroke="#45A2FF" strokeWidth="18" strokeLinecap="round" /><rect x="74" y="116" width="56" height="14" rx="7" fill="#45A2FF" /><circle cx="192" cy="188" r="46" fill="#45A2FF" stroke="#FFF" strokeWidth="10" /><path d="M172 188L185 201L213 173" stroke="#FFF" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   if (status === 'eligible') return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 14v-2.42l5.88-5.88c.2-.2.51-.2.71 0l1.71 1.71c.2.2.2.51 0 .71L8.42 14H6zm11-3.5L14.5 8l1.5-1.5c.2-.2.51-.2.71 0l1.29 1.29c.2.2.2.51 0 .71L17 10.5z" fill="#336ef3" /></svg>;
   if (status === 'awaiting_delivery') return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6"><path d="M20 8h-3V4H4c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm11.5-10h2.25L22 11.75V13h-4.5V8.5zm.5 10c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" fill="#e5a800" /></svg>;
@@ -24,7 +25,7 @@ function StatusIcon({ status, inCart }: { status?: ReviewEligibilityResponse['st
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-6">{path}</svg>;
 }
 
-export function ReviewEligibilityCard({ product, eligibility, unavailable = false }: { product: ReviewPurchaseProduct; eligibility: ReviewEligibilityResponse | null; unavailable?: boolean }) {
+export function ReviewEligibilityCard({ product, eligibility, unavailable = false, purchaseOptionsId = 'purchase-options' }: { product: ReviewPurchaseProduct; eligibility: ReviewEligibilityResponse | null; unavailable?: boolean; purchaseOptionsId?: string }) {
   const [formOpen, setFormOpen] = useState(false);
   const pathname = usePathname();
   const hasVariants = !!product.variants?.length;
@@ -75,7 +76,7 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
   } else {
     headline = 'Verified buyer reviews only';
     subtext = 'Purchase this product to share your rating and review once it arrives.';
-    control = hasVariants ? <a className={button} href="#purchase-options">Choose options</a> : <button className={button} type="button" disabled={!offer || offer.stockQuantity < 1 || action.cartPending} onClick={action.addToCart}>{!offer || offer.stockQuantity < 1 ? 'Unavailable' : `Add to Cart${labelPrice}`}</button>;
+    control = hasVariants ? <a className={button} href={`#${purchaseOptionsId}`}>Choose options</a> : <button className={button} type="button" disabled={!offer || offer.stockQuantity < 1 || action.cartPending} onClick={action.addToCart}>{!offer || offer.stockQuantity < 1 ? 'Unavailable' : `Add to Cart${labelPrice}`}</button>;
   }
 
   return <div className={styles.root}><div className={`${styles.banner} ${eligibility?.status === 'eligible' ? styles.eligible : ''}`}>

@@ -29,6 +29,7 @@ import { rankRecentSubcategories } from './recent-subcategories';
 import { limitedOfferEndsAt } from './limited-time-deals';
 import { DiscoverProductsDto } from './dto/discover-products.dto';
 import { paginateDiscovery } from './discover-products';
+import { loadProductSignals } from './product-signals';
 
 const CATEGORY_SELECT = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
 const CARD_VENDOR_SELECT = { id: true, name: true, slug: true, status: true } satisfies Prisma.VendorSelect;
@@ -834,7 +835,30 @@ export class CatalogService {
     });
     if (!product || product.publishStatus !== 'PUBLISHED')
       throw new NotFoundException('Product not found');
-    return this.toProductDetail((await this.priceProducts([product]))[0]);
+    const detail = this.toProductDetail((await this.priceProducts([product]))[0]);
+    const signals = await loadProductSignals(this.prisma, [{ id: product.id, createdAt: product.createdAt }]);
+    return { ...detail, signals: signals.get(product.id) };
+  }
+
+  async getProductRecommendations(slug: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { slug },
+      select: { id: true, categoryId: true, publishStatus: true, offers: { where: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } }, orderBy: { priceCents: 'asc' }, take: 1, select: { vendorId: true } } },
+    });
+    if (!product || product.publishStatus !== 'PUBLISHED') throw new NotFoundException('Product not found');
+    const vendorId = product.offers[0]?.vendorId;
+    const available: Prisma.ProductWhereInput = {
+      id: { not: product.id }, publishStatus: 'PUBLISHED',
+      offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } } },
+    };
+    const include = { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE };
+    const relatedRows = await this.prisma.product.findMany({ where: { ...available, categoryId: product.categoryId }, orderBy: { createdAt: 'desc' }, take: 6, include });
+    const vendorRows = vendorId ? await this.prisma.product.findMany({ where: { ...available, id: { notIn: [product.id, ...relatedRows.map(row => row.id)] }, offers: { some: { vendorId, status: OfferStatus.ACTIVE } } }, orderBy: { createdAt: 'desc' }, take: 12, include }) : [];
+    const [related, sameVendor] = await Promise.all([
+      this.withOfferSales((await this.priceProducts(relatedRows)).map(row => this.toProductCard(row))),
+      this.withOfferSales((await this.priceProducts(vendorRows)).map(row => this.toProductCard(row))),
+    ]);
+    return { related, sameVendor: sameVendor.filter(card => card.vendorId === vendorId).slice(0, 6) };
   }
 
   async getProductById(id: string) {
@@ -1310,7 +1334,7 @@ export class CatalogService {
   }
 
   /** One aggregate per result set; sold means delivered units from this specific seller offer. */
-  private async withOfferSales<T extends { offerId: string | null }>(cards: T[]) {
+  private async withOfferSales<T extends { id: string; createdAt: Date | string; offerId: string | null }>(cards: T[]) {
     const offerIds = [...new Set(cards.flatMap((card) => card.offerId ? [card.offerId] : []))];
     if (!offerIds.length) return cards.map((card) => ({ ...card, soldCount: 0 }));
     const sales = await this.prisma.orderItem.groupBy({
@@ -1323,7 +1347,8 @@ export class CatalogService {
       _sum: { quantity: true },
     });
     const quantities = new Map(sales.map((sale) => [sale.vendorOfferId, sale._sum.quantity ?? 0]));
-    return cards.map((card) => ({ ...card, soldCount: card.offerId ? quantities.get(card.offerId) ?? 0 : 0 }));
+    const signals = await loadProductSignals(this.prisma, cards);
+    return cards.map((card) => ({ ...card, soldCount: card.offerId ? quantities.get(card.offerId) ?? 0 : 0, signals: signals.get(card.id) }));
   }
 
   /** PDP shape — includes every active offer (multi-seller display) and

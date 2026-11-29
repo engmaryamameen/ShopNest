@@ -59,6 +59,7 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     initialData: currentKey === initialKey ? { pages: [initialProducts], pageParams: [null] } : undefined,
     staleTime: 20_000,
+    refetchInterval: 20_000,
     retry: false,
   });
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = result;

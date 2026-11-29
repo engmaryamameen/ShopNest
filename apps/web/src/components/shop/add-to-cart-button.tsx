@@ -27,11 +27,11 @@ export function AddToCartButton({ name, offerId, stockQuantity, imageUrl, vendor
         <output aria-label="Selected quantity" className="min-w-5 text-center text-sm font-bold tabular-nums">{selected}</output>
         <button type="button" aria-label="Increase quantity" disabled={selected >= maximum || cart.cartPending} onClick={() => setQuantity(value => Math.min(maximum, value + 1))} className="grid size-11 place-items-center text-xl text-[#1D5DF6] disabled:text-slate-300">+</button>
       </div>
-      <button type="button" disabled={!offerId || stockQuantity < 1 || cart.cartPending || cart.cartLoading} onClick={() => void cart.setCartQuantity(selected)} className="min-h-12 min-w-0 flex-1 rounded-xl bg-[#1D5DF6] px-4 text-sm font-bold text-white transition-colors hover:bg-[#164bd0] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{cart.cartLoading ? 'Checking cart…' : stockQuantity < 1 ? 'Unavailable' : 'Add to Cart'}</button>
+      <button type="button" aria-label={`Add ${name} to cart`} disabled={!offerId || stockQuantity < 1 || cart.cartPending || cart.cartLoading} onClick={() => void cart.setCartQuantity(selected)} className="min-h-12 min-w-0 flex-1 rounded-xl bg-[#1D5DF6] px-4 text-sm font-bold text-white transition-colors hover:bg-[#164bd0] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{cart.cartLoading ? 'Checking cart…' : stockQuantity < 1 ? 'Unavailable' : 'Add to Cart'}</button>
     </div>;
   }
   return (
-    <div className="@container/card w-full">
+    <div className={`@container/card w-full ${purchaseLayout ? 'max-w-[320px]' : ''}`}>
       <ProductCartControl name={name} unavailable={!offerId || stockQuantity < 1} {...cart} />
     </div>
   );

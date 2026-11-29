@@ -15,7 +15,7 @@ function displayValue(entry: Entry) {
 export function ProductSpecificationGroup({ group, entries }: { group: string; entries: Entry[] }) {
   return (
     <section className="min-w-0">
-      <h3 className="mb-4 border-b border-slate-200 pb-2.5 text-base font-bold text-slate-900">{group}</h3>
+      <h3 className="mb-3 text-base font-bold text-slate-900">{group}</h3>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
         {entries.map(entry => (
           <div key={entry.id} className="min-w-0">

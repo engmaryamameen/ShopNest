@@ -10,12 +10,12 @@ function Star({ fillPercent }: { fillPercent: number }) {
   );
 }
 
-export function StarRating({ average, count }: { average: number; count: number }) {
+export function StarRating({ average, count, targetId = 'reviews' }: { average: number; count: number; targetId?: string }) {
   const reviewCount = Number.isFinite(count) ? Math.max(0, count) : 0;
   const rating = reviewCount && Number.isFinite(average) ? Math.max(0, Math.min(5, average)) : 0;
   const label = reviewCount ? `${rating.toFixed(1)} out of 5 stars, ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : 'No reviews yet';
   return (
-    <a href="#reviews" aria-label={label} className="inline-flex items-center gap-1.5 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">
+    <a href={`#${targetId}`} aria-label={label} onClick={targetId.startsWith('preview-') ? event => { event.preventDefault(); document.getElementById(targetId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); } : undefined} className="inline-flex items-center gap-1.5 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">
       {reviewCount > 0 && <span className="font-semibold text-slate-800" aria-hidden="true">{rating.toFixed(1)}</span>}
       <span className="flex gap-0.5" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => <Star key={i} fillPercent={Math.max(0, Math.min(100, (rating - i) * 100))} />)}

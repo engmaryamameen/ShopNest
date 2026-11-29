@@ -42,6 +42,7 @@ export function useCart(enabled = true) {
       }
     },
     staleTime: 30_000,
+    refetchInterval: 20_000,
     enabled,
   });
 }

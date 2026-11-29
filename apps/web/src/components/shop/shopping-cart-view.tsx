@@ -11,6 +11,7 @@ import type { CartItem, PriceQuote } from '@/lib/api-types';
 import { formatPrice } from '@/lib/format-price';
 import { isFirstPartyImageUrl } from '@/lib/is-first-party-image';
 import { CART_ITEMS_MUTATION_KEY, cartItemMutationFilter, useCart, useRemoveCartItem, useUpsertCartItem, type Cart } from '@/lib/use-cart';
+import { CartAvailabilitySignals } from '@/components/cart/cart-availability-signals';
 
 function ShoppingCartItem({ item, maxPerProduct, quote }: { item: CartItem; maxPerProduct: number; quote?: NonNullable<PriceQuote['lines']>[number] }) {
   const update = useUpsertCartItem();
@@ -48,7 +49,7 @@ function ShoppingCartItem({ item, maxPerProduct, quote }: { item: CartItem; maxP
             <Link href={`/products/${item.product.slug}`} className="text-base font-bold leading-6 text-slate-900 hover:text-[var(--shopnest-action)]">{item.product.name}</Link>
             <p className="mt-1 text-sm text-slate-500">Sold by {item.vendor.name}</p>
             {item.variantLabel && <p className="mt-1 text-sm text-slate-600">{item.variantLabel}</p>}
-            <p className={`mt-1 text-sm ${max ? 'text-emerald-700' : 'text-red-700'}`}>{max ? 'In stock' : 'Currently unavailable'}</p>
+            <CartAvailabilitySignals item={item} />
           </div>
           <div className="relative shrink-0 sm:w-36 sm:text-right" aria-busy={pending}>
             <div className={pending ? "invisible" : undefined}><span className="text-lg font-bold tabular-nums text-slate-900">{formatPrice(total)}</span>{discount > 0 && regularTotal > total && <p className="mt-1 text-sm text-slate-500"><span className="sr-only">Original price </span><span className="line-through">{formatPrice(regularTotal)}</span>{percent > 0 && <span className="ml-2 font-semibold text-[var(--shopnest-action)]">{percent}% off</span>}</p>}</div>

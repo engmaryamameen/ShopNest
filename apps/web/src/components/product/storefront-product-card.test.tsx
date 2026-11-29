@@ -19,8 +19,11 @@ jest.mock('@/components/product/product-card.module.css', () => ({
   actions: 'actions',
   footer: 'footer',
 }));
+jest.mock('@/components/product/review-purchase-banner.module.css', () => ({ root: 'root', banner: 'banner', message: 'message', actions: 'actions', action: 'action', eligible: 'eligible' }));
+jest.mock('react-markdown', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  usePathname: () => '/shop',
 }));
 jest.mock('next/image', () => ({
   __esModule: true,
@@ -39,12 +42,15 @@ jest.mock('@/lib/api', () => {
     ApiError,
     api: {
       getProduct: jest.fn(),
+      getProductRecommendations: jest.fn(),
       getCart: jest.fn(),
       removeCartItem: jest.fn(),
       upsertCartItem: jest.fn(),
       listWishlist: jest.fn(),
       addToWishlist: jest.fn(),
       removeFromWishlist: jest.fn(),
+      listReviews: jest.fn(),
+      reviewEligibility: jest.fn(),
     },
   };
 });
@@ -98,6 +104,9 @@ beforeEach(() => {
   jest.mocked(api.addToWishlist).mockResolvedValue({} as never);
   jest.mocked(api.removeFromWishlist).mockResolvedValue({} as never);
   jest.mocked(api.listWishlist).mockResolvedValue([]);
+  jest.mocked(api.getProductRecommendations).mockResolvedValue({ related: [], sameVendor: [] });
+  jest.mocked(api.listReviews).mockResolvedValue({ items: [], total: 0, page: 1, limit: 3 });
+  jest.mocked(api.reviewEligibility).mockResolvedValue({ status: 'not_purchased' } as never);
 });
 afterEach(() => client.clear());
 function setup(children = <StorefrontProductCard product={product} />) {
@@ -209,7 +218,7 @@ it('loads a preview on title click, requires a variant choice and adds the selec
   const modal = await screen.findByRole('dialog', { name: 'Preview White Pearl Set' });
   expect(await within(modal).findByText('Cotton')).toBeVisible();
   expect(
-    within(modal).getByRole('button', { name: 'White Pearl Set is unavailable' }),
+    within(modal).getByRole('button', { name: 'Choose a variant for White Pearl Set' }),
   ).toBeDisabled();
   expect(api.upsertCartItem).not.toHaveBeenCalled();
   fireEvent.change(within(modal).getByRole('combobox', { name: 'Product variant' }), {
@@ -222,7 +231,7 @@ it('loads a preview on title click, requires a variant choice and adds the selec
   );
   expect(mockPush).not.toHaveBeenCalled();
   fireEvent.click(within(modal).getByRole('button', { name: 'Close product preview' }));
-  expect(screen.queryByRole('dialog', { name: 'Preview White Pearl Set' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Preview White Pearl Set' })).not.toBeInTheDocument());
 });
 
 it('synchronizes quantity across cards, enforces the stock limit and removes the cart line', async () => {
