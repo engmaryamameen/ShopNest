@@ -22,7 +22,7 @@ import { ResponseTransformInterceptor } from './common/interceptors/response-tra
  * look like" instead of a second, drifting copy in test code.
  */
 export async function createApp(): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, rawBody: true });
 
   const config = app.get(ConfigService);
   const webUrl = config.get<string>('WEB_URL', 'http://localhost:3000');

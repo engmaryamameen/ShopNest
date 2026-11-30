@@ -35,6 +35,7 @@ export function PhoneNumberField({ value, onChange, inputClassName, className = 
   const [touched, setTouched] = useState(false);
   const lastEmitted = useRef(value);
   const input = useRef<HTMLInputElement>(null);
+  const empty = !national.trim();
   const valid = value ? isValidPhoneNumber(value) : false;
 
   useEffect(() => {
@@ -88,6 +89,6 @@ export function PhoneNumberField({ value, onChange, inputClassName, className = 
       </div>
       <input id="checkout-phone" ref={input} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={30} value={national} onChange={event => updateNumber(event.target.value)} onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)} aria-invalid={(touched && !valid) || undefined} aria-describedby={touched && !valid ? 'checkout-phone-error' : undefined} placeholder="Mobile number" className={`${inputClassName} !mt-0 min-w-0 flex-1 !rounded-l-none !border-0 !bg-transparent !shadow-none hover:!border-0 focus-visible:!border-0 focus-visible:!ring-0`} />
     </div>
-    {touched && !valid && <span id="checkout-phone-error" role="alert" className="mt-2 block text-xs font-medium text-red-700">Enter a valid number for {countryNames.of(country) ?? country}.</span>}
+    {touched && !valid && <span id="checkout-phone-error" role="alert" className="mt-2 block text-xs font-medium text-red-700">{empty ? 'Phone number is required.' : `Enter a valid number for ${countryNames.of(country) ?? country}.`}</span>}
   </div>;
 }

@@ -5,6 +5,7 @@ export type ProductSignalData = {
   soldCount: number;
   recentSoldCount: number;
   previousSoldCount: number;
+  cartCount?: number;
   newArrival: boolean;
   sellingFast: boolean;
   bestseller: boolean;

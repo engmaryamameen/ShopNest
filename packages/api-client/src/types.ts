@@ -2236,6 +2236,8 @@ export interface components {
              * @example client-uuid-v4-here
              */
             idempotencyKey: string;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "STRIPE";
         };
         UpdateOrderStatusDto: {
             /** @enum {string} */

@@ -76,7 +76,7 @@ export class AuthService {
     const valid = await argon2.verify(hash, dto.password);
 
     if (!user || !valid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Email or password is incorrect');
     }
 
     if (user.status !== UserStatus.ACTIVE) {

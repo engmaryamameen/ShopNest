@@ -8,6 +8,7 @@ export interface ProductCardData {
   signals?: import('./product-status-badge').ProductSignalData;
   vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
   soldCount?: number;
+  cartCount?: number;
   hasVariants?: boolean;
   attributes?: Array<{ name: string; slug: string; value: string }>;
   id: string;

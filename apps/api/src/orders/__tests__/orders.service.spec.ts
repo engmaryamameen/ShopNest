@@ -207,7 +207,7 @@ describe('OrdersService', () => {
       await service.checkout(owner, { idempotencyKey: IDEMPOTENCY_KEY }, details);
       expect(cartService.lockCart).toHaveBeenCalledWith(tx, owner);
       expect(prisma.order.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { Order_guestTokenHash_idempotencyKey_key: { guestTokenHash: 'guest-digest', idempotencyKey: IDEMPOTENCY_KEY } } }));
-      expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ userId: null, guestTokenHash: 'guest-digest', checkoutEmail: details.email, checkoutDetails: details.snapshot }) }));
+      expect(tx.order.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ userId: null, guestTokenHash: 'guest-digest', checkoutEmail: details.email, checkoutDetails: { ...details.snapshot, paymentMethod: 'STRIPE', paymentStatus: 'PENDING' } }) }));
       expect(tx.cartItem.deleteMany).toHaveBeenCalled();
     });
 
@@ -383,6 +383,28 @@ describe('OrdersService', () => {
   });
 
   describe('payment boundary', () => {
+    it('creates a cash order without charging an online payment provider', async () => {
+      prisma.order.findUnique.mockResolvedValue(null);
+      let orderCreateArgs: { data: { paymentRef: string | null; checkoutDetails: unknown } } | undefined;
+
+      prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
+        const tx = makeCheckoutTxMock();
+        tx.cartItem.findMany.mockResolvedValue([mockCartItem(OFFER_ID_A, 1)]);
+        tx.$queryRaw.mockResolvedValue([mockOffer(OFFER_ID_A)]);
+        tx.order.create.mockImplementation(async (args: typeof orderCreateArgs) => {
+          orderCreateArgs = args;
+          return { id: ORDER_ID };
+        });
+        return fn(tx);
+      });
+
+      await service.checkout(USER_ID, { idempotencyKey: IDEMPOTENCY_KEY, paymentMethod: 'CASH' });
+
+      expect(paymentProvider.charge).not.toHaveBeenCalled();
+      expect(orderCreateArgs?.data.paymentRef).toBeNull();
+      expect(orderCreateArgs?.data.checkoutDetails).toEqual(expect.objectContaining({ paymentMethod: 'CASH' }));
+    });
+
     it('charges the payment provider for the post-discount total before creating the order', async () => {
       prisma.order.findUnique.mockResolvedValue(null);
 

@@ -6,6 +6,7 @@ export const ADMIN_PAGES = [
   { href: '/admin/orders', title: 'Orders' },
   { href: '/admin/returns', title: 'Returns' },
   { href: '/admin/promotions', title: 'Promotions' },
+  { href: '/admin/fulfillment', title: 'ShopNest locations' },
   { href: '/admin/vendors', title: 'Vendors' },
   { href: '/admin/users', title: 'Customers' },
   { href: '/admin/admins', title: 'Admin accounts' },

@@ -413,8 +413,10 @@ export class CatalogService {
 
   async listBestSellers(page = 1, limit = 12) {
     const offset = (page - 1) * limit;
-    // Count sales across every historical offer for a product, while requiring
-    // a currently purchasable offer and image for the storefront listing.
+    // Rank paid orders and pay-on-fulfilment orders as soon as they are placed.
+    // A Stripe session is not a sale until Stripe confirms payment; cancelled
+    // orders and refunded items never contribute. Keep requiring a current,
+    // purchasable storefront offer and product image below.
     const [result] = await this.prisma.$queryRaw<Array<{
       total: number;
       items: Array<{ id: string; units: number }>;
@@ -422,10 +424,11 @@ export class CatalogService {
       WITH ranked AS (
         SELECT p.id, SUM(oi.quantity)::integer AS units
         FROM "OrderItem" oi
-        JOIN "VendorOrder" vo ON vo.id = oi."vendorOrderId"
+        JOIN "Order" o ON o.id = oi."orderId"
         JOIN "VendorOffer" historical_offer ON historical_offer.id = oi."vendorOfferId"
         JOIN "Product" p ON p.id = historical_offer."productId"
-        WHERE vo.status = 'DELIVERED'
+        WHERE o.status <> 'CANCELLED'
+          AND o."checkoutDetails"->>'paymentStatus' IN ('PAID', 'PAY_ON_FULFILLMENT')
           AND p."publishStatus" = 'PUBLISHED'
           AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" rr WHERE rr."orderItemId" = oi.id AND rr.status = 'REFUNDED')
           AND EXISTS (SELECT 1 FROM "ProductMedia" pm WHERE pm."productId" = p.id)
@@ -1353,22 +1356,18 @@ export class CatalogService {
     };
   }
 
-  /** One aggregate per result set; sold means delivered units from this specific seller offer. */
+  /** Attach product-wide sales and active-cart signals to storefront cards. */
   private async withOfferSales<T extends { id: string; createdAt: Date | string; offerId: string | null }>(cards: T[]) {
-    const offerIds = [...new Set(cards.flatMap((card) => card.offerId ? [card.offerId] : []))];
-    if (!offerIds.length) return cards.map((card) => ({ ...card, soldCount: 0 }));
-    const sales = await this.prisma.orderItem.groupBy({
-      by: ['vendorOfferId'],
-      where: {
-        vendorOfferId: { in: offerIds },
-        vendorOrder: { status: 'DELIVERED' },
-        NOT: { returnRequest: { is: { status: 'REFUNDED' } } },
-      },
-      _sum: { quantity: true },
-    });
-    const quantities = new Map(sales.map((sale) => [sale.vendorOfferId, sale._sum.quantity ?? 0]));
     const signals = await loadProductSignals(this.prisma, cards);
-    return cards.map((card) => ({ ...card, soldCount: card.offerId ? quantities.get(card.offerId) ?? 0 : 0, signals: signals.get(card.id) }));
+    return cards.map((card) => {
+      const productSignals = signals.get(card.id);
+      return {
+        ...card,
+        soldCount: productSignals?.soldCount ?? 0,
+        cartCount: productSignals?.cartCount ?? 0,
+        signals: productSignals,
+      };
+    });
   }
 
   /** PDP shape — includes every active offer (multi-seller display) and

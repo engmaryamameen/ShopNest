@@ -17,8 +17,7 @@ export async function reserveFulfillment(tx: Prisma.TransactionClient, choices: 
       const postalCode = choices.postalCode?.trim().toUpperCase().replace(/\s+/g, ' ');
       if (!postalCode) throw new BadRequestException('Postal code is required for delivery');
       const areas = await tx.$queryRaw<Array<{ feeCents: number }>>`SELECT "feeCents" FROM "VendorDeliveryArea" WHERE "vendorId" = ${vendorId}::uuid AND "postalCode" = ${postalCode} AND active = true FOR UPDATE`;
-      if (!areas.length) throw new ConflictException('Delivery is no longer available for this seller and postal code');
-      snapshots.set(vendorId, { method: 'DELIVERY', postalCode, feeCents: areas[0].feeCents });
+      snapshots.set(vendorId, { method: 'DELIVERY', postalCode, feeCents: areas[0]?.feeCents ?? 0 });
     } else {
       if (!choice.pickupLocationId) throw new BadRequestException('Choose a pickup location');
       const locations = await tx.$queryRaw<Array<{ id: string; name: string; address: string; openingHours: string }>>`SELECT id, name, address, "openingHours" FROM "VendorPickupLocation" WHERE id = ${choice.pickupLocationId}::uuid AND "vendorId" = ${vendorId}::uuid AND active = true FOR UPDATE`;

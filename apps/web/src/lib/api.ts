@@ -42,6 +42,7 @@ import type {
   CartFulfillmentGroup,
   CheckoutFulfillment,
   CheckoutContact,
+  CheckoutPaymentMethod,
   VendorResponse,
   VendorStaffListResponse,
   WishlistItemResponse,
@@ -257,6 +258,11 @@ export const api = {
   listBestSellers: (page = 1, limit = 12) =>
     request<ProductListResponse>(`/products/best-sellers?page=${page}&limit=${limit}`),
 
+  confirmStripePayment: (sessionId: string, orderId: string) =>
+    request<{ status: 'PAID' | 'PENDING' | 'CANCELLED' }>(
+      `/payments/stripe/confirm?${new URLSearchParams({ session_id: sessionId, order_id: orderId })}`,
+    ),
+
   listSpecials: (page = 1, limit = 12) =>
     request<ProductListResponse>(`/products/specials?page=${page}&limit=${limit}`),
 
@@ -324,9 +330,9 @@ export const api = {
 
   // Orders
 
-  checkout: (body: Schemas['CheckoutDto'] & { fulfillment?: CheckoutFulfillment; contact?: CheckoutContact; expectedTotalCents?: number }, cookies?: string) =>
+  checkout: (body: Schemas['CheckoutDto'] & { fulfillment?: CheckoutFulfillment; contact?: CheckoutContact; expectedTotalCents?: number; paymentMethod?: CheckoutPaymentMethod }, cookies?: string) =>
     request<OrderResponse>('/orders/checkout', { method: 'POST', body, cookies }),
-  guestCheckout: (body: Schemas['CheckoutDto'] & { fulfillment: CheckoutFulfillment; contact: CheckoutContact; expectedTotalCents: number }) =>
+  guestCheckout: (body: Schemas['CheckoutDto'] & { fulfillment: CheckoutFulfillment; contact: CheckoutContact; expectedTotalCents: number; paymentMethod?: CheckoutPaymentMethod }) =>
     request<OrderResponse>('/guest/orders/checkout', { method: 'POST', body }),
   getGuestOrder: (id: string, cookies?: string) => request<OrderResponse>(`/guest/orders/${id}`, { cookies }),
 
@@ -493,6 +499,11 @@ export const api = {
   vendorSaveArea: (body: { postalCode: string; feeCents: number; active: boolean }) => request<unknown>('/vendor/fulfillment/delivery-area', { method: 'PUT', body }),
   vendorSavePickup: (body: PickupLocationInput, id?: string) => request<unknown>(id ? `/vendor/fulfillment/pickup-locations/${id}` : '/vendor/fulfillment/pickup-locations', { method: id ? 'PUT' : 'POST', body }),
   vendorSavePickupStock: (id: string, body: { vendorOfferId: string; quantity: number }) => request<unknown>(`/vendor/fulfillment/pickup-locations/${id}/stock`, { method: 'PUT', body }),
+
+  adminFulfillment: (cookies?: string) => request<{ settings: VendorFulfillmentSettings; offers: VendorOfferResponse[] }>('/admin/fulfillment', { cookies }),
+  adminSaveArea: (body: { postalCode: string; feeCents: number; active: boolean }) => request<unknown>('/admin/fulfillment/delivery-area', { method: 'PUT', body }),
+  adminSavePickup: (body: PickupLocationInput, id?: string) => request<unknown>(id ? `/admin/fulfillment/pickup-locations/${id}` : '/admin/fulfillment/pickup-locations', { method: id ? 'PUT' : 'POST', body }),
+  adminSavePickupStock: (id: string, body: { vendorOfferId: string; quantity: number }) => request<unknown>(`/admin/fulfillment/pickup-locations/${id}/stock`, { method: 'PUT', body }),
 
   vendorCreateProduct: (body: Omit<Schemas['CreateProductDto'], 'brandId'> & { contentAttributes?: Array<Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>> }) => request<ProductDetailResponse>('/vendor/offers/products', { method: 'POST', body }),
 

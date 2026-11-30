@@ -35,6 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [focused, setFocused] = useState(false);
   const current = useRef<Toast | null>(null);
   const element = useRef<HTMLDivElement>(null);
+  const globalLayer = useRef<HTMLDivElement>(null);
   const origin = useRef<HTMLElement | null>(null);
   const dismissedOperation = useRef<string | null>(null);
   const remaining = useRef<number | null>(null);
@@ -91,6 +92,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => remove(toast.id), reducedMotion ? 0 : 220);
     return () => window.clearTimeout(timer);
   }, [toast, leaving, remove]);
+  useEffect(() => {
+    const layer = globalLayer.current;
+    if (!layer || typeof layer.showPopover !== 'function') return;
+    const shouldOpen = Boolean(toast && !toast.container?.open);
+    if (shouldOpen && !layer.matches(':popover-open')) layer.showPopover();
+    if (!shouldOpen && layer.matches(':popover-open')) layer.hidePopover();
+  }, [toast]);
 
   const region = toast && (
     <div className="pointer-events-none fixed top-[max(12px,env(safe-area-inset-top))] left-1/2 z-[1000] w-max min-w-[min(440px,calc(100%_-_32px))] max-w-[min(880px,calc(100%_-_32px))] -translate-x-1/2 sm:top-[max(20px,env(safe-area-inset-top))]">
@@ -172,7 +180,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ show, dismiss }}>
       {children}
-      {toast?.container?.open ? createPortal(region, toast.container) : region}
+      {toast?.container?.open ? createPortal(region, toast.container) : null}
+      <div
+        ref={globalLayer}
+        popover="manual"
+        aria-label="Notifications"
+        className="pointer-events-none fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0"
+      >
+        {!toast?.container?.open ? region : null}
+      </div>
     </ToastContext.Provider>
   );
 }

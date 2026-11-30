@@ -33,7 +33,7 @@ export class FulfillmentOptionsService {
         id: location.id, name: location.name, address: location.address, openingHours: location.openingHours, latitude: location.latitude, longitude: location.longitude,
         distanceKm: query.latitude === undefined || query.longitude === undefined ? null : distanceKm(query.latitude, query.longitude, location.latitude, location.longitude),
       })).sort((a, b) => a.distanceKm === null || b.distanceKm === null ? a.name.localeCompare(b.name) : a.distanceKm - b.distanceKm);
-      return { vendorId, vendorName: items[0].vendor.name, unavailableOfferIds: unavailable, delivery: area && !unavailable.length ? { feeCents: area.feeCents } : null, pickupLocations };
+      return { vendorId, vendorName: items[0].vendor.name, unavailableOfferIds: unavailable, delivery: !unavailable.length ? { feeCents: area?.feeCents ?? 0 } : null, pickupLocations };
     });
   }
 }

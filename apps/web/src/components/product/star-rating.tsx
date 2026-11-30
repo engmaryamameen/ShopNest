@@ -10,16 +10,18 @@ function Star({ fillPercent }: { fillPercent: number }) {
   );
 }
 
-export function StarRating({ average, count, targetId = 'reviews' }: { average: number; count: number; targetId?: string }) {
+export function StarRating({ average, count, soldCount = 0, targetId = 'reviews' }: { average: number; count: number; soldCount?: number; targetId?: string }) {
   const reviewCount = Number.isFinite(count) ? Math.max(0, count) : 0;
+  const unitsSold = Number.isFinite(soldCount) ? Math.max(0, soldCount) : 0;
   const rating = reviewCount && Number.isFinite(average) ? Math.max(0, Math.min(5, average)) : 0;
-  const label = reviewCount ? `${rating.toFixed(1)} out of 5 stars, ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : 'No reviews yet';
+  const label = [unitsSold ? `${unitsSold} sold` : '', reviewCount ? `${rating.toFixed(1)} out of 5 stars, ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : 'No reviews yet'].filter(Boolean).join(', ');
   return (
     <a href={`#${targetId}`} aria-label={label} onClick={targetId.startsWith('preview-') ? event => { event.preventDefault(); document.getElementById(targetId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); } : undefined} className="inline-flex items-center gap-1.5 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]">
       {reviewCount > 0 && <span className="font-semibold text-slate-800" aria-hidden="true">{rating.toFixed(1)}</span>}
       <span className="flex gap-0.5" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => <Star key={i} fillPercent={Math.max(0, Math.min(100, (rating - i) * 100))} />)}
       </span>
+      {unitsSold > 0 && <span className="text-slate-600" aria-hidden="true">{unitsSold.toLocaleString('en-US')} sold</span>}
       <span className="text-[var(--shopnest-action)]" aria-hidden="true">{reviewCount ? `(${reviewCount.toLocaleString('en-US')})` : 'No reviews yet'}</span>
     </a>
   );

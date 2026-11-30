@@ -11,7 +11,7 @@ import { GoogleSignIn } from '@/components/auth/google-sign-in';
 import { useAuthModal } from '@/components/auth/auth-modal';
 import { AuthField, PasswordField, Feedback, PrimaryButton } from '@/components/auth/auth-fields';
 import styles from '@/components/auth/auth.module.css';
-import { ToastMessage } from '@/components/ui/toast';
+import { ToastMessage, useToast } from '@/components/ui/toast';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { useUserStore } from '@/store/user.store';
@@ -24,6 +24,7 @@ function LoginForm() {
   const queryClient = useQueryClient();
   const params = useSearchParams();
   const modal = useAuthModal();
+  const notify = useToast();
   const setUser = useUserStore((s) => s.setUser);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,6 +58,7 @@ function LoginForm() {
         const returnTo = params.get('google') === 'link'
           ? validateReturnTo((await api.linkGoogle()).returnTo)
           : validateReturnTo(params.get('returnTo') ?? modal?.returnTo);
+        notify({ title: 'Welcome back', message: 'You’re signed in and ready to continue shopping.', tone: 'success', outsideDialog: true });
         router.push(authDestination(result.user.role, returnTo));
         router.refresh();
       } catch (err) {

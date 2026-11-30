@@ -54,7 +54,7 @@ test('shows checkout for a different cart variant of the same product', async ()
   jest.mocked(useCart).mockReturnValue({ data: { userId: 'buyer', items: [{ product: { id: 'product' }, priceCents: 450 }] }, isError: false } as unknown as ReturnType<typeof useCart>);
   await renderSection();
   expect(screen.getByText('This item is in your cart')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Complete Checkout' })).toHaveAttribute('href', '/checkout');
+  expect(screen.getByRole('button', { name: 'Review cart' })).toBeInTheDocument();
 });
 
 test('links to the actual order while delivery is pending', async () => {

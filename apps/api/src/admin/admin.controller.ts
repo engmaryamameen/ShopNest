@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -12,13 +12,15 @@ import { CurrentUser, JwtPayload } from '../common/decorators/current-user.decor
 import { AdminFavoriteDto } from './dto/admin-favorite.dto';
 import { AdminSearchDto } from './dto/admin-search.dto';
 import { AdminSearchService } from './admin-search.service';
+import { AdminFulfillmentService } from './admin-fulfillment.service';
+import { DeliveryAreaDto, PickupLocationDto, PickupStockDto } from '../vendor/dto/fulfillment-settings.dto';
 
 @ApiTags('admin')
 @ApiCookieAuth('access_token')
 @Controller('admin')
 @UseGuards(JwtAuthGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService, private readonly demoCatalog: DemoCatalogService, private readonly prisma: PrismaService, private readonly searchService: AdminSearchService) {}
+  constructor(private readonly admin: AdminService, private readonly demoCatalog: DemoCatalogService, private readonly prisma: PrismaService, private readonly searchService: AdminSearchService, private readonly fulfillment: AdminFulfillmentService) {}
 
   @Get('search')
   @Roles(Role.ADMIN)
@@ -61,6 +63,26 @@ export class AdminController {
   getDashboard(@Query('range') range?: string, @Query('timezone') timezone?: string) {
     return this.admin.getDashboardSummary(30, range, timezone);
   }
+
+  @Get('fulfillment')
+  @Roles(Role.SUPER_ADMIN)
+  listPlatformFulfillment() { return this.fulfillment.list(); }
+
+  @Put('fulfillment/delivery-area')
+  @Roles(Role.SUPER_ADMIN)
+  savePlatformDeliveryArea(@Body() dto: DeliveryAreaDto) { return this.fulfillment.saveArea(dto); }
+
+  @Post('fulfillment/pickup-locations')
+  @Roles(Role.SUPER_ADMIN)
+  createPlatformPickupLocation(@Body() dto: PickupLocationDto) { return this.fulfillment.createLocation(dto); }
+
+  @Put('fulfillment/pickup-locations/:id')
+  @Roles(Role.SUPER_ADMIN)
+  updatePlatformPickupLocation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PickupLocationDto) { return this.fulfillment.updateLocation(id, dto); }
+
+  @Put('fulfillment/pickup-locations/:id/stock')
+  @Roles(Role.SUPER_ADMIN)
+  savePlatformPickupStock(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PickupStockDto) { return this.fulfillment.saveStock(id, dto); }
 
   @Get('audit-logs')
   @Roles(Role.ADMIN)

@@ -13,6 +13,7 @@ const ORDER_ID = 'order-1';
 function makeTxMock() {
   return {
     $queryRaw: jest.fn(),
+    order: { findUnique: jest.fn().mockResolvedValue({ checkoutDetails: { paymentMethod: 'CASH', paymentStatus: 'PAY_ON_FULFILLMENT' } }) },
     vendorOrder: { update: jest.fn() },
     orderStatusHistory: { create: jest.fn() },
   };
@@ -67,6 +68,12 @@ describe('VendorOrdersService', () => {
   });
 
   describe('updateStatus transitions', () => {
+    it('blocks seller fulfillment while a Stripe payment is pending', async () => {
+      tx.$queryRaw.mockResolvedValue([{ id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'PENDING' }]);
+      tx.order.findUnique.mockResolvedValue({ checkoutDetails: { paymentMethod: 'STRIPE', paymentStatus: 'PENDING' } });
+      await expect(service.updateStatus(USER_ID, VENDOR_ORDER_ID, 'CONFIRMED' as never)).rejects.toThrow('Card payment is still pending');
+      expect(tx.vendorOrder.update).not.toHaveBeenCalled();
+    });
     it('allows PENDING -> CONFIRMED for the owning vendor', async () => {
       tx.$queryRaw.mockResolvedValue([
         { id: VENDOR_ORDER_ID, orderId: ORDER_ID, vendorId: VENDOR_A, status: 'PENDING' },

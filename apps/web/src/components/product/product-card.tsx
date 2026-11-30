@@ -105,9 +105,14 @@ export function ProductCard({
           {!!product.soldCount && (
             <span
               className="text-[10px] text-slate-500 @min-[230px]/card:text-xs"
-              title="Delivered units from this seller, excluding refunded orders"
+              title="Paid or pay-on-fulfilment units across sellers, excluding refunded orders"
             >
               · {product.soldCount.toLocaleString('en-US')} sold
+            </span>
+          )}
+          {!!product.cartCount && (
+            <span className="text-[10px] text-slate-500 @min-[230px]/card:text-xs" title="Shopping carts active in the last 30 days">
+              · {product.cartCount.toLocaleString('en-US')} in {product.cartCount === 1 ? 'cart' : 'carts'}
             </span>
           )}
         </div>

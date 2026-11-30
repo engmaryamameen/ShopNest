@@ -11,6 +11,7 @@ import type { ProductDetailResponse, ReviewEligibilityResponse } from '@/lib/api
 import { WriteReviewForm } from './write-review-form';
 import styles from './review-purchase-banner.module.css';
 import { ProductBasketIcon } from './product-basket-icon';
+import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 
 export type ReviewPurchaseProduct = Pick<ProductDetailResponse, 'id' | 'name' | 'slug' | 'imageUrl' | 'offers' | 'variants'>;
 
@@ -27,6 +28,7 @@ function StatusIcon({ status, inCart }: { status?: ReviewEligibilityResponse['st
 
 export function ReviewEligibilityCard({ product, eligibility, unavailable = false, purchaseOptionsId = 'purchase-options' }: { product: ReviewPurchaseProduct; eligibility: ReviewEligibilityResponse | null; unavailable?: boolean; purchaseOptionsId?: string }) {
   const [formOpen, setFormOpen] = useState(false);
+  const { openCart } = useCartFeedback();
   const pathname = usePathname();
   const hasVariants = !!product.variants?.length;
   const offer = [...product.offers].sort((a, b) => Number(b.stockQuantity > 0) - Number(a.stockQuantity > 0) || a.priceCents - b.priceCents)[0];
@@ -42,7 +44,6 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
   let headline: string;
   let subtext: string;
   let control: React.ReactNode;
-  let badge: React.ReactNode;
 
   if (unavailable) {
     headline = 'Review status unavailable';
@@ -58,11 +59,9 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
   } else if (eligibility.status === 'awaiting_delivery') {
     headline = eligibility.fulfillmentStatus === 'SHIPPED' ? 'Your order is on the way' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Your order is ready for pickup' : 'Your order is in progress';
     subtext = 'Reviews unlock automatically as soon as your order is delivered or collected.';
-    badge = <span className={styles.transitBadge}>{eligibility.fulfillmentStatus === 'SHIPPED' ? 'In Transit' : eligibility.fulfillmentStatus === 'READY_FOR_PICKUP' ? 'Ready for pickup' : 'Order in progress'}</span>;
     control = <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[var(--shopnest-action)] bg-white px-3 py-2 text-center text-sm font-bold text-[var(--shopnest-action)] transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)]" href={eligibility.orderId ? `/orders/${eligibility.orderId}` : '/orders'}>Track Order</Link>;
   } else if (eligibility.status === 'eligible' && eligibility.orderItemId) {
     headline = 'How was your purchase?';
-    badge = <span className={styles.eligibleBadge}>Delivered · Ready to review</span>;
     subtext = 'Your order has arrived! Share your honest experience to help other shoppers.';
     control = <button type="button" className={button} aria-expanded={formOpen} aria-controls="review-purchase-form" onClick={() => setFormOpen(open => !open)}>Write a Review</button>;
   } else if (cart.isError || action.cartLoading) {
@@ -72,7 +71,7 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
   } else if (inCart) {
     headline = 'This item is in your cart';
     subtext = 'Complete your checkout to unlock reviews after your order is delivered.';
-    control = <Link className={button} href="/checkout">Complete Checkout</Link>;
+    control = <button className={button} type="button" onClick={openCart}>Review cart</button>;
   } else {
     headline = 'Verified buyer reviews only';
     subtext = 'Purchase this product to share your rating and review once it arrives.';
@@ -81,6 +80,6 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
 
   return <div className={styles.root}><div className={`${styles.banner} ${eligibility?.status === 'eligible' ? styles.eligible : ''}`}>
     <div className={styles.message}><span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-sky-100 bg-white text-[var(--shopnest-action)]"><span className={`grid size-11 place-items-center rounded-full ${eligibility?.status === 'awaiting_delivery' ? 'bg-amber-100' : 'bg-sky-100'}`}><StatusIcon status={eligibility?.status} inCart={!!inCart} /></span></span><div className="min-w-0"><p className="text-base font-bold leading-6 text-slate-900">{headline}</p><p className="text-sm leading-5 text-slate-600">{subtext}</p></div></div>
-    {control && <div className={styles.actions}>{badge}<div className={styles.action}>{control}</div></div>}
+    {control && <div className={styles.actions}><div className={styles.action}>{control}</div></div>}
   </div>{formOpen && eligibility?.status === 'eligible' && eligibility.orderItemId && <div id="review-purchase-form" className="mt-4"><WriteReviewForm slug={product.slug} orderItemId={eligibility.orderItemId} /></div>}</div>;
 }

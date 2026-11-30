@@ -2,6 +2,7 @@ export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');
 
 export interface ChargeResult {
   providerRef: string;
+  redirectUrl?: string;
 }
 
 export interface RefundResult {

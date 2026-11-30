@@ -8,7 +8,7 @@ export function AuthLayout({ children, showHeader = true }: { children: ReactNod
   return <main className={styles.page}>
     {showHeader && <header className={styles.authHeader}>
       <nav aria-label="ShopNest">
-        <Link href="/shop" className={styles.authWordmark} aria-label="ShopNest home">
+        <Link href="/" className={styles.authWordmark} aria-label="ShopNest home">
           <BrandWordmark />
         </Link>
       </nav>

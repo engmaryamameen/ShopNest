@@ -216,14 +216,17 @@ export class OrdersService {
             promotionId: cart.appliedPromotionId ?? null,
             quote,
             shippingCents,
+            paymentMethod: dto.paymentMethod ?? 'STRIPE',
           })).digest('hex');
-          const chargeResult = await this.payment.charge({
-            operationKey,
-            requestFingerprint,
-            orderId,
-            amountCents: totalCents,
-            currency: 'USD',
-          });
+          const chargeResult = dto.paymentMethod === 'CASH'
+            ? null
+            : await this.payment.charge({
+                operationKey,
+                requestFingerprint,
+                orderId,
+                amountCents: totalCents,
+                currency: 'USD',
+              });
 
           const order = await tx.order.create({
             data: {
@@ -231,7 +234,11 @@ export class OrdersService {
               userId,
               guestTokenHash: typeof owner === 'string' ? null : owner.guestTokenHash,
               checkoutEmail: guestDetails?.email ?? dto.contact?.email,
-              checkoutDetails: guestDetails?.snapshot ?? (dto.contact ? JSON.parse(JSON.stringify(dto.contact)) : undefined),
+              checkoutDetails: JSON.parse(JSON.stringify({
+                ...((guestDetails?.snapshot ?? dto.contact ?? {}) as Prisma.JsonObject),
+                paymentMethod: dto.paymentMethod ?? 'STRIPE',
+                paymentStatus: dto.paymentMethod === 'CASH' ? 'PAY_ON_FULFILLMENT' : 'PENDING',
+              })),
               totalCents,
               subtotalCents: quote.subtotalCents,
               taxCents: quote.taxCents,
@@ -240,7 +247,7 @@ export class OrdersService {
               discountCents,
               currency: 'USD',
               idempotencyKey: dto.idempotencyKey,
-              paymentRef: chargeResult.providerRef,
+              paymentRef: chargeResult?.providerRef ?? null,
             },
           });
 
@@ -329,7 +336,8 @@ export class OrdersService {
           await tx.cartItem.deleteMany({ where: { id: { in: validItems.map((i) => i.id) } } });
           await tx.cart.update({ where: { id: cart.id }, data: { appliedPromotionId: null } });
 
-          return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: ORDER_INCLUDE });
+          const createdOrder = await tx.order.findUniqueOrThrow({ where: { id: order.id }, include: ORDER_INCLUDE });
+          return chargeResult?.redirectUrl ? { ...createdOrder, checkoutUrl: chargeResult.redirectUrl } : createdOrder;
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
@@ -421,11 +429,15 @@ export class OrdersService {
     role: Role,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const orderRows = await tx.$queryRaw<Array<{ id: string; userId: string; totalCents: number; currency: string; paymentRef: string | null }>>`
-        SELECT id, "userId", "totalCents", currency, "paymentRef" FROM "Order" WHERE id = ${orderId}::uuid FOR UPDATE
+      const orderRows = await tx.$queryRaw<Array<{ id: string; userId: string; totalCents: number; currency: string; paymentRef: string | null; checkoutDetails: { paymentMethod?: string; paymentStatus?: string } | null }>>`
+        SELECT id, "userId", "totalCents", currency, "paymentRef", "checkoutDetails" FROM "Order" WHERE id = ${orderId}::uuid FOR UPDATE
       `;
       if (orderRows.length === 0) throw new NotFoundException('Order not found');
       const order = orderRows[0];
+
+      if (toStatus !== OrderStatus.CANCELLED && order.checkoutDetails?.paymentMethod === 'STRIPE' && order.checkoutDetails?.paymentStatus !== 'PAID') {
+        throw new ConflictException('Card payment is still pending');
+      }
 
       if (role === Role.CUSTOMER && order.userId !== actorId) {
         throw new ForbiddenException('Not your order');

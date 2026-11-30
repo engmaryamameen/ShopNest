@@ -142,13 +142,15 @@ export class ReturnsService {
         const refundAmountCents = item.pricingSnapshot
           ? item.totalCents
           : item.unitPriceCents * item.quantity;
-        await this.payment.refund({
-          operationKey: `return:${request.id}`,
-          orderId: order.id,
-          amountCents: refundAmountCents,
-          currency: order.currency,
-          chargeRef: order.paymentRef,
-        });
+        if (order.paymentRef) {
+          await this.payment.refund({
+            operationKey: `return:${request.id}`,
+            orderId: order.id,
+            amountCents: refundAmountCents,
+            currency: order.currency,
+            chargeRef: order.paymentRef,
+          });
+        }
       }
 
       return tx.returnRequest.update({

@@ -3,21 +3,20 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { formatPrice } from '@/lib/format-price';
 import type { CheckoutFulfillment, CartFulfillmentGroup } from '@/lib/api-types';
 import { PickupLocationDialog } from './pickup-location-dialog';
+import { DeliveryAddressIcon, PickupStoreIcon } from './checkout-icons';
 
 type Location = { postalCode?: string; latitude?: number; longitude?: number };
 
-export function FulfillmentAvailability({ cartVersion, initialPostalCode = '', hasDeliveryAddress = false, onRequestDeliveryAddress, onChange }: { cartVersion: string; initialPostalCode?: string; hasDeliveryAddress?: boolean; onRequestDeliveryAddress?: () => void; onChange?: (selection: { fulfillment: CheckoutFulfillment; feeCents: number } | null) => void }) {
+export function FulfillmentAvailability({ cartVersion, initialPostalCode = '', hasDeliveryAddress = false, deliveryAddressCount = 0, selectedDeliveryAddress, onRequestDeliveryAddress, onChange }: { cartVersion: string; initialPostalCode?: string; hasDeliveryAddress?: boolean; deliveryAddressCount?: number; selectedDeliveryAddress?: string; onRequestDeliveryAddress?: () => void; onChange?: (selection: { fulfillment: CheckoutFulfillment; feeCents: number } | null) => void }) {
   const [postalCode, setPostalCode] = useState(initialPostalCode);
   const [location, setLocation] = useState<Location | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState('');
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [savedPickupIds, setSavedPickupIds] = useState<Record<string, string>>({});
   const [pickupTimes, setPickupTimes] = useState<Record<string, string>>({});
   const [pickupGroup, setPickupGroup] = useState<CartFulfillmentGroup | null>(null);
-  const [pickupSearchOpen, setPickupSearchOpen] = useState(false);
+  const [pickupDialogRequested, setPickupDialogRequested] = useState(false);
   const [receiveMethod, setReceiveMethod] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY');
   const quote = useQuery({ queryKey: ['cart-fulfillment', cartVersion, location], queryFn: () => api.getCartFulfillment(location!), enabled: location !== null, retry: false });
 
@@ -43,15 +42,76 @@ export function FulfillmentAvailability({ cartVersion, initialPostalCode = '', h
     onChange({ fulfillment: { postalCode: location.postalCode, selections }, feeCents });
   }, [location, onChange, pickupTimes, quote.data, quote.isFetching, quote.isSuccess, selected]);
 
-  function detect() {
-    setLocationError('');
-    if (!navigator.geolocation) { setLocationError('Location is unavailable. Enter a postal code instead.'); return; }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(position => {
-      setSelected({});
-      setLocation({ postalCode: postalCode.trim() || undefined, latitude: position.coords.latitude, longitude: position.coords.longitude });
-      setLocating(false);
-    }, () => { setLocating(false); setLocationError('We could not use your location. Enter a postal code instead.'); }, { timeout: 10000, maximumAge: 60000 });
+  useEffect(() => {
+    if (receiveMethod !== 'DELIVERY' || !hasDeliveryAddress || !quote.isSuccess || quote.isFetching) return;
+    setSelected(current => {
+      const next = Object.fromEntries(quote.data.map(group => [group.vendorId, 'DELIVERY']));
+      const unchanged = Object.keys(next).length === Object.keys(current).length && Object.entries(next).every(([key, value]) => current[key] === value);
+      return unchanged ? current : next;
+    });
+  }, [hasDeliveryAddress, quote.data, quote.isFetching, quote.isSuccess, receiveMethod]);
+
+  useEffect(() => {
+    if (receiveMethod !== 'PICKUP' || !quote.isSuccess || quote.isFetching) return;
+    setSelected(current => {
+      const next = { ...current };
+      for (const group of quote.data) {
+        const id = savedPickupIds[group.vendorId];
+        if (id && group.pickupLocations.some(point => point.id === id) && pickupTimes[group.vendorId]) next[group.vendorId] = `PICKUP:${id}`;
+      }
+      return next;
+    });
+  }, [pickupTimes, quote.data, quote.isFetching, quote.isSuccess, receiveMethod, savedPickupIds]);
+
+  useEffect(() => {
+    if (!pickupDialogRequested || !quote.isSuccess || quote.isFetching || pickupGroup) return;
+    const existing = quote.data.find(group => {
+      const id = savedPickupIds[group.vendorId];
+      return Boolean(id && pickupTimes[group.vendorId] && group.pickupLocations.some(point => point.id === id));
+    });
+    if (existing) {
+      const id = savedPickupIds[existing.vendorId]!;
+      setSelected(current => ({ ...current, [existing.vendorId]: `PICKUP:${id}` }));
+      setPickupDialogRequested(false);
+      return;
+    }
+    const group = quote.data.find(item => item.pickupLocations.length > 0);
+    if (group) {
+      setPickupGroup(group);
+      setPickupDialogRequested(false);
+    }
+  }, [pickupDialogRequested, pickupGroup, pickupTimes, quote.data, quote.isFetching, quote.isSuccess, savedPickupIds]);
+
+  function requestPickupLocations() {
+    setReceiveMethod('PICKUP');
+    // Keep a previously committed pickup selection when the customer toggles
+    // back from delivery. Only reopen the chooser when no valid pickup exists.
+    const hasSavedPickup = (quote.data ?? []).some(group => {
+      const id = savedPickupIds[group.vendorId];
+      return id && group.pickupLocations.some(point => point.id === id) && Boolean(pickupTimes[group.vendorId]);
+    });
+    if (location && (quote.isFetching || !quote.isSuccess)) {
+      setPickupDialogRequested(true);
+      return;
+    }
+    if (hasSavedPickup) {
+      setSelected(current => {
+        const next = { ...current };
+        for (const group of quote.data ?? []) {
+          const id = savedPickupIds[group.vendorId];
+          if (id && group.pickupLocations.some(point => point.id === id) && pickupTimes[group.vendorId]) next[group.vendorId] = `PICKUP:${id}`;
+        }
+        return next;
+      });
+      return;
+    }
+    setPickupDialogRequested(true);
+    setLocation(current => current ?? { postalCode: postalCode.trim() || undefined });
+    navigator.geolocation?.getCurrentPosition(
+      position => setLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+      () => undefined,
+      { maximumAge: 300_000, timeout: 5_000 },
+    );
   }
 
   return <section aria-labelledby="availability-title" className="rounded-2xl bg-slate-50/80 p-5 sm:p-6">
@@ -62,38 +122,41 @@ export function FulfillmentAvailability({ cartVersion, initialPostalCode = '', h
         <p className="mt-1 text-sm leading-5 text-slate-600">Choose where you want to receive your order.</p>
       </div>
     </div>
+    {receiveMethod === 'DELIVERY' && selectedDeliveryAddress && <div className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--shopnest-action)] bg-sky-50/55 p-4 shadow-[0_0_0_1px_rgba(2,132,199,0.04)]">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-sky-50 text-[var(--shopnest-action)]"><DeliveryAddressIcon className="size-5" /></span>
+      <span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">Deliver to this address</strong><span className="mt-1 block text-xs leading-5 text-slate-600">{selectedDeliveryAddress}</span></span>
+      <span className="flex shrink-0 items-center gap-3"><span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-[var(--shopnest-action)] ring-1 ring-sky-200"><svg aria-hidden="true" viewBox="0 0 20 20" className="size-3.5" fill="currentColor"><path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 6.8-6.8a1 1 0 0 1 1.4 0Z" clipRule="evenodd" /></svg>Selected</span><button type="button" onClick={onRequestDeliveryAddress} className="text-xs font-bold text-[var(--shopnest-action)] transition-colors hover:text-sky-700">Edit</button></span>
+    </div>}
+    {receiveMethod === 'PICKUP' && quote.data?.map(group => {
+      const point = group.pickupLocations.find(item => item.id === savedPickupIds[group.vendorId]);
+      if (!point) return null;
+      return <div key={group.vendorId} className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--shopnest-action)] bg-sky-50/55 p-4 shadow-[0_0_0_1px_rgba(2,132,199,0.04)]">
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-sky-50 text-[var(--shopnest-action)]"><PickupStoreIcon className="size-5" /></span>
+        <span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">Pickup at this location</strong><span className="mt-1 block text-xs leading-5 text-slate-600">{point.name} · {point.address}</span><span className="mt-1 block text-xs text-slate-600">Pickup time: {pickupTimes[group.vendorId]}</span></span>
+        <span className="flex shrink-0 items-center gap-3"><span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-[var(--shopnest-action)] ring-1 ring-sky-200"><svg aria-hidden="true" viewBox="0 0 20 20" className="size-3.5" fill="currentColor"><path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 6.8-6.8a1 1 0 0 1 1.4 0Z" clipRule="evenodd" /></svg>Selected</span><button type="button" onClick={() => setPickupGroup(group)} className="text-xs font-bold text-[var(--shopnest-action)] transition-colors hover:text-sky-700">Edit</button></span>
+      </div>;
+    })}
     <div className="relative mt-5 grid grid-cols-2 rounded-xl bg-slate-200/70 p-1">
       <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[var(--shopnest-action)] shadow-sm transition-transform duration-300 ease-out ${receiveMethod === 'PICKUP' ? 'translate-x-full' : 'translate-x-0'}`} />
-      <button type="button" aria-pressed={receiveMethod === 'DELIVERY'} onClick={() => { setReceiveMethod('DELIVERY'); setPickupSearchOpen(false); setSelected({}); setPickupTimes({}); onChange?.(null); onRequestDeliveryAddress?.(); }} className={`relative z-10 flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)] focus-visible:ring-offset-2 ${receiveMethod === 'DELIVERY' ? 'text-white' : 'text-slate-700 hover:text-[var(--shopnest-action)]'}`}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.2" /></svg>
+      <button type="button" aria-pressed={receiveMethod === 'DELIVERY'} onClick={() => { setReceiveMethod('DELIVERY'); if (!hasDeliveryAddress || deliveryAddressCount > 1) onRequestDeliveryAddress?.(); }} className={`relative z-10 flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)] focus-visible:ring-offset-2 ${receiveMethod === 'DELIVERY' ? 'text-white' : 'text-slate-700 hover:text-[var(--shopnest-action)]'}`}>
+        <DeliveryAddressIcon className="size-5" />
         {hasDeliveryAddress ? 'Change delivery address' : 'Add delivery address'}
       </button>
-      <button type="button" aria-pressed={receiveMethod === 'PICKUP'} aria-expanded={pickupSearchOpen} onClick={() => { if (receiveMethod !== 'PICKUP') { setSelected({}); setPickupTimes({}); onChange?.(null); } setReceiveMethod('PICKUP'); setPickupSearchOpen(true); }} className={`relative z-10 flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)] focus-visible:ring-offset-2 ${receiveMethod === 'PICKUP' ? 'text-white' : 'text-slate-700 hover:text-[var(--shopnest-action)]'}`}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h16v9H4z" /><path d="m3 10 2-5h14l2 5M8 19v-5h4v5" /></svg>
+      <button type="button" aria-pressed={receiveMethod === 'PICKUP'} aria-expanded={Boolean(pickupGroup)} onClick={requestPickupLocations} className={`relative z-10 flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--shopnest-action)] focus-visible:ring-offset-2 ${receiveMethod === 'PICKUP' ? 'text-white' : 'text-slate-700 hover:text-[var(--shopnest-action)]'}`}>
+        <PickupStoreIcon className="size-5" />
         Find pickup nearby
       </button>
     </div>
-    <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${pickupSearchOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}><div className="min-h-0 overflow-hidden">
-      <form onSubmit={event => { event.preventDefault(); setSelected({}); setPickupTimes({}); setLocationError(''); setLocation({ postalCode: postalCode.trim() || undefined }); }} className="mt-4 grid items-end gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200/80 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <label className="min-w-0 text-sm font-semibold">Find pickup locations near<input value={postalCode} onChange={event => { const next = event.target.value; setPostalCode(next); if (location?.postalCode !== next.trim()) { setLocation(null); setSelected({}); setPickupTimes({}); onChange?.(null); } }} maxLength={20} placeholder="Address or postal code" className="mt-2 block h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base font-normal outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-[#667085] focus-visible:ring-2 focus-visible:ring-[#667085]/20" /></label>
-        <div className="flex gap-2">
-          <button type="submit" disabled={!postalCode.trim()} className="min-h-12 rounded-lg bg-[var(--shopnest-action)] px-4 text-sm font-semibold text-white transition-colors hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50">Search</button>
-          <button type="button" onClick={detect} disabled={locating} className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-[var(--shopnest-action)] hover:text-[var(--shopnest-action)] disabled:opacity-50">{locating ? 'Locating…' : 'Use location'}</button>
-        </div>
-      </form>
-    </div></div>
-    {locationError && <p role="alert" className="mt-3 text-sm text-red-700">{locationError}</p>}
     {quote.isFetching && location && <p role="status" className="mt-4 text-sm text-slate-600">Checking availability…</p>}
     {quote.isError && <div role="alert" className="mt-4 text-sm text-red-700">Availability could not be loaded. <button type="button" className="font-semibold underline" onClick={() => void quote.refetch()}>Try again</button></div>}
-    {quote.isSuccess && !quote.isFetching && <div className="mt-5 space-y-4 border-t border-slate-200/70 pt-5">{quote.data.length === 0 ? <div className="py-3 text-center"><strong className="text-sm text-slate-800">No fulfillment options found</strong><p className="mt-1 text-xs leading-5 text-slate-500">Try a nearby postal code or use your current location.</p></div> : quote.data.map(group => {
+    {receiveMethod === 'PICKUP' && quote.isSuccess && !quote.isFetching && quote.data.some(group => !group.pickupLocations.some(point => selected[group.vendorId] === `PICKUP:${point.id}`)) && <div className="mt-5 space-y-4 pt-5">{quote.data.length === 0 ? <div className="py-3 text-center"><strong className="text-sm text-slate-800">No pickup locations found</strong><p className="mt-1 text-xs leading-5 text-slate-500">ShopNest pickup locations will appear here when they are available.</p></div> : quote.data.map(group => {
       const chosen = group.pickupLocations.find(point => selected[group.vendorId] === `PICKUP:${point.id}`);
-      const deliverySelected = selected[group.vendorId] === 'DELIVERY';
-      const noOptions = receiveMethod === 'DELIVERY' ? !group.delivery : group.pickupLocations.length === 0;
-      return <fieldset key={group.vendorId} className="text-sm"><legend className="font-bold text-slate-900">Sold by {group.vendorName}</legend>{group.unavailableOfferIds.length ? <p className="mt-2 text-red-700">Some items are no longer available in the requested quantity. Review your cart.</p> : noOptions ? <div className="mt-3 flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200/80"><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500"><svg viewBox="0 0 24 24" fill="none" className="size-4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.2" /></svg></span><span><strong className="text-slate-800">Not available in this area</strong><span className="mt-1 block text-xs leading-5 text-slate-500">Try another postal code or use your location to find the nearest available option.</span></span></div> : <div className="mt-3 grid gap-3">
-        {receiveMethod === 'DELIVERY' && group.delivery && <button type="button" aria-pressed={deliverySelected} onClick={() => setSelected(current => ({ ...current, [group.vendorId]: 'DELIVERY' }))} className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#667085] ${deliverySelected ? 'border-[var(--shopnest-action)] bg-sky-50/60' : 'border-slate-200 bg-white hover:border-slate-400'}`}><span className="flex items-center justify-between gap-3"><strong>Delivery</strong><span className="font-semibold text-[var(--shopnest-action)]">{formatPrice(group.delivery.feeCents)}</span></span><span className="mt-2 block text-xs leading-5 text-slate-500">Send to your selected address in {location?.postalCode}.</span></button>}
-        {receiveMethod === 'PICKUP' && group.pickupLocations.length > 0 && <button type="button" aria-pressed={Boolean(chosen)} onClick={() => setPickupGroup(group)} className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#667085] ${chosen ? 'border-[var(--shopnest-action)] bg-sky-50/60' : 'border-slate-200 bg-white hover:border-slate-400'}`}><span className="flex items-center justify-between gap-3"><strong>Store pickup</strong><span className="font-semibold text-emerald-700">Free</span></span>{chosen ? <span className="mt-3 grid gap-2 text-xs text-slate-600 sm:grid-cols-2"><span className="flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4 text-[var(--shopnest-action)]"><path d="M4 10h16v9H4z" /><path d="m3 10 2-5h14l2 5" /></svg><span><span className="block text-[11px] text-slate-500">Pickup location</span><strong className="text-slate-800">{chosen.name}</strong></span></span><span className="flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4 text-[var(--shopnest-action)]"><circle cx="12" cy="12" r="8" /><path d="M12 8v5l3 2" /></svg><span><span className="block text-[11px] text-slate-500">Pickup time</span><strong className="text-slate-800">{pickupTimes[group.vendorId]}</strong></span></span></span> : <span className="mt-2 block text-xs leading-5 text-slate-500">Choose from {group.pickupLocations.length} nearby {group.pickupLocations.length === 1 ? 'location' : 'locations'} and select a pickup time.</span>}</button>}
+      const noOptions = group.pickupLocations.length === 0;
+      if (chosen) return null;
+      return <fieldset key={group.vendorId} className="text-sm"><legend className="font-bold text-slate-900">Sold by {group.vendorName}</legend>{group.unavailableOfferIds.length ? <p className="mt-2 text-red-700">Some items are no longer available in the requested quantity. Review your cart.</p> : noOptions ? <div className="mt-3 flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200/80"><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500"><svg viewBox="0 0 24 24" fill="none" className="size-4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.2" /></svg></span><span><strong className="text-slate-800">No pickup location has every item available</strong><span className="mt-1 block text-xs leading-5 text-slate-500">Pickup locations and hours are managed by the seller. Choose delivery if pickup stock is unavailable.</span></span></div> : <div className="mt-3 grid gap-3">
+        {group.pickupLocations.length > 0 && <button type="button" onClick={() => setPickupGroup(group)} className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#667085]"><span className="flex items-center justify-between gap-3"><strong>Store pickup</strong><span className="font-semibold text-emerald-700">Free</span></span><span className="mt-2 block text-xs leading-5 text-slate-500">Choose from {group.pickupLocations.length} nearby {group.pickupLocations.length === 1 ? 'location' : 'locations'} and select a pickup time.</span></button>}
       </div>}</fieldset>;
     })}</div>}
-    {pickupGroup && <PickupLocationDialog group={pickupGroup} selectedId={selected[pickupGroup.vendorId]?.startsWith('PICKUP:') ? selected[pickupGroup.vendorId].slice(7) : undefined} selectedTime={pickupTimes[pickupGroup.vendorId]} onSelect={(id, time) => { setSelected(current => ({ ...current, [pickupGroup.vendorId]: `PICKUP:${id}` })); setPickupTimes(current => ({ ...current, [pickupGroup.vendorId]: time })); }} onClose={() => setPickupGroup(null)} />}
+    {pickupGroup && <PickupLocationDialog group={pickupGroup} selectedId={savedPickupIds[pickupGroup.vendorId]} selectedTime={pickupTimes[pickupGroup.vendorId]} onSelect={(id, time) => { setSavedPickupIds(current => ({ ...current, [pickupGroup.vendorId]: id })); setSelected(current => ({ ...current, [pickupGroup.vendorId]: `PICKUP:${id}` })); setPickupTimes(current => ({ ...current, [pickupGroup.vendorId]: time })); }} onClose={() => setPickupGroup(null)} />}
   </section>;
 }
