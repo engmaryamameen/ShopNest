@@ -9,9 +9,11 @@ import { validateReturnTo } from '@/lib/validate-return-to';
 import { AuthShell } from './auth-shell';
 import { PrimaryButton } from './auth-fields';
 import styles from './auth.module.css';
+import { useToast } from '@/components/ui/toast';
 
 export function SignupVerification() {
   const router = useRouter();
+  const notify = useToast();
   const setUser = useUserStore((state) => state.setUser);
   const [email, setEmail] = useState('');
   const [returnTo, setReturnTo] = useState('');
@@ -48,6 +50,7 @@ export function SignupVerification() {
         setUser({ id: user.id, email: user.email, role: user.role, emailVerifiedAt: user.emailVerifiedAt });
         const destination = validateReturnTo(sessionStorage.getItem('shopnest.signup.returnTo'));
         sessionStorage.removeItem('shopnest.signup.email'); sessionStorage.removeItem('shopnest.signup.name'); sessionStorage.removeItem('shopnest.signup.returnTo');
+        notify({ title: 'Account created', message: 'Welcome to ShopNest. Your account is ready to use.', tone: 'success', outsideDialog: true });
         router.push(destination === '/' ? '/shop' : destination); router.refresh();
       } catch (err) { setError(err instanceof ApiError && err.status < 500 ? err.message : 'We could not verify your code. Please try again.'); }
     });

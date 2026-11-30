@@ -8,6 +8,7 @@ import { ADMIN_ICONS, AdminIconName } from './icons/admin-icons';
 import { api } from '@/lib/api';
 import styles from './admin-sidebar.module.css';
 import { adminPageTitle } from './admin-pages';
+import { useToast } from '@/components/ui/toast';
 
 type NavItem = { label: string; href: string; icon: AdminIconName };
 type NavSection = { title: string; items: NavItem[] };
@@ -34,6 +35,7 @@ function buildSections(isSuperAdmin: boolean, demoEnabled: boolean): NavSection[
         { label: 'Orders', href: '/admin/orders', icon: 'orders' },
         { label: 'Returns', href: '/admin/returns', icon: 'returns' },
         { label: 'Promotions', href: '/admin/promotions', icon: 'promotions' },
+        ...(isSuperAdmin ? [{ label: 'ShopNest locations', href: '/admin/fulfillment', icon: 'vendors' as AdminIconName }] : []),
       ],
     },
     {
@@ -58,6 +60,7 @@ function initialsFor(email: string): string {
 export function AdminSidebar({ email, isSuperAdmin, demoEnabled, collapsed, favorites }: { email: string; isSuperAdmin: boolean; demoEnabled: boolean; collapsed: boolean; favorites: string[] }) {
   const pathname = usePathname();
   const router = useRouter();
+  const notify = useToast();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const sections = buildSections(isSuperAdmin, demoEnabled);
@@ -71,10 +74,12 @@ export function AdminSidebar({ email, isSuperAdmin, demoEnabled, collapsed, favo
     setLogoutError(false);
     try {
       await api.logout();
+      notify({ title: 'Signed out', message: 'You have been signed out successfully.', tone: 'success', outsideDialog: true });
       router.push('/login');
       router.refresh();
     } catch {
       setLogoutError(true);
+      notify({ title: 'Could not sign out', message: 'Your session is still active. Please try again.', tone: 'error', outsideDialog: true });
       setLoggingOut(false);
     }
   }

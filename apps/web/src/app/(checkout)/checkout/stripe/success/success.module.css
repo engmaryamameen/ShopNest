@@ -1,0 +1,72 @@
+.successMark {
+  animation: success-pop 520ms cubic-bezier(.2, .85, .3, 1.2) both;
+}
+
+.successMark::before,
+.successMark::after {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  content: "";
+  border-radius: 2px;
+  background: #10b981;
+  opacity: 0;
+  animation: success-spark 620ms ease-out 320ms both;
+}
+
+.successMark::before {
+  transform: translate(-34px, -22px) rotate(20deg);
+}
+
+.successMark::after {
+  width: 5px;
+  height: 5px;
+  background: #38bdf8;
+  transform: translate(35px, 20px) rotate(45deg);
+  animation-delay: 390ms;
+}
+
+.successCircle {
+  stroke-dasharray: 170;
+  stroke-dashoffset: 170;
+  animation: success-draw 700ms ease-out 140ms forwards;
+}
+
+.successCheck {
+  stroke-dasharray: 42;
+  stroke-dashoffset: 42;
+  animation: success-draw 420ms cubic-bezier(.3, .8, .3, 1) 620ms forwards;
+}
+
+@keyframes success-pop {
+  0% { opacity: 0; transform: scale(.55); }
+  65% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes success-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes success-spark {
+  0% { opacity: 0; scale: .4; }
+  30% { opacity: .9; }
+  100% { opacity: 0; scale: 1.5; translate: 0 -9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .successMark,
+  .successMark::before,
+  .successMark::after,
+  .successCircle,
+  .successCheck {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+    animation-iteration-count: 1;
+  }
+
+  .successCircle,
+  .successCheck {
+    stroke-dashoffset: 0;
+  }
+}

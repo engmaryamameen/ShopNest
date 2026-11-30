@@ -20,6 +20,12 @@ describe('checkout fulfillment reservation', () => {
     await expect(reserveFulfillment(tx as unknown as Prisma.TransactionClient, { selections: [{ vendorId: 'vendor-a', method: 'DELIVERY' }, { vendorId: 'vendor-a', method: 'DELIVERY' }] }, vendors)).rejects.toThrow('one fulfillment option for each seller');
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
+  it('allows delivery to an address outside configured fee areas', async () => {
+    const one = new Map([['vendor-a', vendors.get('vendor-a')!]]);
+    tx.$queryRaw.mockResolvedValue([]);
+    const result = await reserveFulfillment(tx as unknown as Prisma.TransactionClient, { postalCode: '565645', selections: [{ vendorId: 'vendor-a', method: 'DELIVERY' }] }, one);
+    expect(result.get('vendor-a')).toEqual({ method: 'DELIVERY', postalCode: '565645', feeCents: 0 });
+  });
   it('rejects a pickup whose available quantity changed', async () => {
     const one = new Map([['vendor-b', vendors.get('vendor-b')!]]);
     tx.$queryRaw.mockResolvedValue([{ id: 'pickup', name: 'Store', address: 'Main St', openingHours: '9–5' }]);

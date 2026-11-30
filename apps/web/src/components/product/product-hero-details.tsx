@@ -13,7 +13,7 @@ export function ProductHeroDetails({ product, titleLevel = 1 }: { product: Produ
       <ProductWishlistHeart productId={product.id} slug={product.slug} />
     </div>
     {titleLevel === 1 ? <h1 className={titleClass}>{product.name}</h1> : <h2 className={titleClass}>{product.name}</h2>}
-    <div className="mt-2"><StarRating average={product.ratingAverage} count={product.ratingCount} targetId={titleLevel === 2 ? 'preview-reviews' : 'reviews'} /></div>
+    <div className="mt-2"><StarRating average={product.ratingAverage} count={product.ratingCount} soldCount={product.signals?.soldCount} targetId={titleLevel === 2 ? 'preview-reviews' : 'reviews'} /></div>
     <ProductPurchaseOptions product={product} id={titleLevel === 2 ? 'preview-purchase-options' : 'purchase-options'} />
   </>;
 }

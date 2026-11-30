@@ -60,7 +60,7 @@ export class CatalogController {
   }
 
   @Get('products/best-sellers')
-  @ApiOperation({ summary: 'List in-stock products ranked by delivered, non-refunded sales' })
+  @ApiOperation({ summary: 'List in-stock products ranked by paid and pay-on-fulfilment orders, excluding cancelled and refunded items' })
   bestSellers(@Query() query: PublicPageQueryDto) {
     return this.catalog.listBestSellers(query.page, query.limit);
   }

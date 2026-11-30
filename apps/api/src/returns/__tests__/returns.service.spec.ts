@@ -143,6 +143,14 @@ describe('ReturnsService', () => {
       );
     });
 
+    it('restores a cash order without sending a refund to an online provider', async () => {
+      tx.returnRequest.findUnique.mockResolvedValue(makeReturnRequest());
+      tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'order-1', paymentRef: null, currency: 'USD' });
+      await service.adminApprove(ADMIN_ID, RETURN_ID, {});
+      expect(tx.vendorOffer.update).toHaveBeenCalled();
+      expect(payment.refund).not.toHaveBeenCalled();
+    });
+
     it('reject does not touch inventory or payment', async () => {
       tx.returnRequest.findUnique.mockResolvedValue(makeReturnRequest());
       await service.adminReject(ADMIN_ID, RETURN_ID, { note: 'not eligible' });

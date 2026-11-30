@@ -11,7 +11,7 @@ export default async function BestSellersPage({ searchParams }: { searchParams: 
   const page = storefrontPage((await searchParams).page);
   const data = await api.listBestSellers(page, 20).catch(() => null);
   return (
-    <StorefrontPage title="Best sellers" description="Explore available products ranked by completed sales.">
+    <StorefrontPage title="Best sellers" description="Explore available products ranked by paid orders and orders placed for cash on delivery.">
       {!data ? <StorefrontDataError href="/best-sellers" subject="best sellers" /> : (
         <>
           {data.items.length ? (
@@ -20,7 +20,7 @@ export default async function BestSellersPage({ searchParams }: { searchParams: 
               <ProductGrid products={data.items} />
             </>
           ) : (
-            <StorefrontEmptyState title={page > 1 ? 'You’ve reached the end' : 'No best sellers yet'} description={page > 1 ? 'Return to the first page or explore the shop.' : 'Best sellers will appear here once products have been delivered.'} href={page > 1 ? '/best-sellers' : '/shop'} action={page > 1 ? 'First page' : 'Explore the shop'} />
+            <StorefrontEmptyState title={page > 1 ? 'You’ve reached the end' : 'No best sellers yet'} description={page > 1 ? 'Return to the first page or explore the shop.' : 'Products will appear here as customers place paid or cash-on-delivery orders.'} href={page > 1 ? '/best-sellers' : '/shop'} action={page > 1 ? 'First page' : 'Explore the shop'} />
           )}
           <StorefrontPagination href="/best-sellers" page={data.page} limit={data.limit} total={data.total} />
         </>

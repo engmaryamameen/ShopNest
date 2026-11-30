@@ -36,6 +36,9 @@ export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { p
       <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
         {best && <span className="inline-flex h-8 min-w-0 max-w-[230px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold leading-4 text-slate-700">{best.vendor.verified && <SellerVerificationBadge />}<span className="truncate">Sold by {best.vendor.name}</span></span>}
       </div>
+      {!!current.signals?.cartCount && <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600" aria-label="Product activity">
+        <span>{current.signals.cartCount.toLocaleString('en-US')} in {current.signals.cartCount === 1 ? 'cart' : 'carts'}</span>
+      </p>}
       {stockIsLimited && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-3 text-sm text-amber-950"><ProductStatusBadge kind="limited">Limited stock</ProductStatusBadge><span className="font-semibold tabular-nums">Only {stockQuantity} left in stock</span></div>}
       <div className="flex flex-wrap items-center gap-2.5 text-sm">
         {best && best.stockQuantity <= 0 && <ProductStatusBadge kind="out">Out of stock</ProductStatusBadge>}

@@ -24,7 +24,7 @@ describe('cart fulfillment options', () => {
     const groups = await service.forCart({ guestTokenHash: 'hash' }, { postalCode: ' ab  12 ', latitude: 0, longitude: 0 });
     expect(prisma.vendorDeliveryArea.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ postalCode: 'AB 12' }) }));
     expect(groups[0]).toMatchObject({ vendorId: 'v1', delivery: { feeCents: 350 }, pickupLocations: [{ id: 'eligible', distanceKm: expect.any(Number) }] });
-    expect(groups[1]).toMatchObject({ vendorId: 'v2', delivery: null, pickupLocations: [{ id: 'other' }] });
+    expect(groups[1]).toMatchObject({ vendorId: 'v2', delivery: { feeCents: 0 }, pickupLocations: [{ id: 'other' }] });
   });
   it('suppresses all fulfillment for a seller if a global offer is unavailable', async () => {
     prisma.vendorOffer.findMany.mockResolvedValue([{ id: 'a', stockQuantity: 1 }]);

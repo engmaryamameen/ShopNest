@@ -130,7 +130,7 @@ export function CartFeedbackDialog({
             <CloseIcon className="size-5" />
           </button>
         </header>
-        <div className="h-[220px] min-h-0 shrink overflow-y-auto overscroll-contain px-4 pb-3 sm:px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 sm:flex-none sm:overflow-visible sm:px-5">
           {remove.isSuccess && !item ? (
             <p role="status" className="py-6 text-sm text-slate-500">Product removed from your cart.</p>
           ) : item || feedback.preview ? (

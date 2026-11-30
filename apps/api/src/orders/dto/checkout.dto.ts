@@ -39,4 +39,7 @@ export class CheckoutDto {
 
   @IsOptional() @IsObject() @ValidateNested() @Type(() => CheckoutContactDto)
   contact?: CheckoutContactDto;
+
+  @IsOptional() @IsIn(['CASH', 'STRIPE'])
+  paymentMethod?: 'CASH' | 'STRIPE';
 }

@@ -77,6 +77,7 @@ export interface ProductCardResponse {
   images?: Array<{ url: string; altText?: string | null }>;
   vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
   soldCount?: number;
+  cartCount?: number;
   hasVariants?: boolean;
   attributes?: Array<{ name: string; slug: string; value: string }>;
   productType?: string | null;
@@ -305,8 +306,9 @@ export interface UserSummary {
 }
 
 export interface OrderResponse {
+  checkoutUrl?: string;
   checkoutEmail?: string | null;
-  checkoutDetails?: CheckoutContact | null;
+  checkoutDetails?: (CheckoutContact & { paymentMethod?: CheckoutPaymentMethod; paymentStatus?: 'PENDING' | 'PAID' | 'PAY_ON_FULFILLMENT'; stripeSessionId?: string }) | null;
   subtotalCents?: number;
   taxCents?: number;
   shippingCents?: number;
@@ -371,6 +373,7 @@ export type PickupLocationInput = Pick<PickupLocation, 'name' | 'address' | 'ope
 export interface CartFulfillmentGroup { vendorId: string; vendorName: string; unavailableOfferIds: string[]; delivery: { feeCents: number } | null; pickupLocations: Array<{ id: string; name: string; address: string; openingHours: string; latitude: number; longitude: number; distanceKm: number | null }> }
 export interface CheckoutFulfillment { postalCode?: string; selections: Array<{ vendorId: string; method: 'DELIVERY' | 'PICKUP'; pickupLocationId?: string; pickupTime?: string }> }
 export interface CheckoutContact { name: string; email: string; phone: string; address?: string }
+export type CheckoutPaymentMethod = 'CASH' | 'STRIPE';
 
 export interface InventoryAdjustmentResponse {
   id: string;

@@ -46,7 +46,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Order Details</h1>
-          <p className="mt-2 text-sm text-gray-600">{order.paymentRef ? 'Test payment completed; no money was charged.' : 'Payment status is not available.'}</p>
+          <p className="mt-2 text-sm text-gray-600">{order.checkoutDetails?.paymentMethod === 'CASH' ? 'Payment is due when your order is delivered or collected.' : order.checkoutDetails?.paymentStatus === 'PAID' ? 'Card payment confirmed by Stripe.' : 'Card payment is awaiting confirmation.'}</p>
           <p className="mt-1 text-sm text-gray-600">{order.status === 'PENDING' ? 'Your order has been received and is waiting for the seller to confirm it.' : 'Your order status reflects the latest seller or administrator update.'}</p>
           <p className="text-gray-500 mt-1">#{order.id.slice(0, 8).toUpperCase()}</p>
         </div>

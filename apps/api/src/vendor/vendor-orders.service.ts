@@ -52,6 +52,10 @@ export class VendorOrdersService {
         throw new NotFoundException('Order not found');
       }
       const vendorOrder = rows[0];
+      const parentOrder = await tx.order.findUnique({ where: { id: vendorOrder.orderId }, select: { checkoutDetails: true } });
+      const payment = parentOrder?.checkoutDetails as { paymentMethod?: string; paymentStatus?: string } | null;
+      if (payment?.paymentMethod === 'STRIPE' && payment.paymentStatus !== 'PAID')
+        throw new BadRequestException('Card payment is still pending');
 
       if (vendorOrder.fulfillmentSnapshot?.method === 'PICKUP' && toStatus === OrderStatus.SHIPPED)
         throw new BadRequestException('Pickup orders cannot be marked shipped');

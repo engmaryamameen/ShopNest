@@ -15,6 +15,7 @@ import { useDeliveryLocation } from './nav/use-delivery-location';
 import { LocationDialog } from './nav/location-dialog';
 import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 import { usePathname } from 'next/navigation';
+import { useToast } from '@/components/ui/toast';
 
 export type { HeaderCategory };
 
@@ -26,6 +27,7 @@ export function NavBar({
   initialUser: UserIdentity | null;
 }) {
   const router = useRouter();
+  const notify = useToast();
   const queryClient = useQueryClient();
   const { user, setUser } = useUserStore();
   const currentUser = user ?? initialUser;
@@ -54,11 +56,14 @@ export function NavBar({
   async function handleSignOut() {
     try {
       await api.logout();
-    } finally {
       setUser(null);
       queryClient.removeQueries({ queryKey: CART_QUERY_KEY });
-      router.push('/shop');
+      notify({ title: 'Signed out', message: 'You have been signed out successfully.', tone: 'success', outsideDialog: true });
+      const requiresAccount = pathname === '/orders' || pathname.startsWith('/orders/') || pathname === '/account' || pathname.startsWith('/account/');
+      if (requiresAccount) router.push('/login');
       router.refresh();
+    } catch {
+      notify({ title: 'Could not sign out', message: 'Your session is still active. Please try again.', tone: 'error', outsideDialog: true });
     }
   }
 

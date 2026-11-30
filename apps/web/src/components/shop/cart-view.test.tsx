@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CartView } from './cart-view';
 import { api, ApiError } from '@/lib/api';
 import { useCart, useApplyPromotion, useRemovePromotion, type Cart } from '@/lib/use-cart';
+import { ToastProvider } from '@/components/ui/toast';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/lib/api', () => ({ api: { checkout: jest.fn(), guestCheckout: jest.fn(), getCartFulfillment: jest.fn(), createAddress: jest.fn(), searchLocations: jest.fn() }, ApiError: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } } }));
@@ -21,7 +22,7 @@ beforeEach(() => {
   jest.mocked(api.searchLocations).mockResolvedValue([]);
   Object.defineProperty(crypto, 'randomUUID', { value: () => '00000000-0000-4000-8000-000000000001', configurable: true });
 });
-function show() { return render(<QueryClientProvider client={new QueryClient()}><CartView initialCart={cart} /></QueryClientProvider>); }
+function show() { return render(<ToastProvider><QueryClientProvider client={new QueryClient()}><CartView initialCart={cart} /></QueryClientProvider></ToastProvider>); }
 async function fillCheckout() {
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Shopper' } });
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'shopper@example.test' } });
@@ -31,23 +32,32 @@ async function fillCheckout() {
   fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Lahore' } });
   fireEvent.change(screen.getByLabelText('Postal code', { selector: 'input[autocomplete="postal-code"]' }), { target: { value: '12345' } });
   fireEvent.click(screen.getByRole('button', { name: /(?:Save and use|Use this) address/ }));
-  fireEvent.click(await screen.findByRole('button', { name: /Delivery \$2\.50/ }));
+  await waitFor(() => expect(api.getCartFulfillment).toHaveBeenCalledWith({ postalCode: '12345' }));
+  await screen.findByText('$2.50');
 }
-it('shows order details and explains payment availability', () => {
+it('shows cash and Stripe as selectable payment methods', () => {
   show();
   expect(screen.getByText('Test product')).toBeInTheDocument();
   expect(screen.getByText('Sold by Example store')).toBeInTheDocument();
-  expect(screen.getByText(/Payment is currently unavailable/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+  expect(screen.getByRole('radio', { name: /Cash/ })).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('radio', { name: /Credit or debit card/ })).toHaveAttribute('aria-checked', 'false');
+  expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Review cart' })).toBeInTheDocument();
   expect(api.checkout).not.toHaveBeenCalled();
+});
+it('distinguishes a required phone number from an invalid entered number', () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Phone number is required.');
+  fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '123' } });
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid number for Pakistan.');
 });
 it('prefills saved details as editable order fields', async () => {
   const initialContact = { name: 'Saved Name', email: 'saved@example.test', phone: '12345', address: 'Saved Street' };
   render(<QueryClientProvider client={new QueryClient()}><CartView initialCart={cart} initialContact={initialContact} initialPostalCode="12345" /></QueryClientProvider>);
   expect(screen.getByLabelText('Full name')).toHaveValue('Saved Name');
   expect(screen.getByLabelText('Email address')).toHaveValue('saved@example.test');
-  expect(await screen.findByRole('button', { name: /Delivery \$2\.50/ })).toBeInTheDocument();
+  expect(await screen.findByText('$2.50')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Different Recipient' } });
   expect(screen.getByLabelText('Full name')).toHaveValue('Different Recipient');
   expect(initialContact.name).toBe('Saved Name');
@@ -77,7 +87,7 @@ it('submits a discount code and only places an order on explicit action', async 
   expect(apply).toHaveBeenCalledWith('SAVE', expect.any(Object));
   await fillCheckout();
   fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-  await waitFor(() => expect(api.checkout).toHaveBeenCalledWith({ idempotencyKey: '00000000-0000-4000-8000-000000000001', fulfillment: { postalCode: '12345', selections: [{ vendorId: 'v1', method: 'DELIVERY' }] }, expectedTotalCents: 1250, contact: { name: 'Shopper', email: 'shopper@example.test', phone: '+923001234567', address: 'Main Street, Lahore, 12345, Pakistan' } }));
+  await waitFor(() => expect(api.checkout).toHaveBeenCalledWith({ idempotencyKey: '00000000-0000-4000-8000-000000000001', fulfillment: { postalCode: '12345', selections: [{ vendorId: 'v1', method: 'DELIVERY' }] }, expectedTotalCents: 1250, contact: { name: 'Shopper', email: 'shopper@example.test', phone: '+923001234567', address: 'Main Street, Lahore, 12345, Pakistan' }, paymentMethod: 'CASH' }));
 });
 it('uses the guest order endpoint for a guest cart', async () => {
   const guestCart = { ...cart, userId: null };
@@ -86,7 +96,7 @@ it('uses the guest order endpoint for a guest cart', async () => {
   render(<QueryClientProvider client={new QueryClient()}><CartView initialCart={guestCart} /></QueryClientProvider>);
   await fillCheckout();
   fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-  await waitFor(() => expect(api.guestCheckout).toHaveBeenCalledWith(expect.objectContaining({ contact: expect.objectContaining({ email: 'shopper@example.test' }), expectedTotalCents: 1250 })));
+  await waitFor(() => expect(api.guestCheckout).toHaveBeenCalledWith(expect.objectContaining({ contact: expect.objectContaining({ email: 'shopper@example.test' }), expectedTotalCents: 1250, paymentMethod: 'CASH' })));
   expect(api.checkout).not.toHaveBeenCalled();
 });
 it('reuses the same idempotency key when retrying a failed order', async () => {
