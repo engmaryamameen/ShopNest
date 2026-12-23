@@ -11,6 +11,18 @@ export interface ActingAdmin {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async updateProfile(userId: string, fullName: string, phone?: string | null) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { fullName, ...(phone !== undefined ? { phone: phone?.trim() || null } : {}) },
+      select: { id: true, fullName: true, phone: true, avatarUrl: true, email: true, emailVerifiedAt: true },
+    });
+  }
+
+  async updateAvatar(userId: string, avatarUrl: string) {
+    return this.prisma.user.update({ where: { id: userId }, data: { avatarUrl }, select: { id: true, avatarUrl: true } });
+  }
+
   async list(page: number, limit: number, id?: string) {
     const skip = (page - 1) * limit;
     const [items, total] = await Promise.all([

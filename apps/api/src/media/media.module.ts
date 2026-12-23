@@ -9,5 +9,6 @@ import { MediaController } from './media.controller';
     LocalMediaStorageAdapter,
     { provide: MEDIA_STORAGE_PROVIDER, useExisting: LocalMediaStorageAdapter },
   ],
+  exports: [MEDIA_STORAGE_PROVIDER],
 })
 export class MediaModule {}

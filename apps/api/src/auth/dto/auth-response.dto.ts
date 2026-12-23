@@ -11,6 +11,12 @@ export class AuthUserDto {
   @ApiProperty({ nullable: true })
   fullName!: string | null;
 
+  @ApiProperty({ nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ nullable: true })
+  avatarUrl!: string | null;
+
   @ApiProperty({ enum: Role })
   role!: Role;
 
