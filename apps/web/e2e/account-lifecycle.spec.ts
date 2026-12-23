@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { TEST_TOKEN_TTL_MS } from '../playwright.config';
 import { waitForSignupCode, waitForToken } from './helpers/mail-capture';
 import {
-  acceptNextConfirm,
+  confirmViaUI,
   completeSignupViaUI,
   loginViaUI,
   openAccountMenu,
@@ -75,7 +75,7 @@ test.describe('Forgot / reset password', () => {
 
     // Old password no longer works; new password does.
     await loginViaUI(page, email, PASSWORD);
-    await expect(page.getByText('Invalid credentials')).toBeVisible();
+    await expect(page.getByText('Email or password is incorrect')).toBeVisible();
 
     await loginViaUI(page, email, NEW_PASSWORD);
     // The login opened by the reset page is intercepted as an account modal
@@ -129,8 +129,10 @@ test.describe('Sessions', () => {
     await expect(page.getByText('This device')).toBeVisible();
 
     const row = page.locator('div', { has: page.getByText('This device') }).first();
-    acceptNextConfirm(page);
+    const revoked = page.waitForResponse((res) => res.url().includes('/auth/sessions/') && res.request().method() === 'DELETE');
     await row.getByRole('button', { name: 'Revoke' }).click();
+    await confirmViaUI(page, 'Sign out device');
+    expect((await revoked).ok()).toBeTruthy();
 
     // Revoking the current session logs this device out too.
     await page.reload();
@@ -160,8 +162,10 @@ test.describe('Sessions', () => {
       .first();
     await expect(otherDeviceRow).toBeVisible();
 
-    acceptNextConfirm(pageA);
+    const revoked = pageA.waitForResponse((res) => res.url().includes('/auth/sessions/') && res.request().method() === 'DELETE');
     await otherDeviceRow.getByRole('button', { name: 'Revoke' }).click();
+    await confirmViaUI(pageA, 'Sign out device');
+    expect((await revoked).ok()).toBeTruthy();
 
     // Device B's session is now dead.
     await pageB.goto('/orders');
@@ -202,7 +206,6 @@ test.describe('Suspended account', () => {
     await adminPage.goto('/admin/users');
 
     const row = adminPage.locator('tr', { hasText: email });
-    acceptNextConfirm(adminPage);
     const [suspension] = await Promise.all([
       adminPage.waitForResponse(
         (res) =>
@@ -210,7 +213,7 @@ test.describe('Suspended account', () => {
           res.url().endsWith('/status') &&
           res.request().method() === 'PATCH',
       ),
-      row.getByRole('button', { name: 'Suspend' }).click(),
+      (async () => { await row.getByRole('button', { name: 'Suspend' }).click(); await confirmViaUI(adminPage, 'Suspend account'); })(),
     ]);
     expect(suspension.ok(), await suspension.text()).toBeTruthy();
     // Verify the saved status on a fresh document, independently of the
@@ -226,7 +229,6 @@ test.describe('Suspended account', () => {
     await retryContext.close();
 
     // Admin reactivates.
-    acceptNextConfirm(adminPage);
     const [reactivation] = await Promise.all([
       adminPage.waitForResponse(
         (res) =>
@@ -234,7 +236,7 @@ test.describe('Suspended account', () => {
           res.url().endsWith('/status') &&
           res.request().method() === 'PATCH',
       ),
-      row.getByRole('button', { name: 'Reactivate' }).click(),
+      (async () => { await row.getByRole('button', { name: 'Reactivate' }).click(); await confirmViaUI(adminPage, 'Reactivate account'); })(),
     ]);
     expect(reactivation.ok(), await reactivation.text()).toBeTruthy();
     await adminPage.reload();

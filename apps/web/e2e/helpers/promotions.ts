@@ -30,6 +30,7 @@ export async function createPromotionViaUI(
     page.getByRole('button', { name: 'Create promotion', exact: true }).click(),
   ]);
   expect(response.ok(), await response.text()).toBeTruthy();
+  await page.reload();
   const row = page.getByRole('row').filter({ hasText: code });
   await expect(row).toBeVisible();
   return row;
@@ -44,5 +45,6 @@ export async function deactivatePromotionViaUI(page: Page, code: string) {
     row.getByRole('button', { name: 'Deactivate', exact: true }).click(),
   ]);
   expect(response.ok(), await response.text()).toBeTruthy();
+  await page.reload();
   await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
 }

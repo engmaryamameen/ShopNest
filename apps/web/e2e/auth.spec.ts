@@ -41,7 +41,7 @@ test.describe('Authentication', () => {
 
   test('login with invalid credentials shows error', async ({ page }) => {
     await loginViaUI(page, 'nonexistent@example.com', 'wrongpassword123');
-    await expect(page.locator('text=Invalid credentials')).toBeVisible();
+    await expect(page.getByText('Email or password is incorrect')).toBeVisible();
   });
 
   test('returnTo redirect works after login', async ({ page }) => {
@@ -73,9 +73,15 @@ test.describe('Shop catalog', () => {
 
   test('product details load without auth', async ({ page }) => {
     await page.goto('/shop');
-    const firstProduct = page.locator('a[href^="/products/"]').first();
+    const firstProduct = page.getByTestId('product-card').first();
     await expect(firstProduct).toBeVisible();
-    await firstProduct.click();
+    const productName = await firstProduct.locator('h3').innerText();
+    await firstProduct.getByRole('button', { name: `View details for ${productName}` }).click();
+    await expect(page.getByRole('dialog', { name: /^Preview / })).toBeVisible();
+    const products = await page.request.get(`${process.env.API_URL ?? 'http://localhost:3001'}/products?limit=1`);
+    expect(products.ok()).toBeTruthy();
+    const slug = (await products.json()).data.items[0].slug as string;
+    await page.goto(`/products/${slug}`);
     await expect(page).toHaveURL(/\/products\//);
     expect(page.url()).not.toContain('/login');
   });
