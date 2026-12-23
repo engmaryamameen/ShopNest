@@ -28,6 +28,7 @@ import { PaymentModule } from './payment/payment.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { ReturnsModule } from './returns/returns.module';
 import { MediaModule } from './media/media.module';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
   imports: [
@@ -52,6 +53,10 @@ import { MediaModule } from './media/media.module';
               'req.body.password',
               'req.body.newPassword',
               'req.body.token',
+              'req.body.recommendationToken',
+              'req.body.searchTerms',
+              'req.body.viewedProductIds',
+              'req.body.clickedProductIds',
               'req.body.code',
               'req.body.passwordHash',
               'req.body.refreshToken',
@@ -100,6 +105,7 @@ import { MediaModule } from './media/media.module';
     PromotionsModule,
     ReturnsModule,
     MediaModule,
+    RecommendationsModule,
   ],
   providers: [
     // Guard execution order: 1 → 2 → 3 → 4 (then controller/route guards)

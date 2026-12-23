@@ -8,6 +8,7 @@ import { useUserStore } from '@/store/user.store';
 import { useCartFeedback, type CartFeedback } from '@/components/cart/cart-feedback-context';
 import { ApiError } from './api';
 import { cartItemMutationFilter, useCart, useUpsertCartItem, useRemoveCartItem } from './use-cart';
+import { recommendationTokenFor } from './recommendation-attribution';
 
 /** Offer-scoped stock, quantity and errors shared by cards, previews and product pages. */
 export function useCartOfferActions({
@@ -79,7 +80,7 @@ export function useCartOfferActions({
       ? feedback.begin({ offerId, operation: 'add', preview })
       : undefined;
     try {
-      await upsert.mutateAsync({ vendorOfferId: offerId, quantity, feedbackRequestId });
+      await upsert.mutateAsync({ vendorOfferId: offerId, quantity, feedbackRequestId, recommendationToken: quantity > cartQuantity ? recommendationTokenFor(returnTo) : undefined });
       if (feedbackRequestId !== undefined) feedback.confirm(feedbackRequestId);
     } catch (error) {
       if (feedbackRequestId !== undefined) feedback.dismiss(feedbackRequestId);

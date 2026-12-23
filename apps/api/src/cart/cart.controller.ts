@@ -53,6 +53,7 @@ export class CartController {
   @Put('items')
   @ApiOperation({ summary: 'Set cart item quantity' })
   async upsertItem(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() dto: UpsertCartItemDto) {
+    if (req.headers.dnt === '1' || req.headers['sec-gpc'] === '1') delete dto.recommendationToken;
     return this.cart.upsertItem(await this.owner(req, res), dto);
   }
 

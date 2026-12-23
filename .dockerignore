@@ -5,6 +5,8 @@
 **/dist
 **/.next
 **/coverage
+**/.cache
+work
 **/.env
 **/.env.*
 !**/.env.example

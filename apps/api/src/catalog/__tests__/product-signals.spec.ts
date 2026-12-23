@@ -12,6 +12,7 @@ describe('product activity signals', () => {
     expect(query).toHaveBeenCalledTimes(2);
     const salesSql = query.mock.calls[0][0].strings.join(' ');
     expect(salesSql).toContain("o.status <> 'CANCELLED'");
+    expect(salesSql).toContain("vord.status <> 'CANCELLED'");
     expect(salesSql).toContain("'PAID', 'PAY_ON_FULFILLMENT'");
     expect(salesSql).toContain("rr.status = 'REFUNDED'");
     expect(signals.get('00000000-0000-4000-a000-000000000001')).toMatchObject({

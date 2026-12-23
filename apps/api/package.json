@@ -8,6 +8,7 @@
     "start": "node dist/src/main",
     "db:seed": "node --experimental-strip-types prisma/seed.ts",
     "db:taxonomy": "node --env-file=.env --experimental-strip-types prisma/prepare-categories.ts",
+    "recommendations": "node --env-file=.env --experimental-strip-types scripts/recommendations.mts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "type-check": "tsc --noEmit",
     "test": "jest",

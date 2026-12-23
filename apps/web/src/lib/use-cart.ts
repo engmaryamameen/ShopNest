@@ -58,8 +58,8 @@ export function useUpsertCartItem() {
 
   return useMutation({
     mutationKey: CART_ITEMS_MUTATION_KEY,
-    mutationFn: ({ vendorOfferId, quantity }: { vendorOfferId: string; quantity: number; feedbackRequestId?: number; suppressFeedback?: boolean }) =>
-      api.upsertCartItem({ vendorOfferId, quantity }),
+    mutationFn: ({ vendorOfferId, quantity, recommendationToken }: { vendorOfferId: string; quantity: number; feedbackRequestId?: number; suppressFeedback?: boolean; recommendationToken?: string }) =>
+      api.upsertCartItem({ vendorOfferId, quantity, ...(recommendationToken ? { recommendationToken } : {}) }),
 
     onMutate: async ({ vendorOfferId, quantity }) => {
       await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY });

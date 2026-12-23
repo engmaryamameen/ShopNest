@@ -175,6 +175,8 @@ it('does not display wishlist hearts or fetch wishlist data on shopping cards', 
 it('preserves the wishlist removal action in the shared shopping card', async () => {
   setup(<WishlistGrid items={[product]} />);
   const heart = screen.getByRole('button', { name: 'Remove from wishlist' });
+  expect(heart).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByText('Remove from wishlist')).not.toBeInTheDocument();
   fireEvent.click(heart);
   await waitFor(() => expect(api.removeFromWishlist).toHaveBeenCalledWith(product.id));
   expect(api.addToWishlist).not.toHaveBeenCalled();

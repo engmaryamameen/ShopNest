@@ -1,5 +1,5 @@
-import { IsUUID, IsInt, IsPositive } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsUUID, IsInt, IsPositive, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpsertCartItemDto {
   @ApiProperty({ example: 'uuid-of-vendor-offer', description: "The specific seller's listing to add — not the canonical product id" })
@@ -10,4 +10,8 @@ export class UpsertCartItemDto {
   @IsInt()
   @IsPositive()
   quantity!: number;
+
+  @ApiPropertyOptional({ description: 'Signed recommendation attribution, used only after a successful quantity increase' })
+  @IsOptional() @IsString() @MaxLength(8192)
+  recommendationToken?: string;
 }

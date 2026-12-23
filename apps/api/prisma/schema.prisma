@@ -310,6 +310,8 @@ model Product {
   reviews         Review[]
   wishlistedBy    Wishlist[]
   contentAttributes ProductContentAttribute[]
+  recommendationInteractions RecommendationInteraction[] @relation("recommendedProduct")
+  recommendationSeeds RecommendationInteraction[] @relation("recommendationSeed")
 
   @@index([categoryId])
   @@index([brandId])
@@ -837,6 +839,7 @@ model Cart {
   appliedPromotion   Promotion? @relation(fields: [appliedPromotionId], references: [id], onDelete: SetNull)
 
   items CartItem[]
+  recommendationInteractions RecommendationInteraction[]
 }
 
 /// A cart line always references one concrete purchasable VendorOffer —
@@ -938,9 +941,39 @@ model OrderItem {
   vendorName     String
   review         Review?
   returnRequest  ReturnRequest?
+  recommendationInteraction RecommendationInteraction?
 
   @@index([orderId])
   @@index([vendorOrderId])
+}
+
+/// Short-lived, pseudonymous recommendation measurements. One row per shown
+/// product/request; no names, emails, IPs, addresses or browsing profiles.
+model RecommendationInteraction {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  productId String @db.Uuid
+  product Product @relation("recommendedProduct", fields: [productId], references: [id], onDelete: Cascade)
+  seedProductId String @db.Uuid
+  seedProduct Product @relation("recommendationSeed", fields: [seedProductId], references: [id], onDelete: Cascade)
+  placement String @db.VarChar(40)
+  rank Int
+  modelVersion String @db.VarChar(80)
+  reason String @db.VarChar(40)
+  servedAt DateTime
+  impressedAt DateTime?
+  clickedAt DateTime?
+  addedAt DateTime?
+  cartId String? @db.Uuid
+  cart Cart? @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  orderItemId String? @unique @db.Uuid
+  orderItem OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([requestId, productId])
+  @@index([createdAt])
+  @@index([cartId, addedAt])
+  @@index([modelVersion, servedAt])
 }
 
 /// @deprecated orderId as the primary reference — a status transition now

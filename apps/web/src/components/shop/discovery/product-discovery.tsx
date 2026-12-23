@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { recordShoppingActivity } from '@/lib/shopping-activity';
 import type { CategoryResponse, DiscoveryProductsResponse } from '@/lib/api-types';
 import { ProductGridLayout, ProductGridSkeleton, ProductCardSkeleton } from '@/components/product/product-grid-layout';
 import { StorefrontProductCard } from '@/components/product/storefront-product-card';
@@ -44,6 +45,11 @@ export function ProductDiscovery({ categories, brands, vendors, maxPriceCents, i
   const params = useMemo(() => discoveryParams(query), [query]);
   const initialKey = JSON.stringify(discoveryParams(initialQuery));
   const currentKey = JSON.stringify(params);
+  useEffect(() => {
+    if (!query.q?.trim()) return;
+    const timer = setTimeout(() => recordShoppingActivity('searches', query.q!), 800);
+    return () => clearTimeout(timer);
+  }, [query.q]);
   const [sidebar, setSidebar] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);

@@ -56,6 +56,7 @@ export function ProductPurchaseOptions({ product, id = 'purchase-options' }: { p
               stockQuantity={best?.stockQuantity ?? 0}
               imageUrl={current.imageUrl}
               vendorName={best?.vendor.name}
+              productPath={`/products/${current.slug}`}
               purchaseLayout
             />
           )}

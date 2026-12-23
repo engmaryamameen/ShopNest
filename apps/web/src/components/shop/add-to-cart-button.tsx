@@ -12,11 +12,12 @@ interface AddToCartButtonProps {
   imageUrl?: string | null;
   vendorName?: string | null;
   purchaseLayout?: boolean;
+  productPath?: string;
 }
 
-export function AddToCartButton({ name, offerId, stockQuantity, imageUrl, vendorName, purchaseLayout = false }: AddToCartButtonProps) {
+export function AddToCartButton({ name, offerId, stockQuantity, imageUrl, vendorName, purchaseLayout = false, productPath }: AddToCartButtonProps) {
   const pathname = usePathname();
-  const cart = useCartOfferActions({ offerId, stockQuantity, returnTo: pathname, preview: { name, imageUrl, vendorName } });
+  const cart = useCartOfferActions({ offerId, stockQuantity, returnTo: productPath ?? pathname, preview: { name, imageUrl, vendorName } });
   const [quantity, setQuantity] = useState(1);
   if (purchaseLayout && !cart.cartQuantity) {
     const maximum = Math.max(1, Math.min(stockQuantity, cart.maxQuantity || stockQuantity));

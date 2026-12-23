@@ -42,6 +42,14 @@ test('lets an eligible signed-in buyer add the real offer', async () => {
   expect(addToCart).toHaveBeenCalledTimes(1);
 });
 
+test('offers purchase options while the cart is being checked', async () => {
+  jest.mocked(api.reviewEligibility).mockResolvedValue({ status: 'not_purchased', eligible: false, orderItemId: null });
+  jest.mocked(useCartOfferActions).mockReturnValue({ cartLoading: true, cartPending: false, cartQuantity: 0, maxQuantity: 5, addToCart, setCartQuantity: jest.fn(), removeFromCart: jest.fn() });
+  await renderSection();
+  expect(screen.getByRole('link', { name: 'View purchase options' })).toHaveAttribute('href', '#purchase-options');
+  expect(screen.queryByText(/Checking your cart|Loading…/)).not.toBeInTheDocument();
+});
+
 test('asks for variant selection before adding a product with options', async () => {
   jest.mocked(api.reviewEligibility).mockResolvedValue({ status: 'not_purchased', eligible: false, orderItemId: null });
   render(await ReviewsSection({ slug: 'item', product: { ...product, variants: [{ id: 'v1', sku: null, label: 'Blue' }] }, average: 0 }));

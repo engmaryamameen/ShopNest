@@ -5,6 +5,7 @@ import {
   ConflictException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma, OrderStatus, Role } from '@prisma/client';
 import { createHash, randomUUID } from 'crypto';
@@ -17,6 +18,7 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { assertValidTransition } from './order-state-machine';
 import { PriceInput } from '../pricing/price-calculator';
 import { reserveFulfillment } from './checkout-fulfillment';
+import { RecommendationEventsService } from '../recommendations/recommendation-events.service';
 
 interface LockedOffer extends Omit<PriceInput, 'quantity'> {
   id: string;
@@ -34,6 +36,19 @@ const ORDER_INCLUDE = {
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
   vendorOrders: { include: { vendor: { select: { id: true, name: true, slug: true } } } },
 } satisfies Prisma.OrderInclude;
+
+const CUSTOMER_ORDER_INCLUDE = {
+  ...ORDER_INCLUDE,
+  vendorOrders: { include: { vendor: { select: { id: true, name: true, slug: true, status: true } } } },
+  items: { include: {
+    returnRequest: { select: { id: true, status: true } },
+    vendorOffer: { select: { product: { select: { media: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } } } } } },
+  } },
+} satisfies Prisma.OrderInclude;
+
+function customerOrderImages<T extends { items: { vendorOffer: { product: { media: { url: string }[] } } | null }[]; vendorOrders: { vendor: { status: string } }[] }>(order: T) {
+  return { ...order, items: order.items.map(({ vendorOffer, ...item }) => ({ ...item, imageUrl: vendorOffer?.product.media[0]?.url ?? null })), vendorOrders: order.vendorOrders.map(({ vendor, ...group }) => { const { status, ...details } = vendor; return { ...group, vendor: { ...details, verified: status === 'APPROVED' } }; }) };
+}
 
 /** Simple ordinal for the linear part of the state machine — CANCELLED is
  * handled separately since it isn't "behind" DELIVERED, it's terminal. */
@@ -72,9 +87,10 @@ export class OrdersService {
     private readonly cartService: CartService,
     private readonly promotions: PromotionsService,
     @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
+    @Optional() private readonly recommendationEvents?: RecommendationEventsService,
   ) {}
 
-  async checkout(owner: CartOwner, dto: CheckoutDto, guestDetails?: { email: string; snapshot: Prisma.InputJsonValue }) {
+  async checkout(owner: CartOwner, dto: CheckoutDto, guestDetails?: { email: string; snapshot: Prisma.InputJsonValue }, trackRecommendations = true) {
     const userId = typeof owner === 'string' ? owner : null;
     if (!userId && !guestDetails) throw new BadRequestException('Guest checkout details are required');
     if (dto.fulfillment && (!dto.contact || (dto.fulfillment.selections.some(s => s.method === 'DELIVERY') && !dto.contact.address?.trim())))
@@ -86,10 +102,13 @@ export class OrdersService {
       where,
       include: ORDER_INCLUDE,
     });
-    if (existingOrder) return existingOrder;
+    if (existingOrder) {
+      if (trackRecommendations) await this.recommendationEvents?.attributeOrder(owner, existingOrder.id);
+      return existingOrder;
+    }
 
     try {
-      return await this.prisma.$transaction(
+      const result = await this.prisma.$transaction(
         async (tx) => {
           const cart = await this.cartService.lockCart(tx, owner);
 
@@ -341,6 +360,8 @@ export class OrdersService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
+      if (trackRecommendations) await this.recommendationEvents?.attributeOrder(owner, result.id);
+      return result;
     } catch (err) {
       const prismaErr = err as Prisma.PrismaClientKnownRequestError | undefined;
       if (prismaErr?.code === 'P2034') {
@@ -360,11 +381,24 @@ export class OrdersService {
         data: { userId },
       });
     }
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: { userId },
-      include: ORDER_INCLUDE,
+      include: {
+        ...ORDER_INCLUDE,
+        items: { include: {
+          returnRequest: { select: { id: true, status: true } },
+          vendorOffer: { select: { product: { select: { media: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } } } } },
+        } },
+      },
       orderBy: { createdAt: 'desc' },
     });
+    return orders.map(order => ({
+      ...order,
+      items: order.items.map(({ vendorOffer, ...item }) => ({
+        ...item,
+        imageUrl: vendorOffer?.product.media[0]?.url ?? null,
+      })),
+    }));
   }
 
   /** A guest order can only be fetched with the high-entropy browser token.
@@ -373,20 +407,20 @@ export class OrdersService {
     if (!tokenHash) throw new NotFoundException('Order not found');
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, guestTokenHash: tokenHash },
-      include: ORDER_INCLUDE,
+      include: CUSTOMER_ORDER_INCLUDE,
     });
     if (!order) throw new NotFoundException('Order not found');
     const { guestTokenHash: _guestTokenHash, idempotencyKey: _idempotencyKey, ...safeOrder } = order;
-    return safeOrder;
+    return customerOrderImages(safeOrder);
   }
 
   async getMyOrder(userId: string, orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: ORDER_INCLUDE,
+      include: CUSTOMER_ORDER_INCLUDE,
     });
     if (!order || order.userId !== userId) throw new NotFoundException('Order not found');
-    return order;
+    return customerOrderImages(order);
   }
 
   async cancelMyOrder(userId: string, orderId: string) {

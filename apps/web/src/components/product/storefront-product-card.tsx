@@ -11,6 +11,7 @@ import { useProductCardActions } from './use-product-card-actions';
 import { useCart } from '@/lib/use-cart';
 import { useCartFeedback } from '@/components/cart/cart-feedback-context';
 import type { ProductCardData } from './product.types';
+import { ProductHeartIcon } from '@/components/ui/icons/product-icons';
 
 export function StorefrontProductCard({
   product,
@@ -41,18 +42,10 @@ export function StorefrontProductCard({
         onOpen={() => setPreviewOpen(true)}
         priceId={priceId}
         compactActions={cart.cartQuantity > 0}
+        mediaEnd={initiallySaved ? <button type="button" onClick={cart.toggleWishlist} disabled={cart.wishlistPending} aria-label={cart.saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={cart.saved} className="grid size-11 place-items-center rounded-full bg-white text-[var(--shopnest-action)] shadow-sm transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--shopnest-action)] disabled:opacity-50"><ProductHeartIcon filled={cart.saved} /></button> : undefined}
         beforeActions={beforeActions || otherQuantity > 0 ? <>{beforeActions}{otherQuantity > 0 && <button type="button" onClick={openCart} className="block text-xs font-semibold text-[var(--shopnest-action)] hover:underline">{otherQuantity} {cart.cartQuantity ? 'other ' : ''}in cart · View cart</button>}</> : undefined}
         availability={
-          initiallySaved ? (
-            <button
-              type="button"
-              onClick={cart.toggleWishlist}
-              disabled={cart.wishlistPending}
-              className="text-[var(--shopnest-action)] hover:underline focus-visible:outline-none"
-            >
-              Remove from wishlist
-            </button>
-          ) : unavailable ? (
+          unavailable ? (
             'Unavailable'
           ) : undefined
         }

@@ -18,7 +18,7 @@ export class GuestOrdersController {
     if ((req as Request & { user?: unknown }).user) throw new BadRequestException('Use account checkout while signed in');
     if (!dto.contact || !dto.fulfillment || dto.expectedTotalCents == null)
       throw new BadRequestException('Contact, fulfillment and reviewed total are required');
-    const order = await this.orders.checkout({ guestTokenHash: hash }, dto, { email: dto.contact.email, snapshot: JSON.parse(JSON.stringify(dto.contact)) });
+    const order = await this.orders.checkout({ guestTokenHash: hash }, dto, { email: dto.contact.email, snapshot: JSON.parse(JSON.stringify(dto.contact)) }, req.headers.dnt !== '1' && req.headers['sec-gpc'] !== '1');
     return this.orders.getGuestOrder(order.id, hash);
   }
 
