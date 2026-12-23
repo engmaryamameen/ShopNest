@@ -90,8 +90,8 @@ export async function loginViaUI(page: Page, email: string, password: string): P
   if (response.ok()) await page.waitForURL((url) => url.pathname !== '/login');
 }
 
-export function acceptNextConfirm(page: Page): void {
-  page.once('dialog', (dialog) => dialog.accept());
+export async function confirmViaUI(page: Page, label: string): Promise<void> {
+  await page.getByRole('dialog').getByRole('button', { name: label, exact: true }).click();
 }
 
 export async function openAccountMenu(page: Page): Promise<void> {

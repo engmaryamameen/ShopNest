@@ -22,37 +22,39 @@ function uniqueEmail(prefix: string): string {
 
 async function loginApi(ctx: APIRequestContext, email: string, password: string) {
   const res = await ctx.post('/auth/login', {
-    headers: { Origin: 'http://localhost:3000' },
+    headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
     data: { email, password },
   });
   expect(res.ok()).toBeTruthy();
 }
 
 test.describe('Customer experience', () => {
-  test('shop filters (sort, brand) are reflected in the URL and re-fetch results', async ({
+  test('shop sorting is reflected in the URL and re-fetches results', async ({
     page,
   }) => {
     await page.goto('/shop');
-    await page.locator('#shop-sort').selectOption('priceCents-asc');
-    await expect(page).toHaveURL(/sortBy=priceCents&sortOrder=asc/);
+    await page.locator('#discovery-sort').click();
+    await page.getByRole('option', { name: 'Price: low to high' }).click();
+    await expect(page).toHaveURL(/sort=price-asc/);
   });
 
-  test('wishlist: add from the shop grid, view it, remove it', async ({ page }) => {
+  test('wishlist: add from a product, view it, remove it', async ({ page }) => {
     const email = uniqueEmail('wishlist-e2e');
     await registerViaUI(page, email, PASSWORD);
 
-    await page.goto('/shop');
-    const firstCard = page.locator('[data-testid="product-card"]').first();
-    const productName = await firstCard.locator('h3').innerText();
-    await firstCard.getByRole('button', { name: /add .* to wishlist/i }).click();
-    await expect(firstCard.getByRole('button', { name: /saved to wishlist/i })).toBeVisible({
+    const productsRes = await page.request.get(`${API_URL}/products?limit=1`);
+    expect(productsRes.ok()).toBeTruthy();
+    const product = (await productsRes.json()).data.items[0];
+    await page.goto(`/products/${product.slug}`);
+    await page.getByRole('button', { name: 'Save to wishlist' }).click();
+    await expect(page.getByRole('button', { name: 'Remove from wishlist' })).toBeVisible({
       timeout: 10_000,
     });
 
     await page.goto('/account/wishlist');
-    await expect(page.getByText(productName.trim())).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(product.name.trim())).toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole('button', { name: 'Remove' }).first().click();
+    await page.getByRole('button', { name: 'Remove from wishlist' }).first().click();
     await expect(page.getByText(/wishlist is empty/i)).toBeVisible({ timeout: 10_000 });
   });
 
@@ -114,13 +116,25 @@ test.describe('Customer experience', () => {
     const product = (await productsRes.json()).data.items[0];
 
     const cartRes = await buyer.put('/cart/items', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: { vendorOfferId: product.offerId, quantity: 1 },
     });
     expect(cartRes.ok(), await cartRes.text()).toBeTruthy();
+    const currentCartRes = await buyer.get('/cart');
+    expect(currentCartRes.ok(), await currentCartRes.text()).toBeTruthy();
+    const cart = (await currentCartRes.json()).data;
+    const deliveryRes = await buyer.get('/cart/fulfillment?postalCode=12345');
+    expect(deliveryRes.ok(), await deliveryRes.text()).toBeTruthy();
+    const delivery = (await deliveryRes.json()).data;
     const checkoutRes = await buyer.post('/orders/checkout', {
-      headers: { Origin: 'http://localhost:3000' },
-      data: { idempotencyKey: crypto.randomUUID() },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
+      data: {
+        idempotencyKey: crypto.randomUUID(),
+        paymentMethod: 'CASH',
+        contact: { name: 'Review buyer', email: buyerEmail, phone: '+14155552671', address: '1 Test Street' },
+        fulfillment: { postalCode: '12345', selections: delivery.map((group: { vendorId: string }) => ({ vendorId: group.vendorId, method: 'DELIVERY' })) },
+        expectedTotalCents: cart.pricing.totalCents + delivery.reduce((total: number, group: { delivery: { feeCents: number } }) => total + group.delivery.feeCents, 0),
+      },
     });
     expect(checkoutRes.ok(), await checkoutRes.text()).toBeTruthy();
     const order = (await checkoutRes.json()).data;
@@ -129,7 +143,7 @@ test.describe('Customer experience', () => {
     await loginApi(admin, ADMIN_EMAIL, ADMIN_PASSWORD);
     for (const status of ['CONFIRMED', 'SHIPPED', 'DELIVERED']) {
       const res = await admin.patch(`/admin/orders/${order.id}/status`, {
-        headers: { Origin: 'http://localhost:3000' },
+        headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
         data: { status },
       });
       expect(res.ok()).toBeTruthy();
@@ -143,6 +157,7 @@ test.describe('Customer experience', () => {
     await page.context().addCookies(cookies);
 
     await page.goto(`/products/${product.slug}`);
+    await page.getByRole('button', { name: 'Write a Review' }).click();
     await expect(page.getByRole('heading', { name: 'Write a review' })).toBeVisible({
       timeout: 10_000,
     });
@@ -167,6 +182,6 @@ test.describe('Customer experience', () => {
     // Every review submitted through this flow is 5 stars — the average
     // stays 5.0 regardless of how many prior runs contributed reviews to
     // this same seeded product; only the count grows.
-    await expect(page.getByText(/5\.0 \(\d+ reviews?\)/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Ratings & reviews' })).toContainText(/5\.0\s*Based on\s*\d+ reviews?/);
   });
 });

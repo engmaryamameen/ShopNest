@@ -43,6 +43,6 @@ test.describe('Mobile — account journey', () => {
 
   test('login error state is legible on a phone viewport', async ({ page }) => {
     await loginViaUI(page, 'nobody@shopnest.test', 'wrongpassword123');
-    await expect(page.getByText('Invalid credentials')).toBeVisible();
+    await expect(page.getByText('Email or password is incorrect')).toBeVisible();
   });
 });

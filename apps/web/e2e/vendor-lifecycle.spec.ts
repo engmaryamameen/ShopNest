@@ -60,6 +60,7 @@ test.describe('Vendor lifecycle', () => {
       vendorRow.getByRole('button', { name: /approve/i }).click(),
     ]);
     expect(approval.ok(), await approval.text()).toBeTruthy();
+    await adminPage.reload();
     await expect(
       adminPage.getByRole('row', { name: new RegExp(vendorName) }).getByText('APPROVED'),
     ).toBeVisible({

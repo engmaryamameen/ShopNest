@@ -29,7 +29,7 @@ test.describe('Promotions and returns', () => {
     // own concern, covered in the promotions-management test below.
     const admin = await apiRequestModule.newContext({ baseURL: API_URL });
     const loginRes = await admin.post('/auth/login', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
     });
     expect(
@@ -39,7 +39,7 @@ test.describe('Promotions and returns', () => {
 
     const code = uniqueCode('E2ECART');
     const promoRes = await admin.post('/admin/promotions', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: {
         code,
         type: 'PERCENT',
@@ -56,13 +56,14 @@ test.describe('Promotions and returns', () => {
 
     const productsRes = await page.request.get(`${API_URL}/products?q=Headphones`);
     const product = (await productsRes.json()).data.items[0];
+    const add = await page.request.put(`${API_URL}/cart/items`, {
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
+      data: { vendorOfferId: product.offerId, quantity: 1 },
+    });
+    expect(add.ok(), await add.text()).toBeTruthy();
 
-    await page.goto(`/products/${product.slug}`);
-    await page.getByRole('button', { name: 'Add to Cart', exact: true }).click();
-    await expect(page.getByText('Added to cart!')).toBeVisible({ timeout: 10_000 });
-
-    await page.goto('/cart');
-    await page.getByPlaceholder('Promo code').fill(code);
+    await page.goto('/checkout');
+    await page.getByPlaceholder('Enter discount code').fill(code);
     await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes('/cart/promotion') && res.request().method() === 'POST',
@@ -79,10 +80,10 @@ test.describe('Promotions and returns', () => {
       ),
       page.getByRole('button', { name: 'Remove', exact: true }).click(),
     ]);
-    await expect(page.getByPlaceholder('Promo code')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByPlaceholder('Enter discount code')).toBeVisible({ timeout: 10_000 });
   });
 
-  test('a delivered order can be returned by the customer and approved by an admin, entirely through the UI', async ({
+  test('a delivered order can be returned by the customer and approved by an admin through the UI', async ({
     page,
     browser,
   }) => {
@@ -91,24 +92,35 @@ test.describe('Promotions and returns', () => {
 
     const productsRes = await page.request.get(`${API_URL}/products?q=Headphones`);
     const product = (await productsRes.json()).data.items[0];
-
-    await page.goto(`/products/${product.slug}`);
-    await page.getByRole('button', { name: 'Add to Cart', exact: true }).click();
-    await expect(page.getByText('Added to cart!')).toBeVisible({ timeout: 10_000 });
-
-    await page.goto('/cart');
-    await Promise.all([
-      page.waitForResponse((res) => res.url().includes('/orders/checkout')),
-      page.getByRole('button', { name: 'Place Order' }).click(),
-    ]);
-    await expect(page).toHaveURL(/\/orders\//, { timeout: 10_000 });
-    const orderId = page.url().split('/orders/')[1];
+    const add = await page.request.put(`${API_URL}/cart/items`, {
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
+      data: { vendorOfferId: product.offerId, quantity: 1 },
+    });
+    expect(add.ok(), await add.text()).toBeTruthy();
+    const cartRes = await page.request.get(`${API_URL}/cart`);
+    expect(cartRes.ok(), await cartRes.text()).toBeTruthy();
+    const cart = (await cartRes.json()).data;
+    const deliveryRes = await page.request.get(`${API_URL}/cart/fulfillment?postalCode=12345`);
+    expect(deliveryRes.ok(), await deliveryRes.text()).toBeTruthy();
+    const delivery = (await deliveryRes.json()).data;
+    const checkoutRes = await page.request.post(`${API_URL}/orders/checkout`, {
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
+      data: {
+        idempotencyKey: crypto.randomUUID(), paymentMethod: 'CASH',
+        contact: { name: 'Return buyer', email: buyerEmail, phone: '+14155552671', address: '1 Test Street' },
+        fulfillment: { postalCode: '12345', selections: delivery.map((group: { vendorId: string }) => ({ vendorId: group.vendorId, method: 'DELIVERY' })) },
+        expectedTotalCents: cart.pricing.totalCents + delivery.reduce((total: number, group: { delivery: { feeCents: number } }) => total + group.delivery.feeCents, 0),
+      },
+    });
+    expect(checkoutRes.ok(), await checkoutRes.text()).toBeTruthy();
+    const orderId = (await checkoutRes.json()).data.id as string;
+    await page.goto(`/orders/${orderId}`);
 
     // Advance to DELIVERED — order-status transitions are an admin
     // action, not something this test is exercising.
     const admin = await apiRequestModule.newContext({ baseURL: API_URL });
     const loginRes = await admin.post('/auth/login', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
     });
     expect(
@@ -117,7 +129,7 @@ test.describe('Promotions and returns', () => {
     ).toBeTruthy();
     for (const status of ['CONFIRMED', 'SHIPPED', 'DELIVERED']) {
       const res = await admin.patch(`/admin/orders/${orderId}/status`, {
-        headers: { Origin: 'http://localhost:3000' },
+        headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
         data: { status },
       });
       expect(res.ok()).toBeTruthy();
@@ -167,7 +179,7 @@ test.describe('Promotions and returns', () => {
     const setupCtx = await apiRequestModule.newContext({ baseURL: API_URL });
     await registerViaAPI(setupCtx, vendorEmail, PASSWORD);
     const applyRes = await setupCtx.post('/vendor/apply', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: { name: `Promo Vendor ${Date.now()}`, contactEmail: vendorEmail },
     });
     expect(applyRes.ok(), await applyRes.text()).toBeTruthy();
@@ -177,12 +189,12 @@ test.describe('Promotions and returns', () => {
 
     const admin = await apiRequestModule.newContext({ baseURL: API_URL });
     const loginRes = await admin.post('/auth/login', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
       data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
     });
     expect(loginRes.ok(), await loginRes.text()).toBeTruthy();
     const approval = await admin.patch(`/admin/vendors/${vendorId}/approve`, {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: process.env.WEB_URL ?? 'http://localhost:3000' },
     });
     expect(approval.ok(), await approval.text()).toBeTruthy();
 
