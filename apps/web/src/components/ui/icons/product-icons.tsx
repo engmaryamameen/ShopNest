@@ -84,7 +84,7 @@ export function ProductMoreIcon() {
   );
 }
 
-export function ProductVerifiedIcon({ className = 'size-4' }: { className?: string }) {
+export function VerifiedBadgeIcon({ className = 'size-4' }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -108,7 +108,8 @@ export function ProductVerifiedIcon({ className = 'size-4' }: { className?: stri
   );
 }
 
-export const VerifiedBadgeIcon = ProductVerifiedIcon;
+// Product and account verification share the same ShopNest check badge.
+export const ProductVerifiedIcon = VerifiedBadgeIcon;
 
 export function ProductEyeIcon() {
   return (

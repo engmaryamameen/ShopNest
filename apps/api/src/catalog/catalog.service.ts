@@ -425,9 +425,11 @@ export class CatalogService {
         SELECT p.id, SUM(oi.quantity)::integer AS units
         FROM "OrderItem" oi
         JOIN "Order" o ON o.id = oi."orderId"
+        JOIN "VendorOrder" vord ON vord.id = oi."vendorOrderId"
         JOIN "VendorOffer" historical_offer ON historical_offer.id = oi."vendorOfferId"
         JOIN "Product" p ON p.id = historical_offer."productId"
         WHERE o.status <> 'CANCELLED'
+          AND vord.status <> 'CANCELLED'
           AND o."checkoutDetails"->>'paymentStatus' IN ('PAID', 'PAY_ON_FULFILLMENT')
           AND p."publishStatus" = 'PUBLISHED'
           AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" rr WHERE rr."orderItemId" = oi.id AND rr.status = 'REFUNDED')
@@ -863,25 +865,26 @@ export class CatalogService {
     return { ...detail, signals: signals.get(product.id) };
   }
 
-  async getProductRecommendations(slug: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { slug },
-      select: { id: true, categoryId: true, publishStatus: true, offers: { where: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } }, orderBy: { priceCents: 'asc' }, take: 1, select: { vendorId: true } } },
-    });
-    if (!product || product.publishStatus !== 'PUBLISHED') throw new NotFoundException('Product not found');
-    const vendorId = product.offers[0]?.vendorId;
-    const available: Prisma.ProductWhereInput = {
-      id: { not: product.id }, publishStatus: 'PUBLISHED',
-      offers: { some: { status: OfferStatus.ACTIVE, vendor: { status: 'APPROVED' } } },
+  /** Rankers supply canonical IDs only. This layer owns current commercial
+   * eligibility and the same tax/discount calculation used elsewhere. */
+  async getEligibleRecommendationCards(ids: string[], activeCategoryIds: string[], postalCode?: string, vendorId?: string) {
+    if (!ids.length || !activeCategoryIds.length) return [];
+    const offerWhere: Prisma.VendorOfferWhereInput = {
+      status: OfferStatus.ACTIVE, stockQuantity: { gt: 0 }, ...(vendorId ? { vendorId } : {}),
+      vendor: { status: 'APPROVED', ...(postalCode ? { deliveryAreas: { some: { active: true, postalCode: postalCode.trim() } } } : {}) },
     };
-    const include = { category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE };
-    const relatedRows = await this.prisma.product.findMany({ where: { ...available, categoryId: product.categoryId }, orderBy: { createdAt: 'desc' }, take: 6, include });
-    const vendorRows = vendorId ? await this.prisma.product.findMany({ where: { ...available, id: { notIn: [product.id, ...relatedRows.map(row => row.id)] }, offers: { some: { vendorId, status: OfferStatus.ACTIVE } } }, orderBy: { createdAt: 'desc' }, take: 12, include }) : [];
-    const [related, sameVendor] = await Promise.all([
-      this.withOfferSales((await this.priceProducts(relatedRows)).map(row => this.toProductCard(row))),
-      this.withOfferSales((await this.priceProducts(vendorRows)).map(row => this.toProductCard(row))),
-    ]);
-    return { related, sameVendor: sameVendor.filter(card => card.vendorId === vendorId).slice(0, 6) };
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids.slice(0, 240) }, categoryId: { in: activeCategoryIds }, publishStatus: 'PUBLISHED', offers: { some: offerWhere } },
+      include: {
+        category: { select: CATEGORY_SELECT }, brand: { select: BRAND_SELECT }, ...BUY_BOX_OFFER_INCLUDE,
+        offers: { where: offerWhere, orderBy: [{ priceCents: 'asc' }, { id: 'asc' }], include: { taxClass: true, vendor: { select: CARD_VENDOR_SELECT } } },
+      },
+    });
+    return (await this.priceProducts(rows)).map(row => ({ ...this.toProductCard(row), soldCount: undefined as number | undefined, cartCount: undefined as number | undefined }));
+  }
+
+  async addRecommendationSignals<T extends { id: string; createdAt: Date | string; offerId: string | null }>(cards: T[]) {
+    return this.withOfferSales(cards);
   }
 
   async getProductById(id: string) {

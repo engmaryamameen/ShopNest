@@ -1,4 +1,7 @@
 'use client';
+import { useEffect } from 'react';
+import { recordShoppingActivity } from '@/lib/shopping-activity';
+import { useUserStore } from '@/store/user.store';
 
 import type { ProductDetailResponse } from '@/lib/api-types';
 import { StarRating } from './star-rating';
@@ -6,6 +9,8 @@ import { ProductWishlistHeart } from './product-wishlist-heart';
 import { ProductPurchaseOptions } from './product-purchase-options';
 
 export function ProductHeroDetails({ product, titleLevel = 1 }: { product: ProductDetailResponse; titleLevel?: 1 | 2 }) {
+  const userId = useUserStore(state => state.user?.id);
+  useEffect(() => { recordShoppingActivity('views', product.id); }, [product.id, userId]);
   const titleClass = 'mt-3 font-[family-name:var(--font-jakarta)] text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-950 sm:text-[32px]';
   return <>
     <div className="flex items-center justify-between gap-4">

@@ -16,6 +16,6 @@ describe('account checkout requirements', () => {
   });
   it('accepts a reviewed zero total and forwards all details to the order service', () => {
     controller.checkout(user, complete);
-    expect(checkout).toHaveBeenCalledWith('account', complete);
+    expect(checkout).toHaveBeenCalledWith('account', complete, undefined, true);
   });
 });

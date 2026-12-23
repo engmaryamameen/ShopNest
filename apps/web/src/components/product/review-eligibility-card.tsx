@@ -64,10 +64,14 @@ export function ReviewEligibilityCard({ product, eligibility, unavailable = fals
     headline = 'How was your purchase?';
     subtext = 'Your order has arrived! Share your honest experience to help other shoppers.';
     control = <button type="button" className={button} aria-expanded={formOpen} aria-controls="review-purchase-form" onClick={() => setFormOpen(open => !open)}>Write a Review</button>;
-  } else if (cart.isError || action.cartLoading) {
-    headline = 'Checking your cart';
-    subtext = cart.isError ? 'Your cart is unavailable. Please try again.' : 'Please wait while we check your cart.';
-    control = cart.isError ? <button className={button} type="button" onClick={() => void cart.refetch()}>Try again</button> : <button className={button} type="button" disabled>Loading…</button>;
+  } else if (cart.isError) {
+    headline = 'Your cart is unavailable';
+    subtext = 'Please try again to check your cart.';
+    control = <button className={button} type="button" onClick={() => void cart.refetch()}>Try again</button>;
+  } else if (action.cartLoading) {
+    headline = 'Verified buyer reviews only';
+    subtext = 'Purchase this product to share your rating and review once it arrives.';
+    control = <a className={button} href={`#${purchaseOptionsId}`}>View purchase options</a>;
   } else if (inCart) {
     headline = 'This item is in your cart';
     subtext = 'Complete your checkout to unlock reviews after your order is delivered.';

@@ -159,10 +159,10 @@ describe('OrdersService', () => {
 
   describe('guest order access', () => {
     it('looks up the order using both its id and the guest token digest, without returning the digest', async () => {
-      prisma.order.findFirst.mockResolvedValue({ id: ORDER_ID, guestTokenHash: 'digest', idempotencyKey: IDEMPOTENCY_KEY, checkoutEmail: 'guest@example.test' });
+      prisma.order.findFirst.mockResolvedValue({ id: ORDER_ID, guestTokenHash: 'digest', idempotencyKey: IDEMPOTENCY_KEY, checkoutEmail: 'guest@example.test', items: [{ id: 'line', vendorOffer: { product: { media: [{ url: '/product.jpg' }] } } }], vendorOrders: [{ vendor: { name: 'Seller', status: 'APPROVED' } }] });
       const result = await service.getGuestOrder(ORDER_ID, 'digest');
       expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: ORDER_ID, guestTokenHash: 'digest' } }));
-      expect(result).toEqual({ id: ORDER_ID, checkoutEmail: 'guest@example.test' });
+      expect(result).toEqual({ id: ORDER_ID, checkoutEmail: 'guest@example.test', items: [{ id: 'line', imageUrl: '/product.jpg' }], vendorOrders: [{ vendor: { name: 'Seller', verified: true } }] });
     });
 
     it('does not query for a missing token and returns the same not-found response for a mismatch', async () => {
@@ -661,6 +661,15 @@ describe('OrdersService', () => {
         where: { userId: null, guestTokenHash: { not: null }, checkoutEmail: { equals: 'Shopper@example.test', mode: 'insensitive' } },
         data: { userId: USER_ID },
       });
+    });
+    it('includes only the current product image alongside order item snapshots', async () => {
+      prisma.user.findUnique.mockResolvedValue({ email: 'buyer@example.test', emailVerifiedAt: null });
+      prisma.order.findMany.mockResolvedValue([{ id: ORDER_ID, items: [{ id: 'line-a', productName: 'Original name', vendorOffer: { product: { media: [{ url: 'https://example.test/item.png' }] } } }, { id: 'line-b', productName: 'Older item', vendorOffer: null }] }]);
+      const result = await service.listMyOrders(USER_ID);
+      expect(result[0].items).toEqual([
+        { id: 'line-a', productName: 'Original name', imageUrl: 'https://example.test/item.png' },
+        { id: 'line-b', productName: 'Older item', imageUrl: null },
+      ]);
     });
     it('never claims an order for an unverified email', async () => {
       prisma.user.findUnique.mockResolvedValue({ email: 'Shopper@example.test', emailVerifiedAt: null });

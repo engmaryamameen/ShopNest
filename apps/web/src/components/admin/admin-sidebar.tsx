@@ -26,6 +26,7 @@ function buildSections(isSuperAdmin: boolean, demoEnabled: boolean): NavSection[
         { label: 'Categories', href: '/admin/categories', icon: 'categories' },
         { label: 'Reviews', href: '/admin/reviews', icon: 'reviews' },
         { label: 'Imports', href: '/admin/imports', icon: 'imports' },
+        { label: 'Recommendations', href: '/admin/recommendations', icon: 'trendingUp' },
         ...(demoEnabled ? [{ label: 'Demo data', href: '/admin/demo-data', icon: 'products' as AdminIconName }] : []),
       ],
     },

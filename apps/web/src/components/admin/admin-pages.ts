@@ -3,6 +3,7 @@ export const ADMIN_PAGES = [
   { href: '/admin/categories', title: 'Categories' },
   { href: '/admin/reviews', title: 'Reviews' },
   { href: '/admin/imports', title: 'Catalog imports' },
+  { href: '/admin/recommendations', title: 'Recommendations' },
   { href: '/admin/orders', title: 'Orders' },
   { href: '/admin/returns', title: 'Returns' },
   { href: '/admin/promotions', title: 'Promotions' },

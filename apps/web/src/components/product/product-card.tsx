@@ -12,6 +12,7 @@ import { getProductCardPricing } from './product-card-pricing';
 import type { ProductCardProps } from './product-card.types';
 import styles from './product-card.module.css';
 import { getProductBadges, ProductBadgeList } from './product-status-badge';
+import { recordShoppingActivity } from '@/lib/shopping-activity';
 
 export type { ProductCardProps } from './product-card.types';
 
@@ -45,6 +46,10 @@ export function ProductCard({
     <article
       data-testid="product-card"
       data-selected={selected || undefined}
+      onClickCapture={event => {
+        const control = (event.target as Element).closest('button, a');
+        if (control instanceof HTMLAnchorElement && control.getAttribute('href')?.startsWith('/products/') || control && /^(View |Preview )/.test(control.getAttribute('aria-label') ?? '')) recordShoppingActivity('clicks', product.id);
+      }}
       className={`${styles.card} @container/card group/product group/feature h-full min-w-0 snap-start gap-y-3 rounded-xl bg-white p-3 pb-4 font-lato text-slate-950 border border-slate-200/70 shadow-none transition-shadow duration-200 motion-reduce:transition-none data-[selected=true]:bg-sky-50 hover:shadow-[0_8px_24px_rgb(15_23_42/12%)]`}
     >
       <div className={`${styles.media} relative min-w-0`}>
@@ -55,7 +60,7 @@ export function ProductCard({
           onOpen={onOpen}
           priority={priority}
         />
-        <div className={`absolute left-2 z-10 max-w-[calc(100%_-_16px)] ${mediaStart ? 'top-14' : 'top-2'}`}><ProductBadgeList badges={getProductBadges(product)} /></div>
+        <div className={`absolute left-2 z-10 ${mediaEnd ? 'max-w-[calc(100%_-_60px)]' : 'max-w-[calc(100%_-_16px)]'} ${mediaStart ? 'top-14' : 'top-2'}`}><ProductBadgeList badges={getProductBadges(product)} /></div>
         {mediaStart && <div className="absolute left-1 top-1 z-10">{mediaStart}</div>}
         {mediaEnd && <div className="absolute right-0 top-0 z-10">{mediaEnd}</div>}
         {badge && <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>}

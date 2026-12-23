@@ -579,6 +579,7 @@ describe('CatalogService', () => {
       expect(result).toMatchObject({ total: 2, page: 1, limit: 6 });
       const sql = prisma.$queryRaw.mock.calls[0][0].join(' ');
       expect(sql).toContain("o.status <> 'CANCELLED'");
+      expect(sql).toContain("vord.status <> 'CANCELLED'");
       expect(sql).toContain("'PAID', 'PAY_ON_FULFILLMENT'");
       expect(sql).toContain("rr.status = 'REFUNDED'");
       expect(sql).toContain('available."stockQuantity" > 0');

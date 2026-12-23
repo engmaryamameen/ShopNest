@@ -356,6 +356,142 @@ export interface paths {
         patch: operations["UsersController_updateStatus"];
         trace?: never;
     };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the authenticated customer profile name */
+        patch: operations["ProfileController_update"];
+        trace?: never;
+    };
+    "/me/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a profile photo for the authenticated user */
+        post: operations["ProfileController_uploadAvatar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a product image, returns its absolute URL */
+        post: operations["MediaController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse products with filters and cursor pagination */
+        get: operations["CatalogController_discoverProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sellers available in the storefront */
+        get: operations["CatalogController_productFilterOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/featured-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview available discounted products across catalog categories */
+        get: operations["CatalogController_featuredOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/limited-time-deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active timed deals ordered by expiry */
+        get: operations["CatalogController_limitedTimeDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/best-sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List in-stock products ranked by paid and pay-on-fulfilment orders, excluding cancelled and refunded items */
+        get: operations["CatalogController_bestSellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/specials": {
         parameters: {
             query?: never;
@@ -390,6 +526,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/storefront": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List brands with available storefront products and counts */
+        get: operations["CatalogController_listStorefrontBrands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -402,6 +555,40 @@ export interface paths {
         put?: never;
         /** [Admin] Create a category */
         post: operations["CatalogController_createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/recent-subcategories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rank active subcategories by their latest published product */
+        get: operations["CatalogController_recentSubcategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{slug}/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current attainable savings across a category and its descendants */
+        get: operations["CatalogController_categoryPromotion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -537,6 +724,86 @@ export interface paths {
         get: operations["CatalogController_getProductDetails"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_adminContent"];
+        put?: never;
+        post: operations["CatalogController_createContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{id}/content/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CatalogController_backfillContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{id}/content/remap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CatalogController_remapContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{id}/content/{attributeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["CatalogController_deleteContent"];
+        options?: never;
+        head?: never;
+        patch: operations["CatalogController_updateContent"];
+        trace?: never;
+    };
+    "/admin/products/{id}/content/{attributeId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CatalogController_restoreContent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -716,12 +983,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get current user cart with items */
+        /** Get current account or guest cart */
         get: operations["CartController_getCart"];
         put?: never;
         post?: never;
-        /** Clear all items from cart */
         delete: operations["CartController_clearCart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart/fulfillment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CartController_getFulfillment"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -735,7 +1017,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Upsert cart item (set quantity; max 10 per listing) */
+        /** Set cart item quantity */
         put: operations["CartController_upsertItem"];
         post?: never;
         delete?: never;
@@ -754,7 +1036,6 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a listing from cart */
         delete: operations["CartController_removeItem"];
         options?: never;
         head?: never;
@@ -770,9 +1051,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply a promotion code to the cart (re-validated authoritatively at checkout) */
         post: operations["CartController_applyPromotion"];
-        /** Remove the applied promotion code */
         delete: operations["CartController_removePromotion"];
         options?: never;
         head?: never;
@@ -896,6 +1175,71 @@ export interface paths {
         head?: never;
         /** [Admin] Advance order through state machine */
         patch: operations["OrdersController_adminUpdateOrderStatus"];
+        trace?: never;
+    };
+    "/guest/orders/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GuestOrdersController_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an order owned by this guest browser */
+        get: operations["GuestOrdersController_getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/stripe/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StripeWebhookController_confirmReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StripeWebhookController_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/vendor/apply": {
@@ -1064,6 +1408,23 @@ export interface paths {
         put?: never;
         /** Create an offer against an existing canonical product */
         post: operations["VendorOffersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/offers/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a new product for administrator review */
+        post: operations["VendorOffersController_createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1342,6 +1703,86 @@ export interface paths {
         head?: never;
         /** Reject a return request */
         patch: operations["VendorReturnsController_reject"];
+        trace?: never;
+    };
+    "/vendor/fulfillment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VendorFulfillmentController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/fulfillment/delivery-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorFulfillmentController_area"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/fulfillment/pickup-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VendorFulfillmentController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/fulfillment/pickup-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorFulfillmentController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/fulfillment/pickup-locations/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorFulfillmentController_stock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/orders/items/{orderItemId}/returns": {
@@ -1679,6 +2120,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/fulfillment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_listPlatformFulfillment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/fulfillment/delivery-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminController_savePlatformDeliveryArea"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/fulfillment/pickup-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminController_createPlatformPickupLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/fulfillment/pickup-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminController_updatePlatformPickupLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/fulfillment/pickup-locations/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminController_savePlatformPickupStock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-logs": {
         parameters: {
             query?: never;
@@ -1905,7 +2426,42 @@ export interface paths {
         patch: operations["AddressesController_setDefault"];
         trace?: never;
     };
-    "/admin/media/upload": {
+    "/products/{slug}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Similar canonical products ranked by catalog content with live eligible seller offers */
+        get: operations["RecommendationsController_forProduct"];
+        put?: never;
+        /** Similar products with a bounded shopping-activity rerank; account identity is read only from the session */
+        post: operations["RecommendationsController_contextualProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same recommendation engine, blended across current cart products */
+        get: operations["RecommendationsController_forCart"];
+        put?: never;
+        post: operations["RecommendationsController_contextualCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/discover": {
         parameters: {
             query?: never;
             header?: never;
@@ -1914,8 +2470,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload a product image, returns its absolute URL */
-        post: operations["MediaController_upload"];
+        /** For-you discovery from actual purchases, cart, recent product views, clicks and searches; eligible cold-start fallback */
+        post: operations["RecommendationsController_discover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a visible impression or click from a signed recommendation response */
+        post: operations["RecommendationsController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [Admin] Model coverage, request latency, fallback counts and real 30-day interaction measurements */
+        get: operations["RecommendationsController_diagnostics"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2008,6 +2598,12 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
         };
+        UpdateProfileDto: {
+            /** @example Maryam Ameen */
+            fullName: string;
+            /** @example +923001234567 */
+            phone?: string | null;
+        };
         Object: Record<string, never>;
         CreateCategoryDto: {
             /** @example Electronics */
@@ -2059,6 +2655,15 @@ export interface components {
             /** @description Every direct sibling ID in its new display order */
             categoryIds: string[];
         };
+        ProductContentDto: {
+            groupName: string;
+            label: string;
+            /** @enum {string} */
+            valueType: "TEXT" | "NUMBER" | "BOOLEAN" | "LIST";
+            value: Record<string, never>;
+            unit?: string | null;
+            position: number;
+        };
         CreateProductDto: {
             /** @example Wireless Headphones */
             name: string;
@@ -2088,6 +2693,7 @@ export interface components {
              * @example uuid-of-brand
              */
             brandId?: string | null;
+            contentAttributes?: components["schemas"]["ProductContentDto"][];
             specifications?: {
                 [key: string]: string;
             };
@@ -2226,10 +2832,32 @@ export interface components {
              * @example 2
              */
             quantity: number;
+            /** @description Signed recommendation attribution, used only after a successful quantity increase */
+            recommendationToken?: string;
         };
         ApplyPromotionDto: {
             /** @example SAVE10 */
             code: string;
+        };
+        FulfillmentSelectionDto: {
+            /** Format: uuid */
+            vendorId: string;
+            /** @enum {string} */
+            method: "DELIVERY" | "PICKUP";
+            /** Format: uuid */
+            pickupLocationId?: string;
+            pickupTime?: string;
+        };
+        CheckoutFulfillmentDto: {
+            postalCode?: string;
+            selections: components["schemas"]["FulfillmentSelectionDto"][];
+        };
+        CheckoutContactDto: {
+            name: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            address?: string;
         };
         CheckoutDto: {
             /**
@@ -2238,12 +2866,15 @@ export interface components {
              * @example client-uuid-v4-here
              */
             idempotencyKey: string;
+            fulfillment?: components["schemas"]["CheckoutFulfillmentDto"];
+            expectedTotalCents?: number;
+            contact?: components["schemas"]["CheckoutContactDto"];
             /** @enum {string} */
             paymentMethod?: "CASH" | "STRIPE";
         };
         UpdateOrderStatusDto: {
             /** @enum {string} */
-            status: "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+            status: "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "SHIPPED" | "DELIVERED" | "CANCELLED";
         };
         ApplyVendorDto: {
             /** @example Acme Outdoor Co. */
@@ -2355,7 +2986,7 @@ export interface components {
              * @description A vendor may confirm or ship their own order — see order-state-machine.ts for the full transition table
              * @enum {string}
              */
-            status: "CONFIRMED" | "SHIPPED";
+            status: "CONFIRMED" | "SHIPPED" | "READY_FOR_PICKUP";
         };
         InviteVendorStaffDto: {
             /**
@@ -2374,6 +3005,24 @@ export interface components {
         DecideReturnRequestDto: {
             /** @description Shown to the customer, mainly useful on rejection */
             note?: string;
+        };
+        DeliveryAreaDto: {
+            postalCode: string;
+            feeCents: number;
+            active: boolean;
+        };
+        PickupLocationDto: {
+            name: string;
+            address: string;
+            openingHours: string;
+            latitude: number;
+            longitude: number;
+            active: boolean;
+        };
+        PickupStockDto: {
+            /** Format: uuid */
+            vendorOfferId: string;
+            quantity: number;
         };
         CreateReturnRequestDto: {
             /** @enum {string} */
@@ -2467,6 +3116,7 @@ export interface components {
             createdAt: string;
             productName: string;
             productSlug: string;
+            vendorName: string;
         };
         StorefrontReviewPageDto: {
             items: components["schemas"]["StorefrontReviewDto"][];
@@ -2507,6 +3157,46 @@ export interface components {
             postalCode?: string;
             country?: string;
             phone?: string;
+        };
+        ShoppingRecommendationDto: {
+            /** @default 6 */
+            limit: Record<string, never>;
+            /** @description Optional delivery postal code; no address is recorded in recommendation measurements */
+            postalCode?: string;
+            minPriceCents?: number;
+            maxPriceCents?: number;
+            /**
+             * @description Use recent shopping activity and the signed-in account’s actual purchases
+             * @default true
+             */
+            enabled: boolean;
+            viewedProductIds?: string[];
+            clickedProductIds?: string[];
+            searchTerms?: string[];
+        };
+        ShoppingCartRecommendationDto: {
+            /** @default 6 */
+            limit: Record<string, never>;
+            /** @description Optional delivery postal code; no address is recorded in recommendation measurements */
+            postalCode?: string;
+            minPriceCents?: number;
+            maxPriceCents?: number;
+            /**
+             * @description Use recent shopping activity and the signed-in account’s actual purchases
+             * @default true
+             */
+            enabled: boolean;
+            viewedProductIds?: string[];
+            clickedProductIds?: string[];
+            searchTerms?: string[];
+            productIds: string[];
+        };
+        RecommendationEventDto: {
+            token: string;
+            /** Format: uuid */
+            productId: string;
+            /** @enum {string} */
+            type: "impression" | "click";
         };
     };
     responses: never;
@@ -2929,6 +3619,167 @@ export interface operations {
             };
         };
     };
+    ProfileController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProfileController_uploadAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MediaController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_discoverProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                brand?: string;
+                vendor?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                discounted?: "true" | "false";
+                inStock?: "true" | "false";
+                minRating?: number;
+                ratings?: string;
+                sort?: "best" | "newest" | "price-asc" | "price-desc" | "name-asc" | "relevance";
+                collection?: "best" | "specials" | "limited";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_productFilterOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_featuredOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_limitedTimeDeals: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_bestSellers: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CatalogController_specials: {
         parameters: {
             query?: {
@@ -2950,6 +3801,23 @@ export interface operations {
         };
     };
     CatalogController_listBrands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listStorefrontBrands: {
         parameters: {
             query?: never;
             header?: never;
@@ -2997,6 +3865,42 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_recentSubcategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_categoryPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3216,6 +4120,150 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_adminContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_createContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductContentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_backfillContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_remapContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_deleteContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attributeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_updateContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attributeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductContentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_restoreContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attributeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3535,6 +4583,27 @@ export interface operations {
             };
         };
     };
+    CartController_getFulfillment: {
+        parameters: {
+            query?: {
+                postalCode?: string;
+                latitude?: number;
+                longitude?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CartController_upsertItem: {
         parameters: {
             query?: never;
@@ -3650,9 +4719,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": Record<string, never>[];
-                };
+                content?: never;
             };
         };
     };
@@ -3701,7 +4768,7 @@ export interface operations {
     OrdersController_adminListOrders: {
         parameters: {
             query?: {
-                status?: "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+                status?: "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "SHIPPED" | "DELIVERED" | "CANCELLED";
             };
             header?: never;
             path?: never;
@@ -3762,6 +4829,91 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
+            };
+        };
+    };
+    GuestOrdersController_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    GuestOrdersController_getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    StripeWebhookController_confirmReturn: {
+        parameters: {
+            query?: {
+                session_id?: string;
+                order_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    StripeWebhookController_webhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "stripe-signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3988,6 +5140,27 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateVendorOfferDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorOffersController_createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductDto"];
             };
         };
         responses: {
@@ -4380,6 +5553,111 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
+            };
+        };
+    };
+    VendorFulfillmentController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorFulfillmentController_area: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorFulfillmentController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupLocationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorFulfillmentController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupLocationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorFulfillmentController_stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupStockDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4844,6 +6122,111 @@ export interface operations {
             };
         };
     };
+    AdminController_listPlatformFulfillment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_savePlatformDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createPlatformPickupLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupLocationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updatePlatformPickupLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupLocationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_savePlatformPickupStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupStockDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminController_listAuditLogs: {
         parameters: {
             query?: {
@@ -5065,7 +6448,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": Record<string, never>[];
+                };
             };
         };
     };
@@ -5210,7 +6595,149 @@ export interface operations {
             };
         };
     };
-    MediaController_upload: {
+    RecommendationsController_forProduct: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                /** @description Optional delivery postal code; no address is recorded in recommendation measurements */
+                postalCode?: string;
+                minPriceCents?: number;
+                maxPriceCents?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecommendationsController_contextualProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingRecommendationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecommendationsController_forCart: {
+        parameters: {
+            query: {
+                limit?: components["schemas"]["Object"];
+                /** @description Optional delivery postal code; no address is recorded in recommendation measurements */
+                postalCode?: string;
+                minPriceCents?: number;
+                maxPriceCents?: number;
+                /** @description Up to ten canonical product IDs, comma separated */
+                productIds: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    RecommendationsController_contextualCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingCartRecommendationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    RecommendationsController_discover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingRecommendationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    RecommendationsController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationEventDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecommendationsController_diagnostics: {
         parameters: {
             query?: never;
             header?: never;
@@ -5219,7 +6746,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

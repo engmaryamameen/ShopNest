@@ -9,7 +9,7 @@ import { StorefrontProductCard } from '@/components/product/storefront-product-c
 import type { ProductCardData } from '@/components/product/product.types';
 
 export function HomeProductRail({
-  title, products, href, linkLabel, emptyMessage, desktopNavigation = false,
+  title, products, href, linkLabel, emptyMessage, desktopNavigation = false, renderProduct,
 }: {
   title: ReactNode;
   products: ProductCardData[];
@@ -17,6 +17,7 @@ export function HomeProductRail({
   linkLabel: string;
   emptyMessage?: string;
   desktopNavigation?: boolean;
+  renderProduct?: (product: ProductCardData, index: number) => ReactNode;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -70,7 +71,7 @@ export function HomeProductRail({
           viewportClassName="grid auto-cols-[min(46vw,210px)] grid-flow-col gap-3 overflow-x-auto scroll-smooth scroll-px-0.5 snap-x snap-proximity px-0.5 pb-4 pt-0.5 motion-reduce:scroll-auto sm:auto-cols-[min(30vw,230px)] sm:gap-4 lg:auto-cols-[280px]"
         >
           {products.map((product, index) => (
-            <StorefrontProductCard key={product.id} product={product} priority={index < 4} />
+            renderProduct ? <div key={product.id} className="min-w-0 h-full">{renderProduct(product, index)}</div> : <StorefrontProductCard key={product.id} product={product} priority={index < 4} />
           ))}
         </HorizontalFadeScroll>
       ) : (

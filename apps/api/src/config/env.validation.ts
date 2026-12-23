@@ -32,6 +32,10 @@ enum NodeEnv {
  * not safety.
  */
 class EnvironmentVariables {
+  @IsOptional()
+  @IsIn(['off', 'baseline', 'tfidf'])
+  RECOMMENDATIONS_MODE?: string;
+
   @IsUrl(
     { protocols: ['postgresql', 'postgres'], require_tld: false },
     { message: 'DATABASE_URL must be a postgresql:// connection string' },

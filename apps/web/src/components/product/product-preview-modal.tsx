@@ -10,6 +10,8 @@ import { ProductHeroDetails } from './product-hero-details';
 import { ProductDetailSections } from './product-detail-sections';
 import { ProductReviewsContent } from './product-reviews-content';
 import { ProductCard } from './product-card';
+import { RecommendationExposure } from './recommendation-exposure';
+import { useProductRecommendations } from '@/lib/use-recommendations';
 import { AddToCartButton } from '@/components/shop/add-to-cart-button';
 import { useProductPreview } from './use-product-preview';
 import { usePreviewDialog } from './use-preview-dialog';
@@ -21,7 +23,7 @@ export function ProductPreviewModal({ product, onClose }: { product: ProductCard
   const scrollRoot = useRef<HTMLDivElement>(null);
   const preview = useProductPreview(activeProduct);
   const reviews = useQuery({ queryKey: ['product-preview-reviews', activeProduct.slug], queryFn: () => api.listReviews(activeProduct.slug, 1, 20), enabled: !!preview.data, staleTime: 30000 });
-  const recommendations = useQuery({ queryKey: ['product-recommendations', activeProduct.slug], queryFn: () => api.getProductRecommendations(activeProduct.slug), enabled: !!preview.data, staleTime: 30000 });
+  const recommendations = useProductRecommendations(activeProduct.slug, !!preview.data);
   const eligibility = useQuery({ queryKey: ['product-preview-eligibility', activeProduct.slug], queryFn: async () => {
     try { return await api.reviewEligibility(activeProduct.slug); }
     catch (error) { if (error instanceof ApiError && error.status === 401) return null; throw error; }
@@ -60,8 +62,8 @@ export function ProductPreviewModal({ product, onClose }: { product: ProductCard
             } />
           </div>
         </div>
-        {recommendations.data?.related.length ? <section aria-labelledby="preview-related-heading" className="mt-12 border-t border-slate-200 pt-8"><h2 id="preview-related-heading" className="text-xl font-bold">Related items</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data.related.slice(0, 3).map(item => <ProductCard key={item.id} product={item} onOpen={() => chooseProduct(item)} actions={<AddToCartButton name={item.name} offerId={item.offerId} stockQuantity={item.stockQuantity} imageUrl={item.imageUrl} vendorName={item.vendor?.name} />} />)}</div></section> : null}
-        {recommendations.data?.sameVendor.length ? <section aria-labelledby="preview-vendor-heading" className="mt-12 border-t border-slate-200 pt-8"><h2 id="preview-vendor-heading" className="text-xl font-bold">More from {detail.offers[0]?.vendor.name ?? 'this seller'}</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data.sameVendor.slice(0, 3).map(item => <ProductCard key={item.id} product={item} onOpen={() => chooseProduct(item)} actions={<AddToCartButton name={item.name} offerId={item.offerId} stockQuantity={item.stockQuantity} imageUrl={item.imageUrl} vendorName={item.vendor?.name} />} />)}</div></section> : null}
+        {recommendations.data?.related.length ? <section aria-labelledby="preview-related-heading" className="mt-12 border-t border-slate-200 pt-8"><h2 id="preview-related-heading" className="text-xl font-bold">Related items</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data.related.slice(0, 3).map(item => <RecommendationExposure key={item.id} product={item} token={recommendations.data.tracking?.token}><ProductCard product={item} onOpen={() => chooseProduct(item)} actions={<AddToCartButton name={item.name} offerId={item.offerId} stockQuantity={item.stockQuantity} imageUrl={item.imageUrl} vendorName={item.vendor?.name} productPath={`/products/${item.slug}`} />} /></RecommendationExposure>)}</div></section> : null}
+        {recommendations.data?.sameVendor.length ? <section aria-labelledby="preview-vendor-heading" className="mt-12 border-t border-slate-200 pt-8"><h2 id="preview-vendor-heading" className="text-xl font-bold">More from {recommendations.data.sameVendor[0]?.vendor?.name ?? 'this seller'}</h2><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data.sameVendor.slice(0, 3).map(item => <ProductCard key={item.id} product={item} onOpen={() => chooseProduct(item)} actions={<AddToCartButton name={item.name} offerId={item.offerId} stockQuantity={item.stockQuantity} imageUrl={item.imageUrl} vendorName={item.vendor?.name} />} />)}</div></section> : null}
       </>}
       </div>
     </div>

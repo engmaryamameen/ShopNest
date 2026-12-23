@@ -25,9 +25,9 @@ describe('guest order controller', () => {
     const controller = new GuestOrdersController({ checkout, getGuestOrder } as unknown as OrdersService);
     const token = 'ab'.repeat(32);
     const dto = { idempotencyKey: 'key', contact: { name: 'Guest', email: 'guest@example.test', phone: '+12025550123' }, fulfillment: { selections: [{ vendorId: 'vendor', method: 'PICKUP' as const, pickupLocationId: 'location' }] }, expectedTotalCents: 100 };
-    expect(await controller.checkout({ cookies: { shopnest_guest_cart: token } } as unknown as Request, dto)).toEqual({ id: 'order-id' });
+    expect(await controller.checkout({ cookies: { shopnest_guest_cart: token }, headers: {} } as unknown as Request, dto)).toEqual({ id: 'order-id' });
     const hash = createHash('sha256').update(token).digest('hex');
-    expect(checkout).toHaveBeenCalledWith({ guestTokenHash: hash }, dto, { email: dto.contact.email, snapshot: dto.contact });
+    expect(checkout).toHaveBeenCalledWith({ guestTokenHash: hash }, dto, { email: dto.contact.email, snapshot: dto.contact }, true);
     expect(getGuestOrder).toHaveBeenCalledWith('order-id', hash);
   });
 

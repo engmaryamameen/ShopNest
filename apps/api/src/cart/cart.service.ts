@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { OfferStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { UpsertCartItemDto } from './dto/upsert-cart-item.dto';
 import { PromotionsService } from '../promotions/promotions.service';
 import { ApplyPromotionDto } from '../promotions/dto/apply-promotion.dto';
+import { RecommendationEventsService } from '../recommendations/recommendation-events.service';
 
 export type CartOwner = string | { guestTokenHash: string };
 
@@ -52,6 +54,7 @@ export class CartService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly promotions: PromotionsService,
+    @Optional() private readonly recommendationEvents?: RecommendationEventsService,
   ) {}
 
   async ensureGuestCart(guestTokenHash: string) {
@@ -76,6 +79,7 @@ export class CartService {
         if (!current) await tx.cartItem.create({ data: { cartId: accountCart.id, vendorOfferId: item.vendorOfferId, quantity: item.quantity } });
         else if (item.quantity > current.quantity) await tx.cartItem.update({ where: { id: current.id }, data: { quantity: item.quantity } });
       }
+      if (this.recommendationEvents) await this.recommendationEvents.moveCart(tx, guestCartId, accountCart.id);
       await tx.cart.delete({ where: { id: guestCartId } });
     });
   }
@@ -94,7 +98,7 @@ export class CartService {
       throw new BadRequestException(`Maximum ${maxQty} units per listing`);
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const cart = await this.lockCart(tx, userId);
 
       const offer = await tx.vendorOffer.findFirst({
@@ -124,8 +128,10 @@ export class CartService {
 
       await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
 
-      return item;
+      return { item, increased: dto.quantity > (existing?.quantity ?? 0) };
     });
+    if (result.increased && dto.recommendationToken) await this.recommendationEvents?.addedToCart(dto.recommendationToken, result.item.cartId, result.item.vendorOfferId);
+    return result.item;
   }
 
   async removeItem(userId: CartOwner, vendorOfferId: string): Promise<void> {

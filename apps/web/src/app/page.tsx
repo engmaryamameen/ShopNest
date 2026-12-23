@@ -17,6 +17,8 @@ import { LimitedTimeDeals } from '@/components/home/limited-time-deals';
 import { ServiceBenefits } from '@/components/home/service-benefits';
 import { CustomerReviews } from '@/components/home/customer-reviews';
 import { StorefrontFooter } from '@/components/shop/storefront-footer';
+import { ServerUnavailable } from '@/components/shop/server-unavailable';
+import { PersonalRecommendations } from '@/components/home/personal-recommendations';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +58,14 @@ export default async function RootPage() {
     initialUser = userResult.value.user as UserIdentity;
   }
 
+  const serverUnavailable = [categoriesResult, productsResult, bestSellersResult].some(
+    (result) => result.status === 'rejected',
+  );
+
+  if (serverUnavailable) {
+    return <ServerUnavailable categories={categories} initialUser={initialUser} />;
+  }
+
   return (
     <div className="min-h-screen bg-white ">
       <NavBar categories={categories} initialUser={initialUser} />
@@ -69,6 +79,7 @@ export default async function RootPage() {
           <HomeDeals products={featuresResult.status === 'fulfilled' ? featuresResult.value.discountedOffers ?? [] : []} />
         </div>
         <CategoryBrowser categories={categories} />
+        <PersonalRecommendations />
         <BestSellers products={bestSellersResult.status === 'fulfilled' ? bestSellersResult.value.items : null} />
         <HomeProductRail
           title={<>From <span className="text-[var(--shopnest-action)]">ShopNest</span></>}

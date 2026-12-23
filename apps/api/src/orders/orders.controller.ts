@@ -10,6 +10,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiCookieAuth, ApiQuery } from '@nestjs/swagger';
 import { OrderStatus, Role } from '@prisma/client';
@@ -20,6 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, JwtPayload } from '../common/decorators/current-user.decorator';
 import { Audit } from '../audit/audit.decorator';
+import type { Request } from 'express';
 
 @ApiTags('orders')
 @Controller()
@@ -32,10 +34,10 @@ export class OrdersController {
   @Post('orders/checkout')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Checkout — atomically create order from cart (idempotent)' })
-  checkout(@CurrentUser() user: JwtPayload, @Body() dto: CheckoutDto) {
+  checkout(@CurrentUser() user: JwtPayload, @Body() dto: CheckoutDto, @Req() request?: Request) {
     if (!dto.contact || !dto.fulfillment || dto.expectedTotalCents == null)
       throw new BadRequestException('Contact, fulfillment and reviewed total are required');
-    return this.orders.checkout(user.sub, dto);
+    return this.orders.checkout(user.sub, dto, undefined, request?.headers.dnt !== '1' && request?.headers['sec-gpc'] !== '1');
   }
 
   @Get('orders')

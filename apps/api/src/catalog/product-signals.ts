@@ -51,9 +51,11 @@ export async function loadProductSignals(
       FROM "OrderItem" oi
       JOIN "VendorOffer" vo ON vo.id = oi."vendorOfferId"
       JOIN "Order" o ON o.id = oi."orderId"
+      JOIN "VendorOrder" vord ON vord.id = oi."vendorOrderId"
       LEFT JOIN "ReturnRequest" rr ON rr."orderItemId" = oi.id AND rr.status = 'REFUNDED'
       WHERE vo."productId" IN (${ids})
         AND o.status <> 'CANCELLED'
+        AND vord.status <> 'CANCELLED'
         AND o."checkoutDetails"->>'paymentStatus' IN ('PAID', 'PAY_ON_FULFILLMENT')
         AND rr.id IS NULL
       GROUP BY vo."productId"`),
