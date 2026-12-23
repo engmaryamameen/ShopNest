@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { AuthLink as Link } from './auth-link';
 import { api, ApiError } from '@/lib/api';
 import { useUserStore } from '@/store/user.store';
 import { validateReturnTo } from '@/lib/validate-return-to';

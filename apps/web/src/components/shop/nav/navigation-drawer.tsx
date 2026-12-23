@@ -19,9 +19,9 @@ interface NavigationDrawerProps {
 
 /**
  * Shared slide-out navigation for every viewport. Stays mounted at all times
- * (visibility driven by transforms/opacity) so both the open and close
- * transitions animate smoothly; `inert` keeps it out of the tab order and
- * off-screen from assistive tech whenever it's closed.
+ * so both transitions animate smoothly. Closed layers ignore pointer events
+ * immediately and become hidden after the exit transition; `inert` also
+ * keeps their controls out of the tab order.
  */
 export function NavigationDrawer({ id, open, onClose, categories }: NavigationDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -31,7 +31,11 @@ export function NavigationDrawer({ id, open, onClose, categories }: NavigationDr
   useEscapeKey(open, onClose);
 
   return (
-    <div className="fixed inset-0 z-50" inert={!open}>
+    <div
+      className={`fixed inset-0 z-50 transition-[visibility] duration-0 ${open ? 'visible' : 'invisible pointer-events-none delay-300 motion-reduce:delay-0'}`}
+      inert={!open}
+      aria-hidden={!open}
+    >
       <div
         onClick={onClose}
         aria-hidden="true"

@@ -37,8 +37,10 @@ test.describe('Mobile — account journey', () => {
     await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible();
     await expect(page.getByText("isn't verified yet")).not.toBeVisible();
 
-    await expect(page.getByText('This device')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Revoke' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Manage sessions' }).click();
+    const sessionsDialog = page.getByRole('dialog', { name: 'Active sessions' });
+    await expect(sessionsDialog.getByText('This device')).toBeVisible();
+    await expect(sessionsDialog.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
   });
 
   test('login error state is legible on a phone viewport', async ({ page }) => {

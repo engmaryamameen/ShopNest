@@ -12,7 +12,7 @@ import { useAuthModal } from '@/components/auth/auth-modal';
 import { AuthField, PasswordField, Feedback, PrimaryButton } from '@/components/auth/auth-fields';
 import styles from '@/components/auth/auth.module.css';
 import { ToastMessage, useToast } from '@/components/ui/toast';
-import Link from 'next/link';
+import { AuthLink as Link } from '@/components/auth/auth-link';
 import { api, ApiError } from '@/lib/api';
 import { useUserStore } from '@/store/user.store';
 import { validateReturnTo } from '@/lib/validate-return-to';

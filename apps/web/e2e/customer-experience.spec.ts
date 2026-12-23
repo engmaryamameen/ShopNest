@@ -65,7 +65,7 @@ test.describe('Customer experience', () => {
     await registerViaUI(page, email, PASSWORD);
 
     await page.goto('/account/addresses');
-    await page.getByRole('button', { name: '+ Add address' }).click();
+    await page.getByRole('button', { name: 'Add address' }).click();
     await page.locator('#addr-name').fill('First Address');
     await page.locator('#addr-line1').fill('1 First St');
     await page.locator('#addr-city').fill('Springfield');
@@ -81,7 +81,7 @@ test.describe('Customer experience', () => {
     await page.reload();
     await expect(page.getByText('Default', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole('button', { name: '+ Add address' }).click();
+    await page.getByRole('button', { name: 'Add address' }).click();
     await page.locator('#addr-name').fill('Second Address');
     await page.locator('#addr-line1').fill('2 Second St');
     await page.locator('#addr-city').fill('Shelbyville');

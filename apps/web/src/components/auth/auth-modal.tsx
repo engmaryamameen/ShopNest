@@ -1,10 +1,11 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { validateReturnTo } from '@/lib/validate-return-to';
 import { AuthLayout } from './auth-layout';
 import { CloseIcon } from '@/assets/icons';
+import { usePreviewDialog } from '@/components/product/use-preview-dialog';
 import styles from './auth-modal.module.css';
 
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/verify-email']);
@@ -38,24 +39,16 @@ export function AuthModal({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const previousPath = useRef(pathname);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = usePreviewDialog();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [closing, setClosing] = useState(false);
   const [returnTo, setReturnTo] = useState('/');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = validateReturnTo(sessionStorage.getItem(STORAGE_KEY));
     setReturnTo(previous);
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    const element = dialog.current;
-    document.body.style.overflow = 'hidden';
-    element?.showModal();
     return () => {
       if (timer.current) clearTimeout(timer.current);
-      element?.close();
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, []);
 
@@ -70,11 +63,16 @@ export function AuthModal({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const close = useCallback(() => {
-    if (closing) return;
+    if (closing || timer.current) return;
     setClosing(true);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    timer.current = setTimeout(() => router.replace(returnTo, { scroll: false }), reducedMotion ? 0 : 220);
-  }, [closing, returnTo, router]);
+    timer.current = setTimeout(() => {
+      // Release native modality and scroll before navigation. Back restores the
+      // cached page; auth-form links replace this single modal history entry.
+      dialog.current?.close();
+      router.back();
+    }, reducedMotion ? 0 : 220);
+  }, [closing, dialog, router]);
 
   return <AuthModalContext.Provider value={{ returnTo }}>
     <dialog ref={dialog} className={styles.dialog} data-closing={closing || undefined} aria-label="ShopNest account" onCancel={(event) => { if (event.target !== event.currentTarget) return; event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>

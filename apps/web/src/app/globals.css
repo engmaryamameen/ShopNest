@@ -229,3 +229,14 @@ dialog[data-checkout-dialog]::backdrop { animation: checkout-backdrop-in 200ms e
 dialog[data-checkout-dialog][data-closing] { animation: checkout-dialog-out 160ms ease-in both; }
 dialog[data-checkout-dialog][data-closing]::backdrop { animation: checkout-backdrop-out 160ms ease-in both; }
 @media (prefers-reduced-motion: reduce) { dialog[data-checkout-dialog], dialog[data-checkout-dialog]::backdrop { animation: none; } }
+
+/* Account/order dialogs share a short, stable motion so their content never flashes into place. */
+@keyframes shop-modal-in { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes shop-modal-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(6px) scale(.995); } }
+@keyframes shop-modal-backdrop-in { from { background-color: transparent; } to { background-color: rgb(15 23 42 / .46); } }
+@keyframes shop-modal-backdrop-out { from { background-color: rgb(15 23 42 / .46); } to { background-color: transparent; } }
+dialog[data-shop-modal] { animation: shop-modal-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+dialog[data-shop-modal]::backdrop { animation: shop-modal-backdrop-in 180ms ease-out both; }
+dialog[data-shop-modal][data-closing] { animation: shop-modal-out 160ms ease-in both; }
+dialog[data-shop-modal][data-closing]::backdrop { animation: shop-modal-backdrop-out 160ms ease-in both; }
+@media (prefers-reduced-motion: reduce) { dialog[data-shop-modal], dialog[data-shop-modal]::backdrop { animation: none; } }

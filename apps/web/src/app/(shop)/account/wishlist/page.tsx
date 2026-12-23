@@ -1,3 +1,4 @@
+import { AccountPageHeader } from '@/components/shop/account/account-page-header';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -20,8 +21,7 @@ export default async function WishlistPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">Wishlist</h1>
-      <p className="text-gray-500 mb-8">Products you&rsquo;ve saved for later.</p>
+      <AccountPageHeader title="Wishlist" description="Find your saved items here." />
       <WishlistGrid items={items} />
     </div>
   );

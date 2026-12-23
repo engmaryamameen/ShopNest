@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
+import { AuthLink as Link } from '@/components/auth/auth-link';
 import { api } from '@/lib/api';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthField, Feedback, PrimaryButton } from '@/components/auth/auth-fields';

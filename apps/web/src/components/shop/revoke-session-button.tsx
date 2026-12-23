@@ -11,9 +11,11 @@ import { api, ApiError } from '@/lib/api';
 export function RevokeSessionButton({
   sessionId,
   isCurrent,
+  onRevoked,
 }: {
   sessionId: string;
   isCurrent: boolean;
+  onRevoked?: () => void;
 }) {
   const notify = useToast();
   const [isPending, startTransition] = useTransition();
@@ -37,7 +39,8 @@ export function RevokeSessionButton({
     startTransition(async () => {
       try {
         await api.revokeSession(sessionId);
-        router.refresh();
+        if (onRevoked) onRevoked();
+        else router.refresh();
       } catch (err) {
         notify({ message: err instanceof ApiError ? err.message : 'Failed to revoke session' });
       }

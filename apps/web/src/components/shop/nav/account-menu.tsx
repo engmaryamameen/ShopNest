@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 
-import { ChevronDownIcon, PackageIcon, SignOutIcon, UserIcon } from '@/assets/icons';
+import { ChevronDownIcon, SignOutIcon, UserIcon } from '@/assets/icons';
 
 import type { UserIdentity } from '@/store/user.store';
 
@@ -34,7 +35,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
            text-black
           transition-colors duration-200
           hover:opacity-80
-          ${FOCUS_RING}
+          focus-visible:outline-none focus-visible:bg-sky-50 focus-visible:underline
         `}
       >
         <UserIcon className="h-5 w-5 shrink-0" />
@@ -42,6 +43,14 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
       </Link>
     );
   }
+
+  const avatar = currentUser.avatarUrl ? (
+    <Image src={currentUser.avatarUrl} alt="" fill sizes="36px" unoptimized className="object-cover" />
+  ) : (
+    <span aria-hidden="true" className="text-xs font-semibold text-sky-800">
+      {(currentUser.fullName?.trim() || currentUser.email).slice(0, 1).toUpperCase()}
+    </span>
+  );
 
   return (
     <div ref={popover.rootRef} className="relative shrink-0">
@@ -64,7 +73,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
           ${FOCUS_RING}
         `}
       >
-        <UserIcon className="h-5 w-5 shrink-0" />
+        <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky-50 ring-1 ring-sky-100 lg:size-9">{avatar}</span>
 
         <div className="hidden min-w-0 text-left lg:block">
           <span
@@ -84,7 +93,7 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
               text-black
             "
           >
-            {currentUser.email}
+            {currentUser.fullName?.trim() || currentUser.email}
           </span>
         </div>
 
@@ -103,20 +112,17 @@ export function AccountMenu({ currentUser, onSignOut }: AccountMenuProps) {
       {/* Desktop */}
       {desktopPresence.mounted && (
         <div
-          role="menu"
-          aria-label="Account"
           className={`
             absolute right-0 top-[calc(100%+8px)]
             z-50
-            hidden w-[280px]
+            hidden w-[272px] max-w-[calc(100vw-24px)]
             origin-top-right
-            overflow-hidden
-            rounded-[6px]
-            border border-black/[0.08]
+            rounded-2xl
+            border border-slate-200/90
             bg-white
-            shadow-[0_8px_28px_rgba(0,0,0,0.08)]
+            shadow-[0_16px_44px_rgba(15,23,42,0.14)]
             transition-[opacity,transform]
-            duration-150
+            duration-160
             ease-smooth
             lg:block
 
