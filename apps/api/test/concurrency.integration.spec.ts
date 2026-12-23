@@ -153,7 +153,7 @@ async function enableTestDelivery(vendorId: string): Promise<void> {
 }
 
 function checkoutBody(idempotencyKey: string, vendorIds: string[], expectedTotalCents: number) {
-  return { idempotencyKey, expectedTotalCents, contact: { name: 'Test buyer', email: 'buyer@example.test', phone: '5550100', address: '1 Test Street' }, fulfillment: { postalCode: '12345', selections: vendorIds.map(vendorId => ({ vendorId, method: 'DELIVERY' })) } };
+  return { idempotencyKey, expectedTotalCents, paymentMethod: 'CASH', contact: { name: 'Test buyer', email: 'buyer@example.test', phone: '+14155552671', address: '1 Test Street' }, fulfillment: { postalCode: '12345', selections: vendorIds.map(vendorId => ({ vendorId, method: 'DELIVERY' })) } };
 }
 
 async function createCategory(adminCookies: Cookies, name: string, slug: string): Promise<string> {
