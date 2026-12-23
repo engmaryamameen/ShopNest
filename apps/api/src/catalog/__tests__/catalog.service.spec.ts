@@ -571,14 +571,15 @@ describe('CatalogService', () => {
         priceCents: 1000, compareAtPriceCents: null, stockQuantity: 2, taxable: false }],
     });
 
-    it('preserves the delivered-sales ranking when products are returned in a different order', async () => {
+    it('preserves eligible-purchase ranking when products are returned in a different order', async () => {
       prisma.$queryRaw.mockResolvedValue([{ total: 2, items: [{ id: 'most', units: 5 }, { id: 'next', units: 2 }] }]);
       prisma.product.findMany.mockResolvedValue([row('next'), row('most')]);
       const result = await service.listBestSellers(1, 6);
       expect(result.items.map((item) => item.id)).toEqual(['most', 'next']);
       expect(result).toMatchObject({ total: 2, page: 1, limit: 6 });
       const sql = prisma.$queryRaw.mock.calls[0][0].join(' ');
-      expect(sql).toContain("vo.status = 'DELIVERED'");
+      expect(sql).toContain("o.status <> 'CANCELLED'");
+      expect(sql).toContain("'PAID', 'PAY_ON_FULFILLMENT'");
       expect(sql).toContain("rr.status = 'REFUNDED'");
       expect(sql).toContain('available."stockQuantity" > 0');
     });
@@ -746,7 +747,7 @@ describe('CatalogService', () => {
     });
   });
 
-  it('projects approved seller metadata, gallery, variants and delivered sales in a batched card response', async () => {
+  it('projects approved seller metadata, gallery, variants and purchase signals in a batched card response', async () => {
     prisma.product.findMany.mockResolvedValue([{ id: PRODUCT_ID, name: 'Camera', slug: 'camera',
       categoryId: CATEGORY_ID, publishStatus: 'PUBLISHED', category: null, brand: null,
       media: [{ url: '/front.jpg', altText: 'Front' }, { url: '/back.jpg', altText: 'Back' }],
@@ -755,17 +756,14 @@ describe('CatalogService', () => {
         vendor: { id: SYSTEM_VENDOR_ID, name: 'Seller', slug: 'seller', status: 'APPROVED' } }],
     }]);
     prisma.product.count.mockResolvedValue(1);
-    prisma.orderItem.groupBy.mockResolvedValue([{ vendorOfferId: 'offer', _sum: { quantity: 7 } }]);
+    prisma.$queryRaw.mockResolvedValueOnce([{ productId: PRODUCT_ID, soldCount: 7, recentSoldCount: 2, previousSoldCount: 1 }]).mockResolvedValueOnce([]);
     const result = await service.listProducts({});
     expect(result.items[0]).toMatchObject({ vendor: { name: 'Seller', verified: true }, hasVariants: true,
       soldCount: 7, images: [{ url: '/front.jpg', altText: 'Front' }, { url: '/back.jpg', altText: 'Back' }],
       attributes: [{ name: 'Color', value: 'Black' }],
     });
-    expect(prisma.orderItem.groupBy).toHaveBeenCalledTimes(1);
-    expect(prisma.orderItem.groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: {
-      vendorOfferId: { in: ['offer'] }, vendorOrder: { status: 'DELIVERED' },
-      NOT: { returnRequest: { is: { status: 'REFUNDED' } } },
-    } }));
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.orderItem.groupBy).not.toHaveBeenCalled();
     const [previousProduct] = await prisma.product.findMany.mock.results[0].value;
     prisma.product.findMany.mockResolvedValue([{ ...previousProduct,
       id: PRODUCT_ID, media: [], offers: [{ id: 'offer', vendorId: SYSTEM_VENDOR_ID, priceCents: 1000, stockQuantity: 3,

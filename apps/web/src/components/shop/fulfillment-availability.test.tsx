@@ -14,11 +14,10 @@ it('shows seller-specific delivery and eligible pickup results from the cart quo
   expect(await screen.findByRole('dialog', { name: 'Choose a pickup location' })).toBeInTheDocument();
   expect(screen.getByText('Main Street')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Use this pickup location' }));
-  expect(screen.getByRole('button', { name: /Store pickup/ })).toHaveTextContent('Market');
-  expect(screen.getByRole('button', { name: /Store pickup/ })).toHaveTextContent('10:00');
-  expect(screen.getByRole('button', { name: /Store pickup/ })).toHaveTextContent('Pickup location');
-  expect(screen.getByRole('button', { name: /Store pickup/ })).toHaveTextContent('Pickup time');
-  expect(screen.queryByRole('dialog', { name: 'Choose a pickup location' })).not.toBeInTheDocument();
+  expect(screen.getByText('Pickup at this location')).toBeInTheDocument();
+  expect(screen.getByText('Market · Main Street')).toBeInTheDocument();
+  expect(screen.getByText(/Pickup time:/)).toHaveTextContent('10:00');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose a pickup location' })).not.toBeInTheDocument());
   expect(api.getCartFulfillment).toHaveBeenCalledWith({});
 });
 it('provides a retry when availability cannot be loaded', async () => {

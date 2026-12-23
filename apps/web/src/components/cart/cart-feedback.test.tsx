@@ -130,7 +130,7 @@ it('shows a stable add preview, then opens the drawer without leaving the page',
   release();
   await waitFor(() => expect(within(preview).getByRole('heading', { name: 'Added to cart' })).toBeInTheDocument());
   fireEvent.click(within(preview).getByRole('button', { name: /Review cart and checkout/ }));
-  const drawer = await screen.findByRole('dialog', { name: 'Your cart' });
+  const drawer = await screen.findByRole('dialog', { name: 'Shopping Cart' });
   expect(within(drawer).getByRole('link', { name: 'Proceed to checkout' })).toHaveAttribute('href', '/checkout');
   expect(screen.getByRole('heading', { name: 'Shop page stays here' })).toBeInTheDocument();
 });
