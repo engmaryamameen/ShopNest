@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { HomeDeals } from './home-deals';
 
 jest.mock('@/components/product/product-preview-image', () => ({ ProductPreviewImage: () => <span /> }));
+jest.mock('@/components/product/product-preview-modal', () => ({ ProductPreviewModal: () => null }));
 jest.mock('@/components/product/product-card.module.css', () => ({}));
 jest.mock('@/lib/use-cart', () => ({ useCart: () => ({ data: { items: [] } }) }));
 jest.mock('@/components/cart/cart-feedback-context', () => ({ useCartFeedback: () => ({ openCart: jest.fn() }) }));

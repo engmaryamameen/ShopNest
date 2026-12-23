@@ -138,7 +138,7 @@ it('shows quantities for other offers without changing the wrong selection', asy
   client.setQueryData(CART_QUERY_KEY, cart);
   setup(<CartFeedbackProvider><StorefrontProductCard product={product} /></CartFeedbackProvider>);
   fireEvent.click(await screen.findByRole('button', { name: '2 in cart · View cart' }));
-  expect(await screen.findByRole('dialog', { name: 'Your cart' })).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'Shopping Cart' })).toBeInTheDocument();
   expect(api.upsertCartItem).not.toHaveBeenCalled();
 });
 it.each([{ stockQuantity: 0 }, { offerId: null }])(
@@ -174,7 +174,8 @@ it('does not display wishlist hearts or fetch wishlist data on shopping cards', 
 });
 it('preserves the wishlist removal action in the shared shopping card', async () => {
   setup(<WishlistGrid items={[product]} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }));
+  const heart = screen.getByRole('button', { name: 'Remove from wishlist' });
+  fireEvent.click(heart);
   await waitFor(() => expect(api.removeFromWishlist).toHaveBeenCalledWith(product.id));
   expect(api.addToWishlist).not.toHaveBeenCalled();
 });

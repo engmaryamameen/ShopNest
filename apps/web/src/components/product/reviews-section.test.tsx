@@ -61,7 +61,7 @@ test('links to the actual order while delivery is pending', async () => {
   jest.mocked(api.reviewEligibility).mockResolvedValue({ status: 'awaiting_delivery', eligible: false, orderItemId: null, orderId: 'order-1', fulfillmentStatus: 'SHIPPED' });
   await renderSection();
   expect(screen.getByText('Your order is on the way')).toBeInTheDocument();
-  expect(screen.getByText('In Transit')).toBeInTheDocument();
+  expect(screen.getByText('Reviews unlock automatically as soon as your order is delivered or collected.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Track Order' })).toHaveAttribute('href', '/orders/order-1');
 });
 
@@ -75,7 +75,7 @@ test('opens the real review form for a delivered unreviewed purchase', async () 
   jest.mocked(api.reviewEligibility).mockResolvedValue({ status: 'eligible', eligible: true, orderItemId: 'line-1' });
   await renderSection();
   expect(screen.getByText('How was your purchase?')).toBeInTheDocument();
-  expect(screen.getByText('Delivered · Ready to review')).toBeInTheDocument();
+  expect(screen.getByText('Your order has arrived! Share your honest experience to help other shoppers.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Write a Review' }));
   expect(screen.getByText('Review form for line-1')).toBeInTheDocument();
 });

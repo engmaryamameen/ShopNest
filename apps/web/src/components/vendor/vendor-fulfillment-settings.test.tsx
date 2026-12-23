@@ -43,7 +43,8 @@ it('edits a pickup location with its existing values', async () => {
   render(<VendorFulfillmentSettings initialSettings={initial} offers={offers} />);
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   expect(screen.getByLabelText('Name')).toHaveValue('Market');
-  fireEvent.change(screen.getByLabelText('Opening hours'), { target: { value: '10–6' } });
+  fireEvent.change(screen.getByLabelText('Opens'), { target: { value: '10:00' } });
+  fireEvent.change(screen.getByLabelText('Closes'), { target: { value: '18:00' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save location' }));
-  await waitFor(() => expect(api.vendorSavePickup).toHaveBeenCalledWith({ name: 'Market', address: 'Main St', openingHours: '10–6', latitude: 1, longitude: 2, active: true }, 'location'));
+  await waitFor(() => expect(api.vendorSavePickup).toHaveBeenCalledWith({ name: 'Market', address: 'Main St', openingHours: expect.stringContaining('10:00 AM - 6:00 PM'), latitude: 1, longitude: 2, active: true }, 'location'));
 });
