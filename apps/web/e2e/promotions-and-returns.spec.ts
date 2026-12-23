@@ -140,12 +140,14 @@ test.describe('Promotions and returns', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Request return' }).click();
     await page.getByRole('combobox').selectOption('DEFECTIVE');
-    await Promise.all([
+    const [requested] = await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes('/returns') && res.request().method() === 'POST',
       ),
       page.getByRole('button', { name: 'Submit request' }).click(),
     ]);
+    expect(requested.ok(), await requested.text()).toBeTruthy();
+    await page.reload();
     await expect(page.getByText('Return requested')).toBeVisible({ timeout: 10_000 });
 
     // Admin approves it, in its own browser context/session.
@@ -155,12 +157,14 @@ test.describe('Promotions and returns', () => {
     await adminPage.goto('/admin/returns');
     const row = adminPage.getByRole('row', { name: new RegExp(buyerEmail) });
     await expect(row).toBeVisible({ timeout: 10_000 });
-    await Promise.all([
+    const [approved] = await Promise.all([
       adminPage.waitForResponse(
         (res) => res.url().includes('/admin/returns/') && res.url().includes('/approve'),
       ),
       row.getByRole('button', { name: 'Approve' }).click(),
     ]);
+    expect(approved.ok(), await approved.text()).toBeTruthy();
+    await adminPage.reload();
     await expect(
       adminPage.getByRole('row', { name: new RegExp(buyerEmail) }).getByText('REFUNDED'),
     ).toBeVisible({

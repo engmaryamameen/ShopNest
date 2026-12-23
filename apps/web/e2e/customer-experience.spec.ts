@@ -71,12 +71,14 @@ test.describe('Customer experience', () => {
     await page.locator('#addr-city').fill('Springfield');
     await page.locator('#addr-postal').fill('11111');
     await page.locator('#addr-country').fill('US');
-    await Promise.all([
+    const [firstAddress] = await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes('/me/addresses') && res.request().method() === 'POST',
       ),
       page.getByRole('button', { name: 'Save address' }).click(),
     ]);
+    expect(firstAddress.ok(), await firstAddress.text()).toBeTruthy();
+    await page.reload();
     await expect(page.getByText('Default', { exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('button', { name: '+ Add address' }).click();
@@ -85,19 +87,26 @@ test.describe('Customer experience', () => {
     await page.locator('#addr-city').fill('Shelbyville');
     await page.locator('#addr-postal').fill('22222');
     await page.locator('#addr-country').fill('US');
-    await Promise.all([
+    const [secondAddress] = await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes('/me/addresses') && res.request().method() === 'POST',
       ),
       page.getByRole('button', { name: 'Save address' }).click(),
     ]);
+    expect(secondAddress.ok(), await secondAddress.text()).toBeTruthy();
+    await page.reload();
 
     // Only one "Default" badge exists — the second address did not also
     // become default. Exact match — "Set as default" (the button on the
     // non-default card) also contains the substring "default".
     await expect(page.getByText('Default', { exact: true })).toHaveCount(1);
 
-    await page.getByRole('button', { name: 'Set as default' }).click();
+    const [setDefault] = await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/me/addresses/') && res.url().endsWith('/default') && res.request().method() === 'PATCH'),
+      page.getByRole('button', { name: 'Set as default' }).click(),
+    ]);
+    expect(setDefault.ok(), await setDefault.text()).toBeTruthy();
+    await page.reload();
     const secondCard = page.getByText('Second Address').locator('../..');
     await expect(secondCard.getByText('Default', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Default', { exact: true })).toHaveCount(1);
