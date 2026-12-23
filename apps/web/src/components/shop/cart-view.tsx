@@ -142,6 +142,7 @@ export function CartView({ initialCart, authenticatedUserId, initialContact, ini
         setHasPendingCheckout(false);
         await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY });
         void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
+        if (signedIn) void queryClient.invalidateQueries({ queryKey: ['account-order-count'] });
         if (order.checkoutUrl) {
           window.location.assign(order.checkoutUrl);
           return;

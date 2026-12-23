@@ -8,12 +8,14 @@ import { AuthShell } from '@/components/auth/auth-shell';
 import { PasswordField, Feedback, PrimaryButton } from '@/components/auth/auth-fields';
 import styles from '@/components/auth/auth.module.css';
 import { ToastMessage } from '@/components/ui/toast';
-import Link from 'next/link';
+import { AuthLink as Link } from '@/components/auth/auth-link';
+import { useAuthModal } from '@/components/auth/auth-modal';
 import { passwordError, confirmationError } from '@/components/auth/password-validation';
 import { api, ApiError } from '@/lib/api';
 
 function ResetPasswordForm() {
   const router = useRouter();
+  const modal = useAuthModal();
   const params = useSearchParams();
   const token = params.get('token');
 
@@ -39,7 +41,8 @@ function ResetPasswordForm() {
     startTransition(async () => {
       try {
         await api.resetPassword({ token, newPassword: password });
-        router.push('/login?reset=success', { scroll: false });
+        if (modal) router.replace('/login?reset=success', { scroll: false });
+        else router.push('/login?reset=success', { scroll: false });
       } catch (err) {
         if (err instanceof ApiError) {
           setError(err.message);

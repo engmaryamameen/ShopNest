@@ -10,6 +10,7 @@ export { LogoMark } from './logo-mark';
 export { MapPinIcon } from './map-pin';
 export { MenuIcon } from './menu';
 export { PackageIcon } from './package';
+export { OrderBasketIcon } from './order-basket';
 export { SearchIcon } from './search';
 export { ShieldCheckIcon } from './shield-check';
 export { SignOutIcon } from './sign-out';

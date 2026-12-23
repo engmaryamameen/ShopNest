@@ -73,6 +73,7 @@ export interface ProductBrandRef {
  * the id of that specific offer so the storefront can actually add it to
  * a cart. */
 export interface ProductCardResponse {
+  recommendation?: { rank: number; reason: 'similar_details' | 'same_category' | 'related_category' };
   signals?: import('@/components/product/product-status-badge').ProductSignalData;
   images?: Array<{ url: string; altText?: string | null }>;
   vendor?: { id: string; name: string; slug: string; verified: boolean } | null;
@@ -101,6 +102,41 @@ export interface ProductCardResponse {
   imageUrl: string | null;
   ratingAverage: number;
   ratingCount: number;
+}
+
+export interface RecommendationMetadata {
+  modelVersion: string;
+  strategy: string;
+  fallback: boolean;
+  placement: 'product_similar' | 'cart_discovery' | 'personal_discovery';
+  personalized?: boolean;
+  signals?: { purchases: number; cart: number; views: number; clicks: number; searches: number };
+}
+export interface RecommendationTracking { token: string; requestId: string }
+export interface ProductRecommendationsResponse {
+  related: ProductCardResponse[];
+  sameVendor: ProductCardResponse[];
+  tracking?: RecommendationTracking | null;
+  meta?: RecommendationMetadata;
+}
+export interface CartRecommendationsResponse {
+  items: ProductCardResponse[];
+  tracking: RecommendationTracking | null;
+  meta: RecommendationMetadata;
+}
+export interface RecommendationDiagnostics {
+  mode: string;
+  personalizationEnabled: boolean;
+  state: string;
+  activeVersion: string | null;
+  builtAt: string | null;
+  catalogVersion: string | null;
+  documentCount: number;
+  vocabularySize: number;
+  candidateCoverage: number | null;
+  runtime: { scope: string; requests: number; strategies: Record<string, number>; sampleCount: number; p50Ms: number | null; p95Ms: number | null };
+  measurements: Array<{ modelVersion: string; impressions: number; clicks: number; cartAdds: number; attributedPurchases: number }>;
+  retentionDays: number;
 }
 
 export interface ProductVendorOfferResponse {
@@ -255,6 +291,7 @@ export interface ReturnRequestResponse {
 }
 
 export interface OrderItemResponse {
+  imageUrl?: string | null;
   totalCents?: number;
   taxCents?: number;
   discountCents?: number;
@@ -308,7 +345,7 @@ export interface UserSummary {
 export interface OrderResponse {
   checkoutUrl?: string;
   checkoutEmail?: string | null;
-  checkoutDetails?: (CheckoutContact & { paymentMethod?: CheckoutPaymentMethod; paymentStatus?: 'PENDING' | 'PAID' | 'PAY_ON_FULFILLMENT'; stripeSessionId?: string }) | null;
+  checkoutDetails?: (Partial<CheckoutContact> & { paymentMethod?: CheckoutPaymentMethod; paymentStatus?: 'PENDING' | 'PAID' | 'PAY_ON_FULFILLMENT' | 'EXPIRED'; stripeSessionId?: string }) | null;
   subtotalCents?: number;
   taxCents?: number;
   shippingCents?: number;

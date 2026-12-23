@@ -1945,6 +1945,8 @@ export interface components {
             id: string;
             email: string;
             fullName: string | null;
+            phone: string | null;
+            avatarUrl: string | null;
             /** @enum {string} */
             role: "CUSTOMER" | "VENDOR" | "ADMIN" | "SUPER_ADMIN";
             /**

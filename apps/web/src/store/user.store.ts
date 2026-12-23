@@ -9,6 +9,8 @@ export interface UserIdentity {
   email: string;
   role: UserRole;
   emailVerifiedAt: string | null;
+  fullName?: string | null;
+  avatarUrl?: string | null;
 }
 
 interface UserState {

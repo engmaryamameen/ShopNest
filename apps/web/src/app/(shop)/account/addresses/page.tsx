@@ -20,8 +20,6 @@ export default async function AddressesPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">Addresses</h1>
-      <p className="text-gray-500 mb-8">Manage your saved shipping addresses.</p>
       <AddressBook addresses={addresses} />
     </div>
   );

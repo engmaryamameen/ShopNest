@@ -126,12 +126,14 @@ test.describe('Sessions', () => {
 
     await registerViaUI(page, email, PASSWORD);
     await page.goto('/account/security');
-    await expect(page.getByText('This device')).toBeVisible();
+    await page.getByRole('button', { name: 'Manage sessions' }).click();
+    const sessionsDialog = page.getByRole('dialog', { name: 'Active sessions' });
+    await expect(sessionsDialog.getByText('This device')).toBeVisible();
 
-    const row = page.locator('div', { has: page.getByText('This device') }).first();
+    const row = sessionsDialog.locator('li').filter({ hasText: 'This device' });
     const revoked = page.waitForResponse((res) => res.url().includes('/auth/sessions/') && res.request().method() === 'DELETE');
-    await row.getByRole('button', { name: 'Revoke' }).click();
-    await confirmViaUI(page, 'Sign out device');
+    await row.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await row.getByRole('button', { name: 'Confirm sign out' }).click();
     expect((await revoked).ok()).toBeTruthy();
 
     // Revoking the current session logs this device out too.
@@ -154,17 +156,17 @@ test.describe('Sessions', () => {
     await expect(pageB).toHaveURL(/^http:\/\/[^/]+\/$/); // login w/ no returnTo → / (see note above)
 
     await pageA.goto('/account/security');
-    await pageA.reload();
-    const otherDeviceRow = pageA
-      .locator('div')
-      .filter({ hasText: 'Revoke' })
-      .filter({ hasNotText: 'This device' })
+    await pageA.getByRole('button', { name: 'Manage sessions' }).click();
+    const sessionsDialog = pageA.getByRole('dialog', { name: 'Active sessions' });
+    const otherDeviceRow = sessionsDialog
+      .locator('li')
+      .filter({ hasNot: sessionsDialog.getByText('This device', { exact: true }) })
       .first();
     await expect(otherDeviceRow).toBeVisible();
 
     const revoked = pageA.waitForResponse((res) => res.url().includes('/auth/sessions/') && res.request().method() === 'DELETE');
-    await otherDeviceRow.getByRole('button', { name: 'Revoke' }).click();
-    await confirmViaUI(pageA, 'Sign out device');
+    await otherDeviceRow.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await otherDeviceRow.getByRole('button', { name: 'Confirm sign out' }).click();
     expect((await revoked).ok()).toBeTruthy();
 
     // Device B's session is now dead.

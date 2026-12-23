@@ -30,7 +30,9 @@ export function NavBar({
   const notify = useToast();
   const queryClient = useQueryClient();
   const { user, setUser } = useUserStore();
-  const currentUser = user ?? initialUser;
+  // Server profile data is refreshed after profile edits; keep it authoritative
+  // so a photo or name change appears in the header immediately.
+  const currentUser = user && initialUser ? { ...user, ...initialUser } : user ?? initialUser;
   // Keep offer controls and the header on the same authenticated identity after a reload.
   useEffect(() => {
     if (initialUser) {
@@ -39,6 +41,10 @@ export function NavBar({
       if (cached && cached.userId !== initialUser.id) void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
     }
   }, [initialUser, setUser, queryClient]);
+  useEffect(() => {
+    const cached = queryClient.getQueryData<Cart | null>(CART_QUERY_KEY);
+    if (user && cached && cached.userId !== user.id) void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
+  }, [user?.id, queryClient]);
   const delivery = useDeliveryLocation(currentUser?.id);
   const cartCount = useCartCount();
   const [drawerOpen, setDrawerOpen] = useState(false);

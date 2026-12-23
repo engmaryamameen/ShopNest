@@ -108,6 +108,8 @@ export function ProductVerifiedIcon({ className = 'size-4' }: { className?: stri
   );
 }
 
+export const VerifiedBadgeIcon = ProductVerifiedIcon;
+
 export function ProductEyeIcon() {
   return (
     <svg

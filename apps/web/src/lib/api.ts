@@ -1,4 +1,5 @@
 import type { components } from '@shopnest/api-client';
+import type { ShoppingContext } from './shopping-activity';
 
 import type {
   AddressInput,
@@ -20,6 +21,9 @@ import type {
   OrderResponse,
   ProductCardResponse,
   ProductDetailResponse,
+  ProductRecommendationsResponse,
+  CartRecommendationsResponse,
+  RecommendationDiagnostics,
   ManagedProductContent,
   ManagedProductContentAttribute,
   ProductListResponse,
@@ -88,7 +92,16 @@ function refreshBrowserSession(): Promise<boolean> {
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     })
-      .then((response) => response.ok || response.status === 409)
+      .then(async (response) => {
+        if (response.ok) {
+          const body = await response.json() as { data?: { user?: import('@/store/user.store').UserIdentity } };
+          if (body.data?.user) {
+            const { useUserStore } = await import('@/store/user.store');
+            useUserStore.getState().setUser(body.data.user);
+          }
+        }
+        return response.ok || response.status === 409;
+      })
       .catch(() => false)
       .finally(() => {
         refreshInFlight = null;
@@ -100,9 +113,8 @@ function refreshBrowserSession(): Promise<boolean> {
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, cookies, isServer = typeof window === 'undefined' } = opts;
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const headers: Record<string, string> = isFormData ? {} : { 'Content-Type': 'application/json' };
 
   if (cookies) {
     headers['Cookie'] = cookies;
@@ -119,7 +131,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
       method,
       headers,
       credentials: 'include',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
       cache: 'no-store',
     });
   let response = await send();
@@ -217,6 +229,11 @@ export const api = {
 
   me: (cookies?: string) => request<Schemas['AuthResponseDto']>('/auth/me', { cookies }),
 
+  updateProfile: (body: { fullName: string; phone?: string | null }, cookies?: string) =>
+    request<{ id: string; fullName: string | null; phone: string | null; avatarUrl: string | null; email: string; emailVerifiedAt: string | null }>('/me/profile', { method: 'PATCH', body, cookies }),
+  uploadProfilePhoto: (body: FormData) =>
+    request<{ id: string; avatarUrl: string | null }>('/me/profile/avatar', { method: 'POST', body }),
+
   verifyEmail: (body: Schemas['VerifyEmailDto']) =>
     request<{ status: 'verified' | 'already-verified' }>('/auth/verify-email', {
       method: 'POST',
@@ -289,8 +306,20 @@ export const api = {
   getProduct: (slug: string, cookies?: string) =>
     request<ProductDetailResponse>(`/products/${slug}`, { cookies }),
 
-  getProductRecommendations: (slug: string) =>
-    request<{ related: ProductCardResponse[]; sameVendor: ProductCardResponse[] }>(`/products/${slug}/recommendations`),
+  getProductRecommendations: (slug: string, options: Record<string, string | number> = {}, context?: ShoppingContext) => context
+    ? request<ProductRecommendationsResponse>(`/products/${encodeURIComponent(slug)}/recommendations`, { method: 'POST', body: { ...options, ...context } })
+    : request<ProductRecommendationsResponse>(`/products/${encodeURIComponent(slug)}/recommendations?${new URLSearchParams(Object.entries(options).map(([key, value]) => [key, String(value)]))}`),
+
+  getCartRecommendations: (productIds: string[], context?: ShoppingContext, postalCode?: string) => context
+    ? request<CartRecommendationsResponse>('/recommendations/cart', { method: 'POST', body: { productIds: productIds.slice(0, 10), limit: 6, ...context, ...(postalCode ? { postalCode } : {}) } })
+    : request<CartRecommendationsResponse>(`/recommendations/cart?${new URLSearchParams({ productIds: productIds.slice(0, 10).join(','), limit: '6' })}`),
+
+  getPersonalRecommendations: (context: ShoppingContext, postalCode?: string) => request<CartRecommendationsResponse>('/recommendations/discover', { method: 'POST', body: { ...context, limit: 6, ...(postalCode ? { postalCode } : {}) } }),
+
+  recordRecommendationEvent: (body: { token: string; productId: string; type: 'impression' | 'click' }) =>
+    request<{ accepted: boolean }>('/recommendations/events', { method: 'POST', body }),
+
+  recommendationDiagnostics: (cookies?: string) => request<RecommendationDiagnostics>('/admin/recommendations', { cookies }),
 
   reverseGeocode: (latitude: number, longitude: number) => {
     const params = new URLSearchParams({
@@ -398,7 +427,7 @@ export const api = {
     >('/admin/catalog-imports/products', { cookies }),
 
   adminCreateProduct: (
-    body: Omit<Schemas['CreateProductDto'], 'brandId'> &
+    body: Omit<Schemas['CreateProductDto'], 'brandId' | 'contentAttributes'> &
       PricingSettings & {
         brandId?: string | null;
         productType?: string;
@@ -505,7 +534,7 @@ export const api = {
   adminSavePickup: (body: PickupLocationInput, id?: string) => request<unknown>(id ? `/admin/fulfillment/pickup-locations/${id}` : '/admin/fulfillment/pickup-locations', { method: id ? 'PUT' : 'POST', body }),
   adminSavePickupStock: (id: string, body: { vendorOfferId: string; quantity: number }) => request<unknown>(`/admin/fulfillment/pickup-locations/${id}/stock`, { method: 'PUT', body }),
 
-  vendorCreateProduct: (body: Omit<Schemas['CreateProductDto'], 'brandId'> & { contentAttributes?: Array<Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>> }) => request<ProductDetailResponse>('/vendor/offers/products', { method: 'POST', body }),
+  vendorCreateProduct: (body: Omit<Schemas['CreateProductDto'], 'brandId' | 'contentAttributes'> & { contentAttributes?: Array<Pick<ManagedProductContentAttribute, 'groupName' | 'label' | 'value' | 'valueType' | 'unit' | 'position'>> }) => request<ProductDetailResponse>('/vendor/offers/products', { method: 'POST', body }),
 
   vendorCreateOffer: (
     body: PricingSettings & {

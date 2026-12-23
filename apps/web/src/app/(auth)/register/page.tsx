@@ -9,7 +9,7 @@ import { GoogleSignIn } from '@/components/auth/google-sign-in';
 import { useAuthModal } from '@/components/auth/auth-modal';
 import { AuthField, PasswordField, Feedback, PrimaryButton } from '@/components/auth/auth-fields';
 import { passwordError, confirmationError } from '@/components/auth/password-validation';
-import Link from 'next/link';
+import { AuthLink as Link } from '@/components/auth/auth-link';
 import styles from '@/components/auth/auth.module.css';
 import { ToastMessage } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api';
@@ -53,7 +53,8 @@ function RegisterForm() {
         sessionStorage.setItem('shopnest.signup.email', email);
         sessionStorage.setItem('shopnest.signup.name', fullName.trim());
         sessionStorage.setItem('shopnest.signup.returnTo', validateReturnTo(params.get('returnTo') ?? modal?.returnTo));
-        router.push('/verify-email?signup=1', { scroll: false });
+        if (modal) router.replace('/verify-email?signup=1', { scroll: false });
+        else router.push('/verify-email?signup=1', { scroll: false });
       } catch (err) {
         if (err instanceof ApiError) {
           setError(err.status >= 500 ? 'We could not create your account right now. Please try again.' : err.message);
